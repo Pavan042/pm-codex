@@ -79,7 +79,14 @@ both the renderer fixture and M2's golden output example.
 
 Passes `python tools/validate_lesson.py content/lessons/001-survivorship-bias.json`.
 
-**Not yet inserted into the database.** Needs a JSON→SQL step (not written).
+**SQL generated, not yet run.** `db/07-insert-lesson-001.sql` — 16 frames, 20 `frame_cast`
+rows — produced by `tools/lesson_to_sql.py`. Run it in the Supabase SQL editor; the trailing
+`select` reports frame and cast counts to check against those two numbers.
+
+The generator refuses to emit SQL for a lesson that fails `validate_lesson.py` (verified: an
+invented scene key is rejected and no file is written), resolves cast and scene keys as
+subselects rather than baking in ids, and replaces frames wholesale on re-run while leaving
+`status` / `visibility` / `published_at` untouched — so regenerating can never unpublish.
 
 ### Renderer — working prototype
 `prototype/lesson-renderer.html` — open it directly, click or arrow-key through.
@@ -201,6 +208,7 @@ python tools/png_bbox.py assets/cutouts             # scale + floor consistency
 python tools/png_trim.py assets/cutouts assets/cutouts-trimmed
 python tools/validate_lesson.py content/lessons/001-survivorship-bias.json
 python tools/build_fixture.py content/lessons/001-survivorship-bias.json
+python tools/lesson_to_sql.py content/lessons/001-survivorship-bias.json -o db/07-insert-lesson-001.sql
 ```
 
 `validate_lesson.py` reads its vocabulary out of `db/*.sql` rather than keeping a private
