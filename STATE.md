@@ -86,7 +86,16 @@ Passes `python tools/validate_lesson.py content/lessons/001-survivorship-bias.js
 M5 R3.3 end to end with zero app infrastructure. Loads `prototype/fixture.js`
 (regenerate: `python tools/build_fixture.py content/lessons/001-survivorship-bias.json`).
 
-Scenes fall back to per-key CSS gradients since no photographs exist yet.
+Scenes fall back to per-key CSS gradients since no scene images exist yet.
+
+**The fallbacks never actually rendered until 2026-08-05.** `setScene` set the gradient with
+the `background` shorthand and then cleared `backgroundImage` on the next line — and a gradient
+*is* a background-image, so every frame silently showed flat `--stage` instead. Fixed, with a
+comment at the site warning against re-adding the line. Anything anyone concluded about "how
+the gradients look" before this date was a conclusion about a flat dark rectangle.
+
+Gradients were then rebuilt as **wall + horizon at 40% + floor band**, and the cast got a
+ground contact shadow. See "Blending" below.
 
 `prototype/composite-test.html` — drop a photo on it to tune the scene treatment; prints
 the CSS filter values to paste into M7 R1.3.
@@ -144,6 +153,8 @@ Build order from `spec/README.md`: `M1 → M7 → M6 → M2 → M9 → M5 → M3
 | **Maya's style differs from the other three** | Heavier outline, flatter fill. Accepted over redoing 7 or 21 images. Judge again once a real photo is behind her |
 | **Maya may vary hairstyle across moods** | User's call. Soft continuity cost accepted |
 | **Publishable/secret keys, not anon/service_role** | Supabase deprecated the originals. Verified supabase-js 2.112 / ssr 0.12.4 don't inspect key format. Code reads new names first, falls back to legacy |
+| **Blending: contact shadow on the floor, not a drop-shadow on the figure** | A `drop-shadow` filter traces the cutout's own silhouette and offsets it, so at any real strength it draws a person-shaped halo behind the person — the sticker look. What plants a figure is an ellipse on the ground at the feet, plus a floor plane in the scene for it to fall on. The drop-shadow survives at a fraction of its old strength, for edge separation only |
+| **Every scene fallback has a floor** | Wall, horizon seam at 40%, floor band below — the same two-fifths the generated scenes are prompted for, because that is where a bottom-anchored cutout's eye level lands. A backdrop with no ground plane gives a figure nothing to stand on, and no amount of background quality fixes it |
 | **Meter animates at ~550ms, everything else 200–400ms** | The cap in M5 R2.3 governs interface feedback — motion the learner caused and is waiting on. The meter is narrative: it carries meaning across frames, and at interface speed it reads as a jump, not a movement. Written into R2.3 as the single sanctioned exception |
 | **git is local-only** | No remote. A remote will be needed for Vercel deploy at step 5. Commits authored as `Pavan042 / pavanchaudhari0@gmail.com` (personal, pre-existing global config) |
 
@@ -199,9 +210,15 @@ copy, so a schema change it doesn't know about makes it fail. That is deliberate
 
 ## Open questions
 
-1. **Photographs or gradients for scenes?** Untested and it gates ~30 photographs of
-   sourcing, licence tracking and treatment. The gradient fallbacks look good; if a real
-   photo isn't clearly better, drop photographs entirely and M7 Part 1 shrinks drastically.
+1. **Generated scene images, or gradients alone?** Photographs are out — sourcing was blocked
+   indefinitely, so scenes become AI-generated in the cast's flat-vector register, lazily and
+   bound to an existing key (`assets/scene-prompts.md`). What is still open is whether a
+   generated scene beats the rebuilt gradient enough to be worth generating at all.
+   **Note the earlier version of this question was unanswerable** — it rested on "the gradient
+   fallbacks look good", and the fallbacks were not rendering. They now are, with a floor
+   plane, and the comparison is finally a real one. Test: drop one image into
+   `assets/scenes/{key}.png` and walk lesson 1 — that key's frames switch, the rest stay on
+   gradients, side by side in one pass.
 2. **Storage is not covered by Postgres backups** (M8 R6.3). At 58 images those become the
    most expensive assets in the system, living outside the database. Needs bucket
    replication or a scheduled export. Harmless at 28 cutouts and 0 scenes.

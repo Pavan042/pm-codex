@@ -54,7 +54,15 @@ body {
 .scene { position: absolute; inset: 0; background-size: cover; background-position: center; }
 .scene-vig {
   position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(120% 100% at 50% 45%, transparent 38%, rgba(0,0,0,.55) 100%);
+  /* Two layers, both sitting UNDER the cast so they treat the scene, never the
+     figures. The floor wash is the first one: it darkens the bottom quarter,
+     which is the band the cast stands in. A figure whose feet land on an evenly
+     lit floor reads as pasted on no matter how good the background is — the
+     base has to sit in something. Works identically over a gradient and over a
+     real image, which is the point. */
+  background:
+    linear-gradient(to top, rgba(0,0,0,.38) 0%, rgba(0,0,0,.12) 12%, transparent 26%),
+    radial-gradient(120% 100% at 50% 45%, transparent 38%, rgba(0,0,0,.55) 100%);
 }
 
 /* ---- cast ---- */
@@ -64,10 +72,30 @@ body {
 }
 .cast img {
   width: auto; display: block;
-  /* R1.6: the cheapest cue that a figure stands IN the scene, not on it.
-     Identical for every character — never per-figure. */
-  filter: drop-shadow(0 6px 10px rgba(0,0,0,.45));
+  /* Deliberately faint. A drop-shadow traces the figure's OWN silhouette and
+     offsets it, so at any real strength you get a person-shaped dark halo
+     behind the person — which is exactly what a sticker looks like. It earns
+     its place only as a hairline of edge separation where a figure crosses
+     something the same tone as itself. The work of planting a figure on the
+     floor is done by the contact shadow below, not here. */
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,.28));
 }
+
+/* R1.6: the cue that a figure stands IN the scene rather than in front of it.
+   An ellipse on the ground at the feet, unrelated to the body's outline —
+   which is what a real contact shadow is. Positioned absolutely so it stays
+   out of the flex flow and cannot disturb the figure or its bubble.
+   Identical for every character; never per-figure. */
+.cast::before {
+  content: ""; position: absolute; pointer-events: none;
+  left: 50%; bottom: .4%; transform: translateX(-50%);
+  width: 74%; height: 2.6%;
+  background: radial-gradient(ellipse at center,
+    rgba(0,0,0,.5) 0%, rgba(0,0,0,.26) 46%, transparent 72%);
+}
+/* On a title/lookahead plate the figure stands on the card, not on a floor,
+   so there is no surface for a contact shadow to fall on. */
+#castLayer[data-plate="1"] .cast::before { display: none; }
 /* 12%, not 6%: at 6% a two-person conversation has a dead void down the middle
    of a 16:9 stage and the pair stop reading as talking to each other. Still
    loose enough that left+mid+right does not crowd. */
@@ -310,12 +338,26 @@ const stage = $('stage'), castLayer = $('castLayer'), fx = $('fx');
 // renderer is testable now, and swap to real files the moment they land in
 // assets/scenes/. Keyed, not random, so a scene looks the same every frame it
 // appears in — which is the entire point of a scene library.
+// Every fallback is built the same way: a WALL behind, a FLOOR band in front,
+// and a horizon seam between them at 40% — the same two-fifths the generated
+// scenes are prompted for, because it is where a bottom-anchored cutout's eye
+// level lands (REF_H/FIG_PCT below).
+//
+// The floor is the part that matters. The first version of this map was a
+// single dark fade per key, and it looked fine empty — but a figure standing
+// on it had no ground plane to stand ON and no surface for a contact shadow to
+// fall on, so the cast read as pasted onto the frame however good the backdrop
+// was. These are also lifted well off black: a bright cutout on a near-black
+// field separates so hard that nothing can reconcile the two.
+const horizon = (wall, floorNear, floorFar) =>
+  `linear-gradient(to bottom, transparent 0 38%, ${floorFar} 43%, ${floorNear} 100%), ${wall}`;
+
 const SCENE_FALLBACK = {
-  'office-openplan':     'linear-gradient(160deg,#243244 0%,#151E29 60%,#0D141C 100%)',
-  'office-desk-cluster': 'radial-gradient(120% 90% at 40% 65%,#2B3A48 0%,#171F29 62%,#0D1319 100%)',
-  'office-empty-evening':'radial-gradient(110% 85% at 55% 40%,#1B2836 0%,#101822 60%,#080C11 100%)',
-  'meeting-room':        'linear-gradient(150deg,#2A3446 0%,#1A2230 58%,#0E141C 100%)',
-  'whiteboard':          'linear-gradient(170deg,#33404E 0%,#212C38 55%,#141B23 100%)'
+  'office-openplan':      horizon('linear-gradient(160deg,#3C4E66 0%,#2C3B4E 70%,#243040 100%)', '#2B3644', '#36434F'),
+  'office-desk-cluster':  horizon('radial-gradient(120% 90% at 40% 55%,#42566A 0%,#2C3B4B 62%,#243140 100%)', '#2E3947', '#3A4753'),
+  'office-empty-evening': horizon('radial-gradient(110% 85% at 55% 34%,#26364A 0%,#1A2634 60%,#141E29 100%)', '#1C2531', '#24303D'),
+  'meeting-room':         horizon('linear-gradient(150deg,#42506B 0%,#2E3A4E 58%,#26313F 100%)', '#2D3745', '#3A4553'),
+  'whiteboard':           horizon('linear-gradient(170deg,#4A5A6C 0%,#35434F 55%,#2B3743 100%)', '#313C48', '#3E4A56')
 };
 const SCENE_DIR = '../assets/scenes/';
 const CUTOUTS = '../assets/cutouts-trimmed/';
@@ -334,8 +376,12 @@ const sceneProbe = new Map();   // key -> true (real file) | false (use gradient
 function setScene(key) {
   const el = $('scene');
   if (!key) { el.style.background = 'var(--stage)'; el.style.backgroundImage = ''; return; }
+  // NB: the `background` shorthand already resets background-image, so this one
+  // line both paints the gradient and clears any photo URL left by the previous
+  // frame. Do not "tidy up" by adding `el.style.backgroundImage = ''` after it —
+  // a gradient IS a background-image, so that clears the gradient too, and the
+  // fallbacks silently render as flat --stage instead. That was the bug here.
   el.style.background = SCENE_FALLBACK[key] || 'var(--stage)';
-  el.style.backgroundImage = '';
 
   const cached = sceneProbe.get(key);
   if (typeof cached === 'string') { el.style.backgroundImage = `url("${cached}")`; return; }
