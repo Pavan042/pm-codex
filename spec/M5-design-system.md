@@ -157,7 +157,8 @@ Restrained, and always optional:
 
 | Rule |
 |---|
-| Duration 200–400ms. Anything slower is felt as lag on the sixteenth repetition |
+| Duration 200–400ms **for interface motion** — anything the learner caused and is waiting on (a card arriving, a scene cross-fading, a control responding). Slower than 400ms is felt as lag on the sixteenth repetition |
+| **The Judgment meter is the single exception**, at ~550ms (R3.3.2). It is not interface feedback; it is the story turning, and it is the only element carrying meaning *across* frames. At interface speed it reads as a jump rather than a movement, which defeats the point of having it. This exception is deliberate and exhaustive — nothing else may claim it |
 | Ease out, not bounce. One easing curve for entrances, one for the meter |
 | Motion is only ever **enter** — things arrive, nothing leaves. Exit animation doubles the perceived cost of every advance |
 | `@media (prefers-reduced-motion: reduce)` disables every animation and transition wholesale. Not "reduces" — disables. The prototype does this in three lines and the result is still entirely usable |
@@ -486,7 +487,7 @@ Book a review of one fully-illustrated frame — real photograph, real cutouts, 
 | Advance gating | Only `quiz` blocks. `framework` steps internally before advancing |
 | Frame kinds | One component each; the set is closed and **there is no fallback component** |
 | Card treatment | Dims the stage ~72%, slides in from the right, accent rule on the left edge |
-| Motion | 200–400ms, ease-out, enter-only, no whole-stage slide. **`prefers-reduced-motion` disables it entirely** |
+| Motion | 200–400ms for interface motion, ease-out, enter-only, no whole-stage slide. The meter is the one sanctioned exception at ~550ms (R2.3, R3.3.2). **`prefers-reduced-motion` disables it entirely** |
 | Scene transition | Cross-fade, and **skipped when consecutive frames share a scene** |
 | Responsive crop | Stored focal point + portrait safe crop + fixed safe-area bands. Bubbles structurally cannot cover a face |
 | Breakpoints | Two. One `~46rem` mobile block, letterboxing above ~80rem |

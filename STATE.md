@@ -64,6 +64,10 @@ Originals in `assets/cutouts/`. **Trimmed copies in `assets/cutouts-trimmed/` ar
 renders** — regenerate with `python tools/png_trim.py assets/cutouts assets/cutouts-trimmed`
 (gitignored, rebuildable).
 
+**Backed up** to `C:\Users\Pavan\OneDrive\PM-Codex-backup\cutouts` on 2026-08-05 — 28 files,
+4.8 MB, verified byte-identical by SHA256. Re-copy after any regeneration; the backup is a
+snapshot, not a sync of the project folder.
+
 ### Lesson 1 — authored and validated
 `content/lessons/001-survivorship-bias.json` — 16 frames, `failure_recovery`, hand-authored,
 no model involved. Volume I · Seeing Reality · Lesson 1, "The Users Who Aren't There".
@@ -140,6 +144,7 @@ Build order from `spec/README.md`: `M1 → M7 → M6 → M2 → M9 → M5 → M3
 | **Maya's style differs from the other three** | Heavier outline, flatter fill. Accepted over redoing 7 or 21 images. Judge again once a real photo is behind her |
 | **Maya may vary hairstyle across moods** | User's call. Soft continuity cost accepted |
 | **Publishable/secret keys, not anon/service_role** | Supabase deprecated the originals. Verified supabase-js 2.112 / ssr 0.12.4 don't inspect key format. Code reads new names first, falls back to legacy |
+| **Meter animates at ~550ms, everything else 200–400ms** | The cap in M5 R2.3 governs interface feedback — motion the learner caused and is waiting on. The meter is narrative: it carries meaning across frames, and at interface speed it reads as a jump, not a movement. Written into R2.3 as the single sanctioned exception |
 | **git is local-only** | No remote. A remote will be needed for Vercel deploy at step 5. Commits authored as `Pavan042 / pavanchaudhari0@gmail.com` (personal, pre-existing global config) |
 
 ---
@@ -197,15 +202,12 @@ copy, so a schema change it doesn't know about makes it fail. That is deliberate
 1. **Photographs or gradients for scenes?** Untested and it gates ~30 photographs of
    sourcing, licence tracking and treatment. The gradient fallbacks look good; if a real
    photo isn't clearly better, drop photographs entirely and M7 Part 1 shrinks drastically.
-2. **Meter duration conflict.** M5 R2.3 caps motion at 200–400ms; R3.3.2 specs the meter at
-   ~550ms. Unresolved. Arguably the meter *should* be the exception — it's a narrative
-   device, not interface feedback — but the spec currently contradicts itself.
-3. **Storage is not covered by Postgres backups** (M8 R6.3). At 58 images those become the
+2. **Storage is not covered by Postgres backups** (M8 R6.3). At 58 images those become the
    most expensive assets in the system, living outside the database. Needs bucket
    replication or a scheduled export. Harmless at 28 cutouts and 0 scenes.
-4. **Local-only git.** The 28 cutouts are the only genuinely irreplaceable artifact —
-   regenerating means redoing the AI Studio work *and* the review. A copy off this disk
-   would remove the last irreversible risk.
+3. **Local-only git.** Still no remote — needed for the Vercel deploy at step 5. The
+   irreplaceable-asset risk is now covered by the OneDrive backup above; this is a
+   deployment blocker, no longer a data-loss one.
 
 ---
 

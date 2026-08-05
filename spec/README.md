@@ -1,6 +1,8 @@
 # The Product Manager's Codex — Spec Kit
 
-This is a documentation-only spec kit — **no code has been written yet**. It exists so the project can be built later (by you, or a future Claude Code session) one milestone at a time, with each decision already made and explained, rather than figured out on the fly.
+This is the spec kit — what to build, one milestone at a time, with each decision already made and explained rather than figured out on the fly.
+
+**The build has started.** These files describe the target; [`STATE.md`](../STATE.md) in the project root describes what actually exists, what is verified, and what to do next. **Where the two disagree, `STATE.md` wins** — read it first.
 
 If you're picking this up for the first time: read in order. Each file assumes the ones before it.
 
