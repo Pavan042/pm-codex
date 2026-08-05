@@ -32,6 +32,10 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# ...but the template must be committed: it documents which variables the app
+# needs, and it holds no secrets. Without this exception the scaffold's `.env*`
+# also hides .env.example, so a fresh clone has nothing to copy from.
+!.env.example
 
 # vercel
 .vercel

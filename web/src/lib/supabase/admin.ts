@@ -20,23 +20,25 @@
  */
 import 'server-only';
 import { createClient } from '@supabase/supabase-js';
+import { readSecretKey, SUPABASE_URL } from './env';
 
 export function createAdminClient() {
   if (typeof window !== 'undefined') {
     throw new Error(
-      'createAdminClient() was called in the browser. The service-role key ' +
-        'bypasses RLS; it must never reach client code.',
+      'createAdminClient() was called in the browser. The secret / service-role ' +
+        'key bypasses RLS; it must never reach client code.',
     );
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url = SUPABASE_URL;
+  const key = readSecretKey();
 
   if (!url) throw new Error('NEXT_PUBLIC_SUPABASE_URL is not set');
   if (!key) {
     throw new Error(
-      'SUPABASE_SERVICE_ROLE_KEY is not set. It is only needed for CMS writes ' +
-        'and Storage uploads — if you are reading lessons, use the anon client.',
+      'No secret key set (SUPABASE_SECRET_KEY, or legacy SUPABASE_SERVICE_ROLE_KEY). ' +
+        'It is only needed for CMS writes and Storage uploads — if you are reading ' +
+        'lessons, use the publishable client in server.ts instead.',
     );
   }
 

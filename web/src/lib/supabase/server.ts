@@ -11,15 +11,17 @@
  */
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './env';
 
 export async function createSupabaseServerClient() {
   const cookieStore = await cookies();
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const url = SUPABASE_URL;
+  const key = SUPABASE_PUBLISHABLE_KEY;
 
   if (!url || !key) {
     throw new Error(
-      'Supabase env vars missing. Copy web/.env.example to web/.env.local and fill it in.',
+      'Supabase env vars missing. Fill in web/.env.local — you need the Project URL and ' +
+        'the publishable key (or the legacy anon key) from Project Settings -> API.',
     );
   }
 

@@ -1,4 +1,5 @@
 import { getCounts } from '@/lib/lessons';
+import { isConfigured } from '@/lib/supabase/env';
 
 /**
  * Setup / health page. Not a product screen — it exists so the first thing you
@@ -6,14 +7,7 @@ import { getCounts } from '@/lib/lessons';
  * work, before any UI is built on top of that assumption.
  */
 export default async function Home() {
-  // "Set" is not the same as "filled in". .env.local ships with placeholders, so
-  // checking only for presence turns a clear "add your keys" message into six
-  // cryptic `fetch failed` rows — which is exactly the wrong thing to show
-  // someone whose next action is to paste two values.
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
-  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
-  const placeholder = url.includes('YOUR-PROJECT') || anon.startsWith('your-');
-  const configured = !!url && !!anon && !placeholder;
+  const configured = isConfigured();
 
   let counts: Record<string, number | string> | null = null;
   let failure: string | null = null;
@@ -38,13 +32,19 @@ export default async function Home() {
           <p className="mb-3 font-semibold">Your Supabase keys aren&apos;t filled in yet.</p>
           <p className="mb-3">
             Open <code className="rounded bg-black/40 px-1.5 py-0.5">web/.env.local</code> and
-            replace the two placeholder values with your Project URL and anon key. Both are in the
-            Supabase dashboard under <em>Project Settings → API</em>. Save the file — the dev
-            server picks it up on its own.
+            replace two placeholders: <code>NEXT_PUBLIC_SUPABASE_URL</code> and{' '}
+            <code>NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code>. Both are in the Supabase dashboard
+            under <em>Project Settings → API Keys</em> — the URL is on the API page, and the
+            publishable key is the one starting <code>sb_publishable_</code>.
+          </p>
+          <p className="mb-3 text-amber-200/70">
+            Then <strong>restart the dev server</strong> — Next.js reads environment variables at
+            boot, not per request, so saving alone won&apos;t change this page. Stop it with{' '}
+            <code>Ctrl+C</code> and run <code>npm run dev</code> again.
           </p>
           <p className="text-amber-200/70">
-            Leave <code>SUPABASE_SERVICE_ROLE_KEY</code> empty. Nothing on the learner path needs
-            it, and it bypasses every RLS policy you just verified.
+            Leave <code>SUPABASE_SECRET_KEY</code> empty. Nothing on the learner path needs it, and
+            it bypasses every RLS policy you just verified.
           </p>
         </div>
       )}
