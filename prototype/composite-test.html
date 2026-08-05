@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Composite Test — cutouts over a real scene</title>
+<style>
+  :root {
+    --ink: #0D1319;
+    --paper: #F7F9FB;
+    --line: #DDE4EB;
+    --accent: #1F6F78;
+    --meter: #E4A34A;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #11161B; color: var(--paper);
+    font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  header {
+    padding: 14px 20px; border-bottom: 1px solid #222C35;
+    display: flex; gap: 18px; align-items: baseline; flex-wrap: wrap;
+  }
+  h1 { font-size: 15px; margin: 0; font-weight: 650; letter-spacing: .01em; }
+  header p { margin: 0; color: #7E8C99; font-size: 12.5px; }
+
+  .wrap { display: grid; grid-template-columns: 1fr 300px; gap: 20px; padding: 20px; align-items: start; }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } }
+
+  /* ---------- the stage: this is the thing being tested ---------- */
+  .stage {
+    position: relative; width: 100%; aspect-ratio: 16 / 9;
+    overflow: hidden; border-radius: 10px; background: #1B2430;
+    box-shadow: 0 12px 40px rgba(0,0,0,.5);
+  }
+  .stage.portrait { aspect-ratio: 9 / 16; max-width: 420px; margin: 0 auto; }
+
+  .bg {
+    position: absolute; inset: 0;
+    background-position: center; background-size: cover; background-repeat: no-repeat;
+  }
+  .bg.empty::after {
+    content: "Drop a scene photograph here, or use Choose photo →";
+    position: absolute; inset: 0; display: grid; place-items: center;
+    color: #6B7A88; font-size: 13px; text-align: center; padding: 30px;
+    border: 2px dashed #33414F; border-radius: 10px;
+  }
+  /* R1.3 asks for a slight vignette so foreground figures separate */
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(120% 100% at 50% 45%, transparent 40%, rgba(0,0,0,.55) 100%);
+  }
+
+  /* Cutouts anchor to the stage floor (M5 R1.6) — bottom, not centre.
+     align-items: flex-end is load-bearing: without it the image sits at the top
+     of a full-height box and the figure floats above the floor. */
+  .cast {
+    position: absolute; bottom: 0; height: 100%; pointer-events: none;
+    display: flex; align-items: flex-end;
+  }
+  .cast img {
+    height: 100%; width: auto; display: block;
+    /* The PNG is 1408x768 with the figure centred; scale + shift so the
+       figure's feet land on the floor line rather than the canvas edge. */
+    transform-origin: bottom center;
+  }
+  .cast[data-pos="left"]   { left: 4%; }
+  .cast[data-pos="mid"]    { left: 50%; transform: translateX(-50%); }
+  .cast[data-pos="right"]  { right: 4%; }
+
+  /* ---------- bubbles, narration, meter ---------- */
+  /* A bubble belongs to a CHARACTER, not to a canvas coordinate. It lives
+     inside .cast, so it tracks whoever is speaking and however tall they are.
+     `bottom` is set in JS to sit just above that figure's head; the tail is
+     nudged horizontally to land over the head rather than the shoulder. */
+  .bubble {
+    /* Width must shrink with the stage or the bubble runs off the edge on a
+       phone. It cannot be a % — .cast is only as wide as the figure, so a
+       percentage would resolve against ~200px, not the stage. */
+    position: absolute; width: max-content; max-width: clamp(130px, 19vw, 240px);
+    background: #fff; color: var(--ink);
+    padding: 10px 13px; border-radius: 13px; font-size: 13px; line-height: 1.42;
+    box-shadow: 0 4px 18px rgba(0,0,0,.35);
+  }
+  .bubble::after {
+    content: ""; position: absolute; bottom: -8px; width: 0; height: 0;
+    border: 9px solid transparent; border-top-color: #fff; border-bottom: 0;
+    left: var(--tail, 50%); margin-left: -9px;
+  }
+  /* Left-hand speaker: bubble opens to the right, tail near its left edge.
+     Right-hand speaker: mirrored. Keeps bubbles off the stage edges. */
+  .cast[data-pos="left"]  .bubble { left: 50%;  transform: translateX(-25%); --tail: 25%; }
+  .cast[data-pos="right"] .bubble { right: 50%; transform: translateX(25%);  --tail: 75%; }
+
+  .narration {
+    position: absolute; left: 50%; transform: translateX(-50%); bottom: 5%;
+    width: 78%; background: rgba(10,13,17,.82); color: #E8EEF4;
+    padding: 9px 14px; border-radius: 8px; font-size: 12.5px;
+    backdrop-filter: blur(3px); border: 1px solid rgba(255,255,255,.08);
+  }
+
+  .meter {
+    position: absolute; left: 14px; top: 12%; bottom: 12%; width: 5px;
+    background: rgba(255,255,255,.16); border-radius: 3px; overflow: hidden;
+  }
+  .meter i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--meter); border-radius: 3px; }
+
+  /* ---------- controls ---------- */
+  .panel { background: #171E26; border: 1px solid #242F3A; border-radius: 10px; padding: 14px; }
+  .panel h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: #8B9AA8; margin: 0 0 10px; }
+  .panel + .panel { margin-top: 14px; }
+  label { display: block; margin: 9px 0 0; font-size: 12px; color: #A9B7C4; }
+  label b { color: var(--paper); font-weight: 600; font-variant-numeric: tabular-nums; float: right; }
+  input[type=range] { width: 100%; margin: 3px 0 0; }
+  select, button {
+    width: 100%; margin-top: 8px; padding: 7px 9px; font: inherit; font-size: 12.5px;
+    background: #0F151B; color: var(--paper); border: 1px solid #2C3843; border-radius: 6px;
+  }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .row button { margin-top: 8px; }
+  code {
+    display: block; margin-top: 10px; padding: 9px; background: #0B1015;
+    border: 1px solid #222C35; border-radius: 6px; color: #9FE8D0;
+    font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    word-break: break-all; user-select: all;
+  }
+  .hint { color: #6B7A88; font-size: 11.5px; margin: 9px 0 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Composite Test</h1>
+  <p>Real cutouts over a real photograph — the one thing the CSS-gradient prototype could not check.</p>
+</header>
+
+<div class="wrap">
+  <div>
+    <div class="stage" id="stage">
+      <div class="bg empty" id="bg"></div>
+      <div class="vignette" id="vig"></div>
+      <div class="meter"><i id="meterFill" style="height:62%"></i></div>
+      <div class="cast" data-pos="left"  id="castA">
+        <img alt="">
+        <div class="bubble" id="bubA">They asked for a CSV export. So I shipped a CSV export.</div>
+      </div>
+      <div class="cast" data-pos="right" id="castB">
+        <img alt="">
+        <div class="bubble" id="bubB">And did anyone open it?</div>
+      </div>
+      <div class="narration" id="narr">Two weeks of work. Four downloads. None of them from the team that asked.</div>
+    </div>
+    <p class="hint">
+      Cutouts load from <code style="display:inline;padding:2px 5px;">../assets/cutouts-trimmed/</code> —
+      generate it with <code style="display:inline;padding:2px 5px;">python tools/png_trim.py assets/cutouts assets/cutouts-trimmed</code>.
+      The untrimmed originals cannot be positioned: CSS moves the canvas, not the figure.
+    </p>
+  </div>
+
+  <div>
+    <div class="panel">
+      <h2>Scene</h2>
+      <button id="pick">Choose photo…</button>
+      <input type="file" id="file" accept="image/*" hidden>
+      <label>Saturation <b id="vSat">55%</b><input type="range" id="sat" min="0" max="140" value="55"></label>
+      <label>Brightness <b id="vBri">72%</b><input type="range" id="bri" min="20" max="130" value="72"></label>
+      <label>Contrast <b id="vCon">95%</b><input type="range" id="con" min="40" max="150" value="95"></label>
+      <label>Blur <b id="vBlur">0.0px</b><input type="range" id="blur" min="0" max="60" value="0"></label>
+      <label>Vignette <b id="vVig">55%</b><input type="range" id="vig2" min="0" max="90" value="55"></label>
+      <code id="cssOut">filter: …</code>
+      <p class="hint">These are the values that go into M7 R1.3 and the renderer. Tune until the figures separate cleanly, then copy.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Cast</h2>
+      <select id="selA"></select>
+      <select id="selB"></select>
+      <label>Figure height <b id="vH">62%</b><input type="range" id="h" min="30" max="100" value="62"></label>
+      <label>Floor offset <b id="vY">0px</b><input type="range" id="y" min="-80" max="80" value="0"></label>
+      <div class="row">
+        <button data-preset="maya-sam">Maya + Sam</button>
+        <button data-preset="maya-only">Maya alone</button>
+        <button data-preset="tall-short">Sam + Priya</button>
+        <button data-preset="swap">Swap sides</button>
+      </div>
+      <p class="hint">Maya + Sam is the style-mismatch test. Sam + Priya is the tall/short test.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Frame</h2>
+      <label>Meter <b id="vM">62%</b><input type="range" id="m" min="0" max="100" value="62"></label>
+      <div class="row">
+        <button id="toggleBub">Bubbles</button>
+        <button id="toggleNarr">Narration</button>
+        <button id="toggleMeter">Meter</button>
+        <button id="toggleRatio">16:9 / 9:16</button>
+      </div>
+      <p class="hint">9:16 is the portrait safe crop. A composite that only works in landscape is half a library.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const MOODS = ['neutral','happy','think','worried','shock','proud','frustrated'];
+const CHARS = ['maya','sam','dev','priya'];
+
+const $ = id => document.getElementById(id);
+const bg = $('bg'), stage = $('stage');
+const imgA = $('castA').querySelector('img');
+const imgB = $('castB').querySelector('img');
+
+// Build the two cast pickers: every character × every mood, plus "none".
+for (const sel of [$('selA'), $('selB')]) {
+  const none = new Option('— none —', '');
+  sel.add(none);
+  for (const c of CHARS) for (const m of MOODS) sel.add(new Option(`${c} · ${m}`, `${c}/${m}`));
+}
+$('selA').value = 'maya/worried';
+$('selB').value = 'sam/neutral';
+
+function src(v) { return v ? `../assets/cutouts-trimmed/${v}.png` : ''; }
+function applyCast() {
+  const a = $('selA').value, b = $('selB').value;
+  imgA.src = src(a); imgA.parentElement.style.display = a ? '' : 'none';
+  imgB.src = src(b); imgB.parentElement.style.display = b ? '' : 'none';
+  applyScale();
+}
+$('selA').onchange = $('selB').onchange = applyCast;
+
+// The cutouts are trimmed to the figure, so feet sit 6px above the bottom edge
+// and no vertical offset is needed. But that makes scaling subtle: setting every
+// image to the same height would render a 645px Sam and a 606px Maya at the SAME
+// size, flattening exactly the height difference the roster is built on.
+//
+// So scale everything by one shared factor instead. REF is the tallest trimmed
+// image; each figure renders at its own natural height relative to that, which
+// preserves Sam-tall / Priya-short automatically.
+const REF_H = 645; // sam's tallest trimmed cutout, in px
+
+const GAP = 2.5;  // % of stage height between the top of the head and the bubble tail
+
+function scaleOne(img) {
+  if (!img.naturalHeight) return;             // not loaded yet; onload re-runs this
+  const figPct = +$('h').value;
+  const hPct = img.naturalHeight / REF_H * figPct;
+  img.style.height = hPct + '%';
+
+  // Park the bubble just above THIS figure's head. Because .cast is full stage
+  // height and bottom-anchored, a % bottom here is a % of the stage — so the
+  // bubble rises and falls with the character instead of sitting at a fixed
+  // coordinate. A taller character's bubble automatically sits higher.
+  // Park the bubble just clear of THIS figure's head. Never push a bubble
+  // DOWNWARD to create reading order — that lands it on the speaker's face.
+  // Separation is handled by lifting, in layoutBubbles() below.
+  const bub = img.parentElement.querySelector('.bubble');
+  if (bub) bub.style.bottom = (hPct + GAP) + '%';
+}
+
+// A fixed offset cannot know how tall a bubble is, so two bubbles collide as
+// soon as the stage narrows and the text wraps to more lines — badly in 9:16.
+// Measure instead: keep the right-hand bubble where it is, and lift the
+// left-hand one until it clears. Lifting (never lowering) means neither bubble
+// can ever end up over a face, and left-above-right gives reading order for
+// free regardless of which character is taller.
+function layoutBubbles() {
+  const a = $('castA'), b = $('castB');
+  if (a.style.display === 'none' || b.style.display === 'none') return;
+  const bubA = $('bubA'), bubB = $('bubB');
+  if (bubA.style.display === 'none' || bubB.style.display === 'none') return;
+
+  const stageH = stage.clientHeight;
+  const sRect = stage.getBoundingClientRect();
+  const rA = bubA.getBoundingClientRect(), rB = bubB.getBoundingClientRect();
+
+  // Reset any previous horizontal push before measuring.
+  setPush(bubA, 'left', 0);
+  setPush(bubB, 'right', 0);
+
+  const overlapsX = () => {
+    const x = bubA.getBoundingClientRect(), y = bubB.getBoundingClientRect();
+    return x.right > y.left && y.right > x.left;
+  };
+  if (!overlapsX()) return;               // side by side already, nothing to do
+
+  // First try lifting the left bubble clear of the right one — but never above
+  // the stage, or it gets clipped, which is worse than the overlap.
+  const bTopPct = (sRect.bottom - rB.top) / stageH * 100;
+  const ownHPct = rA.height / stageH * 100;
+  const wanted = bTopPct + 2.2;
+  const ceiling = 99 - ownHPct;
+  bubA.style.bottom = Math.min(wanted, ceiling) + '%';
+
+  // If the lift was capped and they still overlap, there is no vertical room —
+  // so separate sideways instead, the way a comic panel would. The tail has to
+  // travel the opposite way inside the bubble by the same amount, or it stops
+  // pointing at the head it belongs to.
+  if (wanted > ceiling) {
+    for (let e = 8; e <= 40 && overlapsX(); e += 8) {
+      setPush(bubA, 'left', e);
+      setPush(bubB, 'right', e);
+    }
+  }
+}
+
+// Shift a bubble outward by `e`% of its own width, moving the tail inward by the
+// same amount so it stays anchored over the speaker's head.
+function setPush(bub, side, e) {
+  if (side === 'left') {
+    bub.style.transform = `translateX(-${25 + e}%)`;
+    bub.style.setProperty('--tail', (25 + e) + '%');
+  } else {
+    bub.style.transform = `translateX(${25 + e}%)`;
+    bub.style.setProperty('--tail', (75 - e) + '%');
+  }
+}
+
+function applyScale() {
+  const offset = +$('y').value;
+  for (const img of [imgA, imgB]) scaleOne(img);
+  for (const el of [$('castA'), $('castB')]) el.style.bottom = offset + 'px';
+  $('vH').textContent = $('h').value + '%';
+  $('vY').textContent = offset + 'px';
+  layoutBubbles();
+}
+
+// Re-run on anything that changes the geometry: aspect toggle, window resize,
+// a cutout finishing loading, a bubble being toggled off and back on.
+new ResizeObserver(() => applyScale()).observe(stage);
+
+// Natural height is unknown until the file loads, so rescale on arrival.
+imgA.onload = () => scaleOne(imgA);
+imgB.onload = () => scaleOne(imgB);
+
+function applyTreatment() {
+  const s = $('sat').value, b = $('bri').value, c = $('con').value, bl = ($('blur').value/10).toFixed(1);
+  const f = `saturate(${s}%) brightness(${b}%) contrast(${c}%)` + (bl > 0 ? ` blur(${bl}px)` : '');
+  bg.style.filter = f;
+  $('vSat').textContent = s + '%';
+  $('vBri').textContent = b + '%';
+  $('vCon').textContent = c + '%';
+  $('vBlur').textContent = bl + 'px';
+  const v = $('vig2').value;
+  $('vig').style.opacity = v / 90;
+  $('vVig').textContent = v + '%';
+  $('cssOut').textContent = `filter: ${f};\n/* vignette opacity ${(v/90).toFixed(2)} */`;
+}
+
+for (const id of ['sat','bri','con','blur','vig2']) $(id).oninput = applyTreatment;
+for (const id of ['h','y']) $(id).oninput = applyScale;
+$('m').oninput = e => { $('meterFill').style.height = e.target.value + '%'; $('vM').textContent = e.target.value + '%'; };
+
+// Scene loading — file picker and drag/drop, no server involved.
+$('pick').onclick = () => $('file').click();
+$('file').onchange = e => { if (e.target.files[0]) load(e.target.files[0]); };
+stage.addEventListener('dragover', e => { e.preventDefault(); });
+stage.addEventListener('drop', e => {
+  e.preventDefault();
+  const f = [...e.dataTransfer.files].find(f => f.type.startsWith('image/'));
+  if (f) load(f);
+});
+function load(file) {
+  const url = URL.createObjectURL(file);
+  bg.style.backgroundImage = `url("${url}")`;
+  bg.classList.remove('empty');
+}
+
+// Presets for the two comparisons that matter.
+document.querySelectorAll('[data-preset]').forEach(btn => btn.onclick = () => {
+  const p = btn.dataset.preset;
+  if (p === 'maya-sam')  { $('selA').value = 'maya/think';  $('selB').value = 'sam/frustrated'; }
+  if (p === 'maya-only') { $('selA').value = 'maya/shock';  $('selB').value = ''; }
+  if (p === 'tall-short'){ $('selA').value = 'priya/proud'; $('selB').value = 'sam/neutral'; }
+  if (p === 'swap')      { const a = $('selA').value; $('selA').value = $('selB').value; $('selB').value = a; }
+  applyCast();
+});
+
+const tog = (btn, el) => $(btn).onclick = () => {
+  const hidden = el.some(e => $(e).style.display === 'none');
+  el.forEach(e => $(e).style.display = hidden ? '' : 'none');
+  applyScale();                       // geometry changed; re-lay-out the bubbles
+};
+tog('toggleBub', ['bubA','bubB']);
+tog('toggleNarr', ['narr']);
+$('toggleMeter').onclick = () => {
+  const m = document.querySelector('.meter');
+  m.style.display = m.style.display === 'none' ? '' : 'none';
+};
+$('toggleRatio').onclick = () => stage.classList.toggle('portrait');
+
+applyCast(); applyScale(); applyTreatment();
+</script>
+</body>
+</html>

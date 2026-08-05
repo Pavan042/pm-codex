@@ -1,0 +1,1080 @@
+<title>Codex — Lesson 4 Reader Prototype</title>
+
+<style>
+  /* ============================================================
+     THE PRODUCT MANAGER'S CODEX — lesson reader prototype
+     Design direction: two-colour technical printing. A blueprint
+     spot ink on cool paper stock, mono annotations as the
+     "drafting" voice, one plate per block.
+     ============================================================ */
+
+  :root {
+    --paper:      #E9EDF1;
+    --plate:      #FBFCFD;
+    --plate-edge: #D2DAE2;
+    --ink:        #15202A;
+    --ink-soft:   #5B6976;
+    --ink-faint:  #8A97A3;
+    --spot:       #0F4FD8;
+    --spot-soft:  rgba(15, 79, 216, 0.09);
+    --spot-line:  rgba(15, 79, 216, 0.26);
+    --good:       #1F7A5A;
+    --grid:       rgba(21, 32, 42, 0.055);
+    --shadow:     0 1px 2px rgba(21,32,42,.05), 0 12px 34px -14px rgba(21,32,42,.22);
+
+    --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --font-mono:  ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, monospace;
+    --font-ui:    system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+    --measure: 34rem;
+    --step:    0.5rem;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper:      #0A1017;
+      --plate:      #121B24;
+      --plate-edge: #24313D;
+      --ink:        #E4ECF3;
+      --ink-soft:   #93A2B0;
+      --ink-faint:  #6A7987;
+      --spot:       #62A0FF;
+      --spot-soft:  rgba(98, 160, 255, 0.13);
+      --spot-line:  rgba(98, 160, 255, 0.32);
+      --good:       #4FBE94;
+      --grid:       rgba(228, 236, 243, 0.045);
+      --shadow:     0 1px 2px rgba(0,0,0,.4), 0 14px 40px -16px rgba(0,0,0,.7);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --paper:      #0A1017;
+    --plate:      #121B24;
+    --plate-edge: #24313D;
+    --ink:        #E4ECF3;
+    --ink-soft:   #93A2B0;
+    --ink-faint:  #6A7987;
+    --spot:       #62A0FF;
+    --spot-soft:  rgba(98, 160, 255, 0.13);
+    --spot-line:  rgba(98, 160, 255, 0.32);
+    --good:       #4FBE94;
+    --grid:       rgba(228, 236, 243, 0.045);
+    --shadow:     0 1px 2px rgba(0,0,0,.4), 0 14px 40px -16px rgba(0,0,0,.7);
+  }
+
+  :root[data-theme="light"] {
+    --paper:      #E9EDF1;
+    --plate:      #FBFCFD;
+    --plate-edge: #D2DAE2;
+    --ink:        #15202A;
+    --ink-soft:   #5B6976;
+    --ink-faint:  #8A97A3;
+    --spot:       #0F4FD8;
+    --spot-soft:  rgba(15, 79, 216, 0.09);
+    --spot-line:  rgba(15, 79, 216, 0.26);
+    --good:       #1F7A5A;
+    --grid:       rgba(21, 32, 42, 0.055);
+    --shadow:     0 1px 2px rgba(21,32,42,.05), 0 12px 34px -14px rgba(21,32,42,.22);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 26px 26px;
+    color: var(--ink);
+    font-family: var(--font-serif);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* ---------- shell ---------- */
+
+  .shell {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--step) * 3);
+    padding: calc(var(--step) * 3) calc(var(--step) * 2.5);
+    max-width: 52rem;
+    margin: 0 auto;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--step);
+    flex-wrap: wrap;
+  }
+
+  .crumb {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+
+  .topbar-tools { display: flex; gap: calc(var(--step) * 1); align-items: center; }
+
+  .chip {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.3rem 0.55rem;
+    border: 1px solid var(--plate-edge);
+    color: var(--ink-soft);
+    background: transparent;
+    cursor: pointer;
+    border-radius: 2px;
+    font-weight: 500;
+  }
+
+  .chip:hover { border-color: var(--spot-line); color: var(--spot); }
+  .chip[aria-pressed="true"] { border-color: var(--spot); color: var(--spot); background: var(--spot-soft); }
+
+  /* ---------- plate ---------- */
+
+  .stage {
+    flex: 1;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+  }
+
+  .plate {
+    width: 100%;
+    max-width: 40rem;
+    background: var(--plate);
+    border: 1px solid var(--plate-edge);
+    border-radius: 3px;
+    box-shadow: var(--shadow);
+    padding: calc(var(--step) * 5) calc(var(--step) * 4.5) calc(var(--step) * 4.5);
+    position: relative;
+  }
+
+  .plate::before {
+    content: attr(data-figure);
+    position: absolute;
+    top: calc(var(--step) * 2);
+    left: calc(var(--step) * 4.5);
+    font-family: var(--font-mono);
+    font-size: 0.5625rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+
+  .plate-inner {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--step) * 2.5);
+    max-width: var(--measure);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .anim { animation: rise .34s cubic-bezier(.22,.61,.36,1) both; }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(9px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  /* ---------- type ---------- */
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--spot);
+    margin: 0;
+  }
+
+  .plate h2 {
+    font-size: clamp(1.5rem, 4.4vw, 1.95rem);
+    line-height: 1.15;
+    letter-spacing: -0.014em;
+    margin: 0;
+    text-wrap: balance;
+    font-weight: 600;
+  }
+
+  .plate p {
+    margin: 0;
+    font-size: 1.0625rem;
+    line-height: 1.62;
+    color: var(--ink);
+  }
+
+  .plate p + p { margin-top: calc(var(--step) * 1.75); }
+  .plate em { color: var(--ink-soft); }
+  .plate strong { font-weight: 600; }
+
+  .aside {
+    font-family: var(--font-ui);
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--ink-soft);
+  }
+
+  .pull {
+    font-size: clamp(1.35rem, 4vw, 1.7rem);
+    line-height: 1.32;
+    letter-spacing: -0.012em;
+    margin: 0;
+    text-wrap: balance;
+    border-left: 2px solid var(--spot);
+    padding-left: calc(var(--step) * 2.5);
+  }
+
+  /* ---------- image slot ---------- */
+
+  .figure {
+    border: 1px dashed var(--spot-line);
+    background: var(--spot-soft);
+    border-radius: 2px;
+    padding: calc(var(--step) * 2);
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--step) * 1.5);
+  }
+
+  .figure-preview {
+    aspect-ratio: 16 / 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--spot-line);
+    border-radius: 2px;
+    background: var(--plate);
+    overflow: hidden;
+    text-align: center;
+    padding: var(--step);
+  }
+
+  .figure-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .figure-hint {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    line-height: 1.7;
+  }
+
+  .figure-tools { display: flex; flex-wrap: wrap; gap: calc(var(--step) * 1); }
+
+  details.prompt-box {
+    border-top: 1px solid var(--spot-line);
+    padding-top: calc(var(--step) * 1.5);
+  }
+
+  details.prompt-box summary {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--spot);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  details.prompt-box summary::-webkit-details-marker { display: none; }
+  details.prompt-box summary::before { content: "▸ "; }
+  details.prompt-box[open] summary::before { content: "▾ "; }
+
+  .prompt-text {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.7;
+    color: var(--ink-soft);
+    white-space: pre-wrap;
+    margin: calc(var(--step) * 1.5) 0 0;
+    max-height: 15rem;
+    overflow-y: auto;
+  }
+
+  .prompt-text b { color: var(--ink); font-weight: 600; }
+
+  /* ---------- inputs ---------- */
+
+  textarea, input[type="text"] {
+    width: 100%;
+    font-family: var(--font-ui);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--plate-edge);
+    border-radius: 2px;
+    padding: calc(var(--step) * 1.5);
+    resize: vertical;
+  }
+
+  textarea:focus-visible, input:focus-visible, button:focus-visible, summary:focus-visible, .tick:focus-visible {
+    outline: 2px solid var(--spot);
+    outline-offset: 2px;
+  }
+
+  textarea::placeholder { color: var(--ink-faint); }
+
+  /* ---------- options (decision block) ---------- */
+
+  .options { display: flex; flex-direction: column; gap: calc(var(--step) * 1.25); }
+
+  .option {
+    text-align: left;
+    font-family: var(--font-ui);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--plate-edge);
+    border-radius: 2px;
+    padding: calc(var(--step) * 1.75);
+    cursor: pointer;
+    display: flex;
+    gap: calc(var(--step) * 1.5);
+    align-items: baseline;
+    transition: border-color .15s, background .15s;
+  }
+
+  .option:hover:not(:disabled) { border-color: var(--spot); }
+  .option:disabled { cursor: default; }
+  .option .key {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    color: var(--ink-faint);
+    flex: none;
+  }
+  .option.is-chosen { border-color: var(--spot); background: var(--spot-soft); }
+  .option.is-answer { border-color: var(--good); }
+  .option.is-answer .key { color: var(--good); }
+
+  .verdict {
+    font-family: var(--font-ui);
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--ink-soft);
+    border-left: 2px solid var(--spot);
+    padding-left: calc(var(--step) * 2);
+  }
+
+  /* ---------- ladder (framework block) ---------- */
+
+  .ladder { display: flex; flex-direction: column; gap: 0; }
+
+  .rung {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    gap: calc(var(--step) * 2);
+    padding: calc(var(--step) * 1.75) 0;
+    border-bottom: 1px solid var(--plate-edge);
+    opacity: 0.24;
+    transition: opacity .3s;
+  }
+
+  .rung:first-child { border-top: 1px solid var(--plate-edge); }
+  .rung.is-lit { opacity: 1; }
+
+  .rung-name {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--spot);
+    padding-top: 0.18rem;
+  }
+
+  .rung-body { font-size: 1rem; line-height: 1.5; }
+  .rung.is-final .rung-body { font-style: italic; }
+
+  /* ---------- recall (exercise block) ---------- */
+
+  .recall {
+    background: var(--spot-soft);
+    border: 1px solid var(--spot-line);
+    border-radius: 2px;
+    padding: calc(var(--step) * 2);
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--step) * 1);
+  }
+
+  .recall-label {
+    font-family: var(--font-mono);
+    font-size: 0.5625rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--spot);
+  }
+
+  .recall-value { font-size: 1.0625rem; line-height: 1.5; }
+  .recall-value.is-empty { color: var(--ink-faint); font-style: italic; }
+
+  .steps { display: flex; flex-direction: column; gap: calc(var(--step) * 1.25); margin: 0; padding: 0; list-style: none; }
+  .steps li {
+    font-family: var(--font-ui);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    color: var(--ink-soft);
+    padding-left: calc(var(--step) * 2.5);
+    position: relative;
+  }
+  .steps li::before {
+    content: "—";
+    position: absolute;
+    left: 0;
+    color: var(--spot);
+  }
+
+  /* ---------- controls ---------- */
+
+  .controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--step) * 2);
+    max-width: 40rem;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .nav {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 0.6rem 1rem;
+    border: 1px solid var(--spot);
+    color: var(--plate);
+    background: var(--spot);
+    border-radius: 2px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .nav.ghost { background: transparent; color: var(--ink-soft); border-color: var(--plate-edge); font-weight: 500; }
+  .nav.ghost:hover { color: var(--spot); border-color: var(--spot-line); }
+  .nav:disabled { opacity: .3; cursor: default; }
+
+  .ticks { display: flex; gap: 3px; flex: 1; justify-content: center; flex-wrap: wrap; }
+
+  .tick {
+    width: 15px;
+    height: 3px;
+    padding: 0;
+    border: none;
+    border-radius: 1px;
+    background: var(--plate-edge);
+    cursor: pointer;
+    transition: background .2s, transform .2s;
+  }
+
+  .tick.is-seen { background: var(--spot-line); }
+  .tick.is-here { background: var(--spot); transform: scaleY(2.2); }
+
+  .footnote {
+    font-family: var(--font-mono);
+    font-size: 0.5625rem;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    text-align: center;
+  }
+
+  /* ---------- dev panel ---------- */
+
+  .dev {
+    max-width: 40rem;
+    width: 100%;
+    margin: 0 auto;
+    border: 1px solid var(--plate-edge);
+    border-radius: 2px;
+    background: var(--plate);
+    padding: calc(var(--step) * 2);
+  }
+
+  .dev pre {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.6;
+    color: var(--ink-soft);
+    margin: 0;
+    overflow-x: auto;
+  }
+
+  .dev-title {
+    font-family: var(--font-mono);
+    font-size: 0.5625rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin: 0 0 var(--step);
+  }
+
+  [hidden] { display: none !important; }
+
+  @media (max-width: 40rem) {
+    .shell { padding: calc(var(--step) * 2) calc(var(--step) * 1.5); }
+    .plate { padding: calc(var(--step) * 4) calc(var(--step) * 2.5) calc(var(--step) * 3.5); }
+    .plate::before { left: calc(var(--step) * 2.5); }
+    .rung { grid-template-columns: 1fr; gap: calc(var(--step) * .5); }
+    .tick { width: 10px; }
+  }
+</style>
+
+<div class="shell">
+  <header class="topbar">
+    <span class="crumb">Codex · Vol I · Mod 1 · Lesson 4 · L200 · 6 min</span>
+    <div class="topbar-tools">
+      <button class="chip" id="devBtn" aria-pressed="false">Blocks</button>
+      <button class="chip" id="themeBtn">Theme</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <article class="plate" id="plate" data-figure=""></article>
+  </main>
+
+  <nav class="controls">
+    <button class="nav ghost" id="prevBtn">← Back</button>
+    <div class="ticks" id="ticks"></div>
+    <button class="nav" id="nextBtn">Next →</button>
+  </nav>
+
+  <p class="footnote" id="foot">Use ← → keys · swipe on mobile</p>
+
+  <section class="dev" id="dev" hidden>
+    <p class="dev-title">Block feeding this plate</p>
+    <pre id="devJson"></pre>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ============================================================
+     IMAGE PROMPTS — style prefix is locked; only SCENE varies.
+     ============================================================ */
+
+  var STYLE_PREFIX =
+    "Flat vector editorial illustration. Strict two-tone palette: deep blueprint blue " +
+    "and warm off-white paper stock, plus one muted slate grey for depth only. " +
+    "Uniform 2px line weight, geometric construction, subtle stipple texture. " +
+    "Generous negative space, single clear focal subject, centred composition, " +
+    "eye-level view. Calm and intelligent in mood — not cute, not corporate.";
+
+  var STYLE_CONSTRAINTS =
+    "Absolutely no text, letters, numerals, logos, brand marks, signage or " +
+    "watermarks anywhere in the image. No photorealism, no 3D render, no gradient " +
+    "mesh, no drop shadows, no lens flare. 16:10 aspect ratio.";
+
+  function buildPrompt(scene) {
+    return { style: STYLE_PREFIX, scene: scene, constraints: STYLE_CONSTRAINTS };
+  }
+
+  /* ============================================================
+     LESSON 4 — hand-authored to the block contract in
+     spec/ARCHITECTURE.md. The renderer cannot tell this
+     wasn't produced by the generation engine.
+     ============================================================ */
+
+  var BLOCKS = [
+    {
+      id: "b1",
+      type: "story",
+      title: "The vacuum that shouldn't have worked",
+      story_key: "dyson-bagless-vacuum",
+      beats: [
+        {
+          body: "<p>By the late 1970s the vacuum cleaner was a solved problem. Every manufacturer was busy improving it — quieter motors, better filters, lighter bodies, more suction. Reasonable work. Incremental, competent, endless.</p><p>Every one of those machines used a disposable bag.</p>",
+          image: buildPrompt(
+            "A cluttered 1970s home-appliance development workshop. Two long rows of " +
+            "near-identical upright vacuum cleaners, each one only slightly different " +
+            "from its neighbour, receding into the background. A single engineer in a " +
+            "work coat stands among them holding a clipboard, inspecting one machine " +
+            "closely. The repetition of the machines is the point of the composition."
+          ),
+          alt: "Rows of near-identical vacuum cleaner prototypes in a workshop, an engineer inspecting one."
+        },
+        {
+          body: "<p>Customers hated the bags. They clogged, they cost money, they had to be replaced. So the industry made <em>better bags</em>.</p><p>Then an industrial designer named James Dyson asked a question nobody in the category had bothered to ask.</p>"
+        },
+        {
+          body: "<p class=\"pull\">Why does a vacuum cleaner need a bag at all?</p><p>He'd seen cyclone separators pulling dust out of the air in a sawmill. No bag. Just physics. It took more than five thousand prototypes to make it work at household scale — but the hard part wasn't the engineering.</p><p><strong>The hard part was noticing the bag was a choice.</strong></p>",
+          image: buildPrompt(
+            "A single transparent cyclonic separation chamber sitting on a plain " +
+            "workbench, cut away to reveal a clean spiral of dust particles turning " +
+            "inside it. On the floor beside the bench lies one crumpled, discarded " +
+            "paper dust bag. Quiet, almost reverent composition — the chamber is the hero."
+          ),
+          alt: "A cutaway cyclone chamber on a workbench with a discarded paper dust bag on the floor."
+        }
+      ]
+    },
+
+    {
+      id: "b2",
+      type: "prose",
+      body: "<p>Everyone in that industry was working hard. They were just working <em>downstream of an assumption</em> none of them had examined.</p><p>This is the trap, and it isn't a stupid-people trap. It's a competent-people trap. Improving the existing answer feels like progress — it produces roadmaps, releases, measurable gains. You can do it for a decade and never notice you've been optimising a bag.</p>"
+    },
+
+    {
+      id: "b3",
+      type: "prompt",
+      eyebrow: "Before you read on",
+      question: "Think of a feature you shipped or approved in the last few months because someone asked for it.",
+      helper: "Name it, and add one line on why you said yes. You'll need this in about three minutes.",
+      placeholder: "We built…  because…",
+      saves_as: "feature_request"
+    },
+
+    {
+      id: "b4",
+      type: "decision",
+      eyebrow: "Your call",
+      scenario: "<p>A customer says: <em>\"We need dark mode.\"</em> You ask why, and keep asking. They say the screen hurts their eyes. They use the app late at night. They're reviewing their portfolios after work.</p><p><strong>What problem are you actually looking at?</strong></p>",
+      options: [
+        { key: "A", label: "Dark mode is missing", correct: false,
+          feedback: "That's the request restated, not the problem. It's the top rung of the ladder — you haven't moved yet." },
+        { key: "B", label: "Evening usability for tired people", correct: true,
+          feedback: "Yes. Four questions in, the problem changed shape. Dark mode might still win — but now it's competing with automatic brightness, larger type, simplified charts, or a stripped-down evening view. One of those may be cheaper, faster and better." },
+        { key: "C", label: "Users don't understand the interface", correct: false,
+          feedback: "Nothing in what they told you points there. That's a different problem you've imported from somewhere else." }
+      ]
+    },
+
+    {
+      id: "b5",
+      type: "prose",
+      body: "<p>The request was a clue. The team almost treated it as a specification.</p><p>This is the everyday version of the bag. Nobody is being lazy — they're just answering the question they were handed instead of the one underneath it.</p>"
+    },
+
+    {
+      id: "b6",
+      type: "framework",
+      name: "The Principle Ladder",
+      version: "1.0",
+      kind: "ladder",
+      intro: "<p>Most problems arrive at the top of this ladder. Useful thinking moves <em>downward</em> before it moves forward.</p>",
+      items: [
+        { label: "Solution",   text: "Build dark mode" },
+        { label: "Feature",    text: "Reduce eye strain at night" },
+        { label: "Mechanism",  text: "Bright light in dark conditions causes discomfort and fatigue" },
+        { label: "Constraint", text: "Human vision adapts slowly; screens don't adapt at all" },
+        { label: "Principle",  text: "People avoid experiences that cost them physical effort — even small amounts", final: true }
+      ],
+      outro: "<p>Smartphones could disappear tomorrow and that bottom rung would still hold. Dark mode wouldn't.</p><p><strong>Solutions expire. Principles don't.</strong></p>"
+    },
+
+    {
+      id: "b7",
+      type: "exercise",
+      eyebrow: "Your turn",
+      uses: "feature_request",
+      empty_note: "You skipped the earlier prompt — that's fine. Pick any feature you've shipped and use that instead.",
+      instructions: "<p>Walk it down the ladder: <strong>Solution → Feature → Mechanism → Constraint → Principle</strong>.</p>",
+      steps: [
+        "Did the problem change shape on the way down?",
+        "Is there a cheaper answer sitting at the mechanism rung?"
+      ]
+    },
+
+    {
+      id: "b8",
+      type: "prose",
+      eyebrow: "The test",
+      body: "<p class=\"pull\">If the technology changed tomorrow, would this still be true?</p><p><em>\"Users prefer one-click checkout\"</em> — no. That's a solution wearing a principle's clothes.</p><p><em>\"People avoid unnecessary effort\"</em> — yes. That outlives the checkout button.</p>"
+    },
+
+    {
+      id: "b9",
+      type: "prose",
+      eyebrow: "And a warning",
+      body: "<p>This tool gets over-applied. Most of the time, copying a proven answer is simply the correct move — nobody should rebuild their hiring process from fundamental truths. First principles are expensive thinking, worth spending when existing solutions keep failing or the ground has shifted underneath them.</p><p><strong>The skill isn't questioning everything. It's knowing which assumption is load-bearing.</strong></p>"
+    },
+
+    {
+      id: "b10",
+      type: "principle",
+      text: "Innovation rarely starts with a better answer. It starts with a better question, aimed at something nobody was questioning."
+    },
+
+    {
+      id: "b11",
+      type: "lookahead",
+      text: "Why intelligent people keep making the same predictable mistakes — even after they know better."
+    }
+  ];
+
+  /* ============================================================
+     Flatten blocks → plates. A story's beats each get a plate.
+     ============================================================ */
+
+  var plates = [];
+  BLOCKS.forEach(function (block) {
+    if (block.type === "story" && block.beats) {
+      block.beats.forEach(function (beat, i) {
+        plates.push({ block: block, beat: beat, beatIndex: i, beatCount: block.beats.length });
+      });
+    } else {
+      plates.push({ block: block });
+    }
+  });
+
+  var state = {
+    i: 0,
+    max: 0,
+    answers: {},
+    chosen: {},
+    rungs: 1,
+    images: {}
+  };
+
+  var el = {
+    plate:   document.getElementById("plate"),
+    ticks:   document.getElementById("ticks"),
+    prev:    document.getElementById("prevBtn"),
+    next:    document.getElementById("nextBtn"),
+    foot:    document.getElementById("foot"),
+    dev:     document.getElementById("dev"),
+    devJson: document.getElementById("devJson"),
+    devBtn:  document.getElementById("devBtn"),
+    themeBtn:document.getElementById("themeBtn")
+  };
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+
+  /* ---------- image slot ---------- */
+
+  function figureHTML(prompt, slotId) {
+    var saved = state.images[slotId];
+    var preview = saved
+      ? '<img src="' + esc(saved) + '" alt="Generated illustration preview">'
+      : '<span class="figure-hint">Illustration slot<br>drop a generated image here</span>';
+
+    return '' +
+      '<div class="figure" data-slot="' + slotId + '">' +
+        '<div class="figure-preview" data-drop="' + slotId + '">' + preview + '</div>' +
+        '<div class="figure-tools">' +
+          '<button class="chip" data-copy="' + slotId + '">Copy prompt</button>' +
+          '<button class="chip" data-pick="' + slotId + '">Load image…</button>' +
+          (saved ? '<button class="chip" data-clear="' + slotId + '">Clear</button>' : '') +
+        '</div>' +
+        '<details class="prompt-box">' +
+          '<summary>Generation prompt &amp; feedback</summary>' +
+          '<p class="prompt-text">' +
+            '<b>STYLE (locked)</b>\n' + esc(prompt.style) + '\n\n' +
+            '<b>SCENE</b>\n' + esc(prompt.scene) + '\n\n' +
+            '<b>CONSTRAINTS</b>\n' + esc(prompt.constraints) +
+          '</p>' +
+          '<p class="figure-hint" style="margin-top:1rem">Not right? Describe the fix — it rewrites the scene only, never the style.</p>' +
+          '<textarea rows="2" data-fb="' + slotId + '" placeholder="e.g. too crowded, show fewer machines"></textarea>' +
+          '<div class="figure-tools" style="margin-top:.5rem">' +
+            '<button class="chip" data-revise="' + slotId + '">Copy revision request</button>' +
+          '</div>' +
+        '</details>' +
+      '</div>';
+  }
+
+  /* ---------- block renderers ---------- */
+
+  function render() {
+    var p = plates[state.i];
+    var b = p.block;
+    var html = "";
+    var fig = "STEP " + String(state.i + 1).padStart(2, "0") + " / " + plates.length;
+
+    if (b.type === "story") {
+      var beat = p.beat;
+      if (p.beatIndex === 0) {
+        html += '<p class="eyebrow">Story</p><h2>' + esc(b.title) + "</h2>";
+      }
+      if (beat.image) html += figureHTML(beat.image, b.id + "-" + p.beatIndex);
+      html += beat.body;
+      fig += " · " + b.title.toUpperCase();
+
+    } else if (b.type === "prose") {
+      if (b.eyebrow) html += '<p class="eyebrow">' + esc(b.eyebrow) + "</p>";
+      html += b.body;
+
+    } else if (b.type === "prompt") {
+      html += '<p class="eyebrow">' + esc(b.eyebrow) + "</p>";
+      html += "<h2>" + esc(b.question) + "</h2>";
+      html += '<p class="aside">' + esc(b.helper) + "</p>";
+      html += '<textarea rows="4" id="answerBox" placeholder="' + esc(b.placeholder) + '">' +
+              esc(state.answers[b.saves_as] || "") + "</textarea>";
+
+    } else if (b.type === "decision") {
+      html += '<p class="eyebrow">' + esc(b.eyebrow) + "</p>";
+      html += b.scenario;
+      var picked = state.chosen[b.id];
+      html += '<div class="options">';
+      b.options.forEach(function (o) {
+        var cls = "option";
+        if (picked) {
+          if (o.key === picked) cls += " is-chosen";
+          if (o.correct) cls += " is-answer";
+        }
+        html += '<button class="' + cls + '" data-opt="' + o.key + '"' + (picked ? " disabled" : "") + '>' +
+                  '<span class="key">' + o.key + "</span><span>" + esc(o.label) + "</span>" +
+                "</button>";
+      });
+      html += "</div>";
+      if (picked) {
+        var chosenOpt = b.options.filter(function (o) { return o.key === picked; })[0];
+        html += '<p class="verdict">' + esc(chosenOpt.feedback) + "</p>";
+      }
+
+    } else if (b.type === "framework") {
+      html += '<p class="eyebrow">Framework · ' + esc(b.name) + " v" + esc(b.version) + "</p>";
+      html += b.intro;
+      html += '<div class="ladder">';
+      b.items.forEach(function (item, i) {
+        var cls = "rung" + (i < state.rungs ? " is-lit" : "") + (item.final ? " is-final" : "");
+        html += '<div class="' + cls + '">' +
+                  '<span class="rung-name">' + esc(item.label) + "</span>" +
+                  '<span class="rung-body">' + esc(item.text) + "</span>" +
+                "</div>";
+      });
+      html += "</div>";
+      if (state.rungs >= b.items.length) html += b.outro;
+      fig += " · RUNG " + Math.min(state.rungs, b.items.length) + "/" + b.items.length;
+
+    } else if (b.type === "exercise") {
+      html += '<p class="eyebrow">' + esc(b.eyebrow) + "</p>";
+      var saved = (state.answers[b.uses] || "").trim();
+      html += '<div class="recall">' +
+                '<span class="recall-label">You wrote earlier</span>' +
+                '<span class="recall-value' + (saved ? "" : " is-empty") + '">' +
+                  esc(saved || b.empty_note) +
+                "</span></div>";
+      html += b.instructions;
+      html += '<ul class="steps">';
+      b.steps.forEach(function (s) { html += "<li>" + esc(s) + "</li>"; });
+      html += "</ul>";
+
+    } else if (b.type === "principle") {
+      html += '<p class="eyebrow">Codex Principle</p>';
+      html += '<p class="pull">' + esc(b.text) + "</p>";
+
+    } else if (b.type === "lookahead") {
+      html += '<p class="eyebrow">Next lesson</p>';
+      html += "<h2>" + esc(b.text) + "</h2>";
+      html += '<p class="aside">That\'s Lesson 4 — about six minutes. You reached the end.</p>';
+    }
+
+    el.plate.dataset.figure = fig;
+    el.plate.innerHTML = '<div class="plate-inner anim">' + html + "</div>";
+
+    wire(b);
+    paintTicks();
+
+    el.prev.disabled = state.i === 0;
+    var lastRung = b.type === "framework" && state.rungs < b.items.length;
+    el.next.textContent = lastRung ? "Reveal →"
+      : state.i === plates.length - 1 ? "Finish" : "Next →";
+    el.next.disabled = state.i === plates.length - 1;
+
+    el.foot.textContent = b.type === "decision" && !state.chosen[b.id]
+      ? "Pick one before moving on"
+      : "Use ← → keys · swipe on mobile";
+
+    el.devJson.textContent = JSON.stringify(b, null, 2);
+    el.plate.scrollIntoView({ block: "nearest" });
+  }
+
+  function wire(b) {
+    var box = document.getElementById("answerBox");
+    if (box) {
+      box.addEventListener("input", function () { state.answers[b.saves_as] = box.value; });
+    }
+
+    Array.prototype.forEach.call(el.plate.querySelectorAll("[data-opt]"), function (btn) {
+      btn.addEventListener("click", function () {
+        state.chosen[b.id] = btn.getAttribute("data-opt");
+        render();
+      });
+    });
+
+    Array.prototype.forEach.call(el.plate.querySelectorAll("[data-copy]"), function (btn) {
+      btn.addEventListener("click", function () {
+        var slot = btn.getAttribute("data-copy");
+        var pr = promptFor(slot);
+        copy(pr.style + "\n\n" + pr.scene + "\n\n" + pr.constraints, btn, "Copy prompt");
+      });
+    });
+
+    Array.prototype.forEach.call(el.plate.querySelectorAll("[data-revise]"), function (btn) {
+      btn.addEventListener("click", function () {
+        var slot = btn.getAttribute("data-revise");
+        var fb = el.plate.querySelector('[data-fb="' + slot + '"]');
+        var pr = promptFor(slot);
+        var msg =
+          "Rewrite ONLY the SCENE below. Keep it one paragraph, same level of detail. " +
+          "Do not change or mention the style or constraints.\n\n" +
+          "CURRENT SCENE:\n" + pr.scene + "\n\n" +
+          "FEEDBACK:\n" + ((fb && fb.value.trim()) || "(no feedback written yet)");
+        copy(msg, btn, "Copy revision request");
+      });
+    });
+
+    Array.prototype.forEach.call(el.plate.querySelectorAll("[data-pick]"), function (btn) {
+      btn.addEventListener("click", function () { pickFile(btn.getAttribute("data-pick")); });
+    });
+
+    Array.prototype.forEach.call(el.plate.querySelectorAll("[data-clear]"), function (btn) {
+      btn.addEventListener("click", function () {
+        delete state.images[btn.getAttribute("data-clear")];
+        render();
+      });
+    });
+
+    Array.prototype.forEach.call(el.plate.querySelectorAll("[data-drop]"), function (zone) {
+      zone.addEventListener("dragover", function (e) { e.preventDefault(); });
+      zone.addEventListener("drop", function (e) {
+        e.preventDefault();
+        var f = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) readImage(f, zone.getAttribute("data-drop"));
+      });
+    });
+  }
+
+  function promptFor(slot) {
+    var parts = slot.split("-");
+    var blockId = parts[0];
+    var beatIdx = parseInt(parts[1], 10);
+    var blk = BLOCKS.filter(function (x) { return x.id === blockId; })[0];
+    return blk.beats[beatIdx].image;
+  }
+
+  function pickFile(slot) {
+    var input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.addEventListener("change", function () {
+      if (input.files && input.files[0]) readImage(input.files[0], slot);
+    });
+    input.click();
+  }
+
+  function readImage(file, slot) {
+    var r = new FileReader();
+    r.onload = function () { state.images[slot] = r.result; render(); };
+    r.readAsDataURL(file);
+  }
+
+  function copy(text, btn, label) {
+    var done = function () {
+      btn.textContent = "Copied";
+      setTimeout(function () { btn.textContent = label; }, 1400);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, done);
+    } else {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+      done();
+    }
+  }
+
+  function paintTicks() {
+    el.ticks.innerHTML = "";
+    plates.forEach(function (_, i) {
+      var t = document.createElement("button");
+      t.className = "tick" + (i === state.i ? " is-here" : i <= state.max ? " is-seen" : "");
+      t.setAttribute("aria-label", "Go to step " + (i + 1));
+      t.addEventListener("click", function () { go(i); });
+      el.ticks.appendChild(t);
+    });
+  }
+
+  function go(i) {
+    if (i < 0 || i >= plates.length) return;
+    state.i = i;
+    state.max = Math.max(state.max, i);
+    if (plates[i].block.type !== "framework") state.rungs = 1;
+    render();
+  }
+
+  function next() {
+    var b = plates[state.i].block;
+    if (b.type === "framework" && state.rungs < b.items.length) {
+      state.rungs += 1;
+      render();
+      return;
+    }
+    if (b.type === "decision" && !state.chosen[b.id]) return;
+    go(state.i + 1);
+  }
+
+  function prev() {
+    var b = plates[state.i].block;
+    if (b.type === "framework" && state.rungs > 1) {
+      state.rungs -= 1;
+      render();
+      return;
+    }
+    var target = state.i - 1;
+    if (target >= 0 && plates[target].block.type === "framework") {
+      state.rungs = plates[target].block.items.length;
+    }
+    go(target);
+  }
+
+  el.next.addEventListener("click", next);
+  el.prev.addEventListener("click", prev);
+
+  document.addEventListener("keydown", function (e) {
+    var tag = (e.target.tagName || "").toLowerCase();
+    if (tag === "textarea" || tag === "input") return;
+    if (e.key === "ArrowRight") { e.preventDefault(); next(); }
+    if (e.key === "ArrowLeft")  { e.preventDefault(); prev(); }
+  });
+
+  var touchX = null;
+  document.addEventListener("touchstart", function (e) { touchX = e.changedTouches[0].clientX; }, { passive: true });
+  document.addEventListener("touchend", function (e) {
+    if (touchX === null) return;
+    var dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 55) { dx < 0 ? next() : prev(); }
+    touchX = null;
+  }, { passive: true });
+
+  el.devBtn.addEventListener("click", function () {
+    var on = el.dev.hasAttribute("hidden");
+    if (on) el.dev.removeAttribute("hidden"); else el.dev.setAttribute("hidden", "");
+    el.devBtn.setAttribute("aria-pressed", String(on));
+  });
+
+  el.themeBtn.addEventListener("click", function () {
+    var root = document.documentElement;
+    var now = root.getAttribute("data-theme");
+    if (!now) {
+      now = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+    root.setAttribute("data-theme", now === "dark" ? "light" : "dark");
+  });
+
+  render();
+})();
+</script>

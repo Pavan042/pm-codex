@@ -1,0 +1,11 @@
+# Normalise line endings so git stops warning on every `add` on Windows.
+# Text files are stored with LF in the repo and checked out however the OS
+# prefers; binaries are left alone.
+* text=auto
+
+# Explicitly binary — never touch these, and never try to diff them as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.pdf binary

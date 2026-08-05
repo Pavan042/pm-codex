@@ -1,0 +1,49 @@
+# ---- secrets ----
+# Never commit keys. The service-role key in particular bypasses RLS entirely
+# (M8 R2.1-R2.2), so a leaked one hands over the whole database regardless of
+# how correct the policies are.
+.env
+.env.*
+!.env.example
+*.pem
+
+# ---- node / next ----
+node_modules/
+.next/
+out/
+build/
+dist/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+
+# ---- python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ---- generated ----
+# Rebuilt from content/lessons/*.json by tools/build_fixture.py
+prototype/fixture.js
+# Rebuilt from assets/cutouts/ by tools/png_trim.py
+assets/cutouts-trimmed/
+
+# ---- os / editor ----
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+.idea/
+.vscode/*
+!.vscode/settings.json
+
+# ---- local claude state ----
+.claude/settings.local.json
+
+# NOT ignored, deliberately:
+#   assets/cutouts/      the approved roster — 28 files, ~5MB, irreplaceable
+#                        without regenerating and re-reviewing everything
+#   assets/scenes/       same reasoning once photographs land
+#   content/lessons/     hand-authored curriculum
+#   db/                  schema and seeds

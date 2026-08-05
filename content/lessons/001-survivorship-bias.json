@@ -1,0 +1,150 @@
+{
+  "_comment": [
+    "HAND-AUTHORED. No model produced this. It exists to answer one question before",
+    "anything is automated: can 16 frames of the title/panel/device/principle/framework/",
+    "quiz/lookahead vocabulary actually teach something in 4-6 minutes?",
+    "",
+    "Field names match db/01-schema.sql (lesson_frames, frame_cast) and the output",
+    "contract in spec/M2-generation-engine.md R3.1, so it stores without transformation",
+    "and doubles as the golden fixture M2's output gets compared against.",
+    "",
+    "Deliberately exercises the whole system: all 4 cast members, all 7 of Maya's moods,",
+    "all 7 frame kinds. If the renderer draws this lesson, it can draw any lesson."
+  ],
+
+  "lesson": {
+    "module_id": 1,
+    "number": 1,
+    "title": "The Users Who Aren't There",
+    "premise_protagonist": "maya",
+    "premise_situation": "Maya surveys her active users to explain churn, ships the top request, and learns the people who could have answered had already left",
+    "arc_type": "failure_recovery",
+    "status": "draft"
+  },
+
+  "frames": [
+    { "ordinal": 1, "kind": "title",
+      "payload": { "kicker": "Volume I · Seeing Reality · Lesson 1",
+                   "title": "The Users Who Aren't There",
+                   "duration": "5 min" },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] },
+
+    { "ordinal": 2, "kind": "panel", "scene": "office-openplan", "meter": 0,
+      "narration": "Maya has been a PM for three years. Churn is up four points this quarter, and nobody can say why.",
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "left" }],
+      "bubbles": [] },
+
+    { "ordinal": 3, "kind": "panel", "scene": "meeting-room", "meter": 0,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "left" },
+               { "member": "priya", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech",
+                    "text": "Churn is up four points. I need to know why before the board asks me." }] },
+
+    { "ordinal": 4, "kind": "panel", "scene": "meeting-room", "meter": 2,
+      "cast": [{ "member": "maya", "mood": "think", "position": "left" },
+               { "member": "priya", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech",
+                    "text": "I'll ask the users. A few hundred responses will tell us what's broken." }] },
+
+    { "ordinal": 5, "kind": "device", "scene": "office-desk-cluster", "meter": 4,
+      "narration": "Four hundred and twelve responses. An average score of 4.6. One request louder than all the rest.",
+      "cast": [{ "member": "maya", "mood": "happy", "position": "left" }],
+      "payload": { "screen": "survey-results",
+                   "title": "Q3 Satisfaction Survey",
+                   "rows": [["Responses", "412"],
+                            ["Average score", "4.6 / 5"],
+                            ["Top request", "Bulk export"]] } },
+
+    { "ordinal": 6, "kind": "panel", "scene": "office-desk-cluster", "meter": 6,
+      "cast": [{ "member": "maya", "mood": "happy", "position": "left" },
+               { "member": "sam", "mood": "happy", "position": "right" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech",
+                    "text": "Four point six! They love us. Build the bulk export and churn takes care of itself." }] },
+
+    { "ordinal": 7, "kind": "panel", "scene": "office-openplan", "meter": 6,
+      "narration": "So she built it. Six weeks of engineering, shipped on a Thursday, announced in the changelog.",
+      "cast": [{ "member": "maya", "mood": "proud", "position": "left" }],
+      "bubbles": [] },
+
+    { "ordinal": 8, "kind": "panel", "scene": "meeting-room", "meter": -8,
+      "narration": "Churn did not move. It got worse.",
+      "cast": [{ "member": "maya", "mood": "shock", "position": "left" },
+               { "member": "priya", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech",
+                    "text": "Bulk export shipped six weeks ago. Churn is up another point." }] },
+
+    { "ordinal": 9, "kind": "panel", "scene": "office-empty-evening", "meter": -10,
+      "narration": "Four hundred people had told her what to build. She had built exactly that. It changed nothing.",
+      "cast": [{ "member": "maya", "mood": "frustrated", "position": "left" }],
+      "bubbles": [] },
+
+    { "ordinal": 10, "kind": "panel", "scene": "office-desk-cluster", "meter": -5,
+      "cast": [{ "member": "maya", "mood": "worried", "position": "left" },
+               { "member": "dev", "mood": "think", "position": "right" }],
+      "bubbles": [{ "speaker": "dev", "kind": "speech",
+                    "text": "Quick question. The survey — where did it actually run?" },
+                  { "speaker": "maya", "kind": "speech",
+                    "text": "In the app. A banner after login." }] },
+
+    { "ordinal": 11, "kind": "panel", "scene": "office-desk-cluster", "meter": 0,
+      "narration": "The people who had left could not see a banner inside a product they had already stopped opening.",
+      "cast": [{ "member": "maya", "mood": "shock", "position": "left" },
+               { "member": "dev", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "dev", "kind": "speech",
+                    "text": "So everyone who answered was, by definition, still logging in." }] },
+
+    { "ordinal": 12, "kind": "principle", "scene": "office-desk-cluster", "meter": 2,
+      "payload": { "title": "You cannot learn why people leave from the people who stayed",
+                   "body": [
+                     "Every study has a door. An in-app banner only reaches people who still open the app, so a survey about churn built that way excludes, by construction, every person it is about.",
+                     "The 412 answers were not wrong. They answered a different question: what would make an already-satisfied user slightly more satisfied."
+                   ],
+                   "citation": "Survivorship bias" } },
+
+    { "ordinal": 13, "kind": "framework", "scene": "whiteboard", "meter": 6,
+      "payload": { "name": "The Sample Gap", "version": "1.0", "kind": "ladder",
+                   "rungs": [
+                     { "label": "Who could have answered this?",
+                       "detail": "Name the population the question is actually about — not the one you have access to." },
+                     { "label": "Who actually answered?",
+                       "detail": "Describe the sample honestly, including how they were reached. The method is part of the sample." },
+                     { "label": "Who is missing, and would they disagree?",
+                       "detail": "If the missing group would have answered differently, what you have is not evidence." }
+                   ] } },
+
+    { "ordinal": 14, "kind": "quiz", "scene": "office-desk-cluster", "meter": 8,
+      "payload": { "question": "Maya's survey ran as an in-app banner. Whose answers could it never have collected?",
+                   "options": [
+                     { "key": "A", "label": "Users who found the survey annoying", "correct": false,
+                       "feedback": "They were reached — they just ignored it. That skews the sample, but it doesn't exclude anyone by construction." },
+                     { "key": "B", "label": "Users who had already cancelled", "correct": true,
+                       "feedback": "Right. They can't see a banner in a product they no longer open, so the population the study was about was structurally absent." },
+                     { "key": "C", "label": "Users on the free plan", "correct": false,
+                       "feedback": "Nothing about a banner excludes free users. Plan type changes who cares about the answer, not who can be reached." }
+                   ] } },
+
+    { "ordinal": 15, "kind": "panel", "scene": "meeting-room", "meter": 12,
+      "narration": "They talked about onboarding. All nine of them.",
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "left" },
+               { "member": "priya", "mood": "proud", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech",
+                    "text": "I emailed thirty cancelled accounts. Nine replied. Not one mentioned exports." }] },
+
+    { "ordinal": 16, "kind": "lookahead", "meter": 12,
+      "payload": { "text": "Nine people changed her roadmap. Next: how many is enough, and when a sample stops being an anecdote." },
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }] }
+  ],
+
+  "revision_cards": [
+    { "front": "Why can't an in-app survey explain churn?",
+      "back": "Everyone who can see it is still using the product. The population you're studying has already left — excluded by construction, not by chance." },
+    { "front": "The Sample Gap — the three questions",
+      "back": "1. Who could have answered? 2. Who actually answered? 3. Who is missing, and would they disagree? If the missing group would answer differently, it isn't evidence." }
+  ],
+
+  "meta": {
+    "concepts_introduced": ["survivorship-bias", "sampling-frame", "churn-research", "evidence-vs-anecdote"],
+    "frameworks_used": ["The Sample Gap v1.0"],
+    "situation_summary": "PM surveys active users to explain churn, ships the top request, learns the sample excluded everyone who left"
+  }
+}

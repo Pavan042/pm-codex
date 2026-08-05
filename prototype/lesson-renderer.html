@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson Renderer — M5 R3.3</title>
+<style>
+/* ============================================================
+   Tokens — M5 R1.1 reference values (dark stage)
+   ============================================================ */
+:root {
+  --stage:  #0C0F14;
+  --chrome: #1C242E;
+  --edge:   #2A3543;
+  --text:   #E8EEF5;
+  --dim:    #8494A5;
+  --accent: #8B7BF0;
+  --accent-deep: #5B47D6;
+  --narration:     #F5E27A;
+  --narration-ink: #221E08;
+  --success: #35C48A;
+  --warn:    #E8A93B;
+  --error:   #E4585B;
+  --ink:     #10151B;
+
+  /* R2.3: one curve for entrances, one for the meter. Ease out, never bounce. */
+  --ease-in-out: cubic-bezier(.22,.61,.36,1);
+  --enter: 340ms var(--ease-in-out);
+  --meter-t: 550ms var(--ease-in-out);
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: #07090C; color: var(--text);
+  font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 14px; padding: 18px;
+}
+
+/* ============================================================
+   The stage. Layer order per M5 R3.3.1:
+   scene -> cast -> device -> bubbles -> narration -> dimmer
+         -> card -> meter -> HUD
+   ============================================================ */
+.stage {
+  position: relative; width: 100%; max-width: 1180px; aspect-ratio: 16/9;
+  background: var(--stage); border-radius: 14px; overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,.6); cursor: pointer;
+  user-select: none;
+}
+.stage.portrait { aspect-ratio: 9/16; max-width: 460px; }
+
+.scene { position: absolute; inset: 0; background-size: cover; background-position: center; }
+.scene-vig {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(120% 100% at 50% 45%, transparent 38%, rgba(0,0,0,.55) 100%);
+}
+
+/* ---- cast ---- */
+.cast {
+  position: absolute; bottom: 0; height: 100%; pointer-events: none;
+  display: flex; align-items: flex-end;
+}
+.cast img {
+  width: auto; display: block;
+  /* R1.6: the cheapest cue that a figure stands IN the scene, not on it.
+     Identical for every character — never per-figure. */
+  filter: drop-shadow(0 6px 10px rgba(0,0,0,.45));
+}
+/* 12%, not 6%: at 6% a two-person conversation has a dead void down the middle
+   of a 16:9 stage and the pair stop reading as talking to each other. Still
+   loose enough that left+mid+right does not crowd. */
+.cast[data-pos="left"]   { left: 12%; }
+.cast[data-pos="mid"]    { left: 50%; transform: translateX(-50%); }
+.cast[data-pos="right"]  { right: 12%; }
+.cast[data-pos="corner"] { right: 2%; }
+
+/* R2.3: motion is only ever ENTER. Nothing leaves. */
+.cast img.in { animation: rise var(--enter) both; }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px) scale(.97); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ---- bubbles ---- */
+.bubble {
+  position: absolute; width: max-content;
+  max-width: min(330px, 42vw);
+  background: #fff; color: var(--ink);
+  border: 2px solid var(--ink); border-radius: 14px;
+  padding: 10px 14px; font-size: clamp(12px, 1.15vw, 15px); line-height: 1.4;
+  box-shadow: 0 6px 20px rgba(0,0,0,.4);
+}
+.bubble::after, .bubble::before {
+  content: ""; position: absolute; width: 0; height: 0;
+  left: var(--tail, 50%); margin-left: -10px;
+  border: 10px solid transparent; border-bottom: 0;
+}
+.bubble::before { bottom: -12px; border-top-color: var(--ink); }
+.bubble::after  { bottom: -9px;  border-top-color: #fff; }
+.cast[data-pos="left"]  .bubble { left: 50%;  transform: translateX(-25%); --tail: 25%; }
+.cast[data-pos="right"] .bubble { right: 50%; transform: translateX(25%);  --tail: 75%; }
+.bubble.in { animation: pop var(--enter) both; }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.96); } }
+
+/* thought bubble: two diminishing circles instead of a triangle */
+.bubble.thought { border-radius: 20px; }
+.bubble.thought::before, .bubble.thought::after {
+  border: 0; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 0 2px var(--ink);
+  width: 9px; height: 9px; bottom: -14px; margin-left: -4px;
+}
+.bubble.thought::after { width: 5px; height: 5px; bottom: -24px; }
+
+/* ---- narration ---- */
+.narration {
+  position: absolute; left: 4%; top: 6%; max-width: min(420px, 48vw);
+  background: var(--narration); color: var(--narration-ink);
+  border: 2px solid var(--ink); border-radius: 8px;
+  padding: 9px 13px; font-size: clamp(12px, 1.1vw, 14.5px);
+  font-style: italic; line-height: 1.45; z-index: 3;
+}
+.narration.in { animation: pop var(--enter) both; }
+
+/* ---- device mock (kind: device) ---- */
+.device {
+  position: absolute; right: 7%; top: 16%; width: min(340px, 40%);
+  background: #10161D; border: 2px solid var(--edge); border-radius: 10px;
+  overflow: hidden; z-index: 2; box-shadow: 0 14px 40px rgba(0,0,0,.55);
+}
+.device h4 {
+  margin: 0; padding: 8px 12px; font-size: 12px; letter-spacing: .04em;
+  text-transform: uppercase; color: var(--dim);
+  background: #161E27; border-bottom: 1px solid var(--edge);
+}
+.device table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.device td { padding: 8px 12px; border-top: 1px solid #1C2530; }
+.device td:last-child { text-align: right; font-variant-numeric: tabular-nums; color: #fff; font-weight: 600; }
+.device.in { animation: pop var(--enter) both; }
+
+/* ---- dimmer + cards ---- */
+.dimmer {
+  position: absolute; inset: 0; background: rgba(6,8,11,.82);
+  backdrop-filter: blur(2px); z-index: 4;
+}
+/* A card must never clip its own content. A 3-rung framework or a 3-option quiz
+   overflows a short stage, and silently cutting off option C is worse than a
+   scrollbar — the learner cannot answer a question they cannot see. */
+.card {
+  position: absolute; inset: 0; z-index: 5; display: grid; place-items: center;
+  padding: clamp(14px, 3.4vw, 48px);
+  overflow-y: auto; overscroll-behavior: contain;
+}
+.card-inner { max-width: 680px; width: 100%; margin: auto; }
+
+/* Title and lookahead are plates, not cards: M5 calls a title frame an
+   "opening plate WITH the protagonist", so a flat 82% dimmer that hides her
+   defeats the point. Weight the scrim toward the text instead. */
+.dimmer.soft {
+  backdrop-filter: none;
+  background: linear-gradient(100deg,
+    rgba(6,8,11,.93) 0%, rgba(6,8,11,.86) 42%,
+    rgba(6,8,11,.45) 72%, rgba(6,8,11,.15) 100%);
+}
+.card.plate .card-inner { margin-left: 0; margin-right: auto; max-width: min(560px, 58%); }
+/* On a plate the text owns the left half, so a `mid` protagonist is nudged
+   right of centre. Presentation only — the stored position is untouched. */
+#castLayer[data-plate="1"] .cast[data-pos="mid"] { left: 72%; }
+.card.in .card-inner { animation: pop var(--enter) both; }
+
+.kicker {
+  font-size: 11.5px; letter-spacing: .13em; text-transform: uppercase;
+  color: var(--accent); margin-bottom: 12px;
+}
+.card h2 {
+  margin: 0 0 14px; font-size: clamp(20px, 2.6vw, 31px); line-height: 1.22;
+  font-weight: 680; letter-spacing: -.01em;
+}
+.card p { margin: 0 0 11px; color: #D3DDE7; font-size: clamp(13.5px, 1.3vw, 16px); }
+.card .cite {
+  margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--edge);
+  font-size: 12.5px; color: var(--dim); letter-spacing: .02em;
+}
+
+/* framework — stepped one rung at a time (M5 R3.3) */
+.rungs { list-style: none; margin: 18px 0 0; padding: 0; counter-reset: r; }
+.rungs li {
+  counter-increment: r; position: relative; padding: 12px 0 12px 46px;
+  border-top: 1px solid var(--edge);
+  opacity: 0; transform: translateY(8px);
+  transition: opacity var(--enter), transform var(--enter);
+}
+.rungs li.shown { opacity: 1; transform: none; }
+.rungs li::before {
+  content: counter(r); position: absolute; left: 0; top: 12px;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent-deep); color: #fff;
+  display: grid; place-items: center; font-size: 13px; font-weight: 650;
+}
+.rungs b { display: block; font-size: clamp(14px, 1.4vw, 17px); margin-bottom: 3px; }
+.rungs span { color: var(--dim); font-size: clamp(12.5px, 1.2vw, 14.5px); }
+
+/* quiz */
+.opts { display: grid; gap: 9px; margin-top: 18px; }
+.opt {
+  text-align: left; padding: 12px 15px; border-radius: 9px; cursor: pointer;
+  background: #141B23; border: 1.5px solid var(--edge); color: var(--text);
+  font: inherit; font-size: clamp(13px, 1.25vw, 15px);
+  transition: border-color 180ms, background 180ms;
+}
+.opt:hover:not(:disabled) { border-color: var(--accent); }
+.opt:disabled { cursor: default; }
+.opt.correct { border-color: var(--success); background: rgba(53,196,138,.13); }
+.opt.wrong   { border-color: var(--error);   background: rgba(228,88,91,.11); }
+.opt .fb { display: none; margin-top: 7px; font-size: 13px; color: var(--dim); }
+.opt.correct .fb, .opt.wrong .fb { display: block; }
+.locked { margin-top: 14px; font-size: 12.5px; color: var(--dim); }
+
+/* ---- meter (M5 R1.2 / R3.3.2) ---- */
+.meter { position: absolute; left: 16px; top: 8%; height: 84%; width: 15px; z-index: 6; }
+.meter .label {
+  /* Left-aligned to the track, not centred on it — the column is 15px wide and
+     the word is ~60px, so centring pushes it off the stage edge. */
+  position: absolute; top: -22px; left: 0;
+  font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim);
+  white-space: nowrap;
+}
+.meter .track {
+  position: absolute; inset: 0; background: rgba(255,255,255,.11);
+  border-radius: 8px; overflow: hidden;
+}
+.meter .fill {
+  position: absolute; left: 0; right: 0; bottom: 0; border-radius: 8px;
+  transition: height var(--meter-t), background-color var(--meter-t);
+}
+.meter .badge {
+  position: absolute; left: 22px; transform: translateY(50%);
+  font-size: 11px; font-variant-numeric: tabular-nums; font-weight: 650;
+  padding: 1px 6px; border-radius: 5px; background: var(--chrome);
+  border: 1px solid var(--edge); transition: bottom var(--meter-t), color var(--meter-t);
+  white-space: nowrap;
+}
+.meter[hidden] { display: none; }
+@media (max-width: 46rem) { .meter { width: 9px; left: 9px; } .meter .label, .meter .badge { display: none; } }
+
+/* ---- HUD ---- */
+.hud {
+  position: absolute; right: 14px; bottom: 12px; z-index: 7;
+  font-size: 11.5px; color: var(--dim); font-variant-numeric: tabular-nums;
+  background: rgba(8,11,15,.6); padding: 3px 9px; border-radius: 20px;
+}
+.progress {
+  position: absolute; left: 0; right: 0; top: 0; height: 3px; z-index: 7;
+  background: rgba(255,255,255,.08);
+}
+.progress i {
+  display: block; height: 100%; background: var(--accent);
+  transition: width var(--enter);
+}
+
+/* ---- controls below the stage ---- */
+.bar { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; justify-content: center; }
+button.ctl {
+  font: inherit; font-size: 13px; padding: 7px 13px; border-radius: 7px;
+  background: var(--chrome); color: var(--text); border: 1px solid var(--edge); cursor: pointer;
+}
+button.ctl:hover { border-color: var(--accent); }
+.note { color: #5D6B7A; font-size: 12px; text-align: center; max-width: 780px; }
+
+/* R2.3: reduced motion DISABLES, not reduces. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .rungs li { opacity: 1; transform: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+  <div class="scene" id="scene"></div>
+  <div class="scene-vig"></div>
+  <div id="castLayer"></div>
+  <div id="fx"></div>
+  <div class="progress"><i id="prog"></i></div>
+  <div class="meter" id="meter">
+    <div class="label">Judgment</div>
+    <div class="track"><div class="fill" id="mfill"></div></div>
+    <div class="badge" id="mbadge">0</div>
+  </div>
+  <div class="hud" id="hud">1 / 16</div>
+</div>
+
+<div class="bar">
+  <button class="ctl" id="prev">← Back</button>
+  <button class="ctl" id="next">Advance →</button>
+  <button class="ctl" id="ratio">16:9 / 9:16</button>
+  <button class="ctl" id="restart">Restart</button>
+</div>
+<p class="note" id="note"></p>
+
+<script src="fixture.js"></script>
+<script>
+const L = window.LESSON;
+const F = L.frames;
+const $ = id => document.getElementById(id);
+const stage = $('stage'), castLayer = $('castLayer'), fx = $('fx');
+
+// Scene photographs do not exist yet. Fall back to a per-key gradient so the
+// renderer is testable now, and swap to real files the moment they land in
+// assets/scenes/. Keyed, not random, so a scene looks the same every frame it
+// appears in — which is the entire point of a scene library.
+const SCENE_FALLBACK = {
+  'office-openplan':     'linear-gradient(160deg,#243244 0%,#151E29 60%,#0D141C 100%)',
+  'office-desk-cluster': 'radial-gradient(120% 90% at 40% 65%,#2B3A48 0%,#171F29 62%,#0D1319 100%)',
+  'office-empty-evening':'radial-gradient(110% 85% at 55% 40%,#1B2836 0%,#101822 60%,#080C11 100%)',
+  'meeting-room':        'linear-gradient(150deg,#2A3446 0%,#1A2230 58%,#0E141C 100%)',
+  'whiteboard':          'linear-gradient(170deg,#33404E 0%,#212C38 55%,#141B23 100%)'
+};
+const SCENE_DIR = '../assets/scenes/';
+const CUTOUTS = '../assets/cutouts-trimmed/';
+const REF_H = 645;          // tallest trimmed cutout — the shared scale denominator
+const FIG_PCT = 66;         // figure height as % of stage, applied via the shared factor
+const GAP = 2.5;
+
+let i = 0;
+let frameState = null;      // per-frame interaction state (framework rung, quiz answer)
+
+// Probe each scene key at most once. Without the cache every render re-requests
+// a photograph that does not exist yet, which buries the console in failures
+// that are expected rather than interesting.
+const sceneProbe = new Map();   // key -> true (real file) | false (use gradient)
+
+function setScene(key) {
+  const el = $('scene');
+  if (!key) { el.style.background = 'var(--stage)'; el.style.backgroundImage = ''; return; }
+  el.style.background = SCENE_FALLBACK[key] || 'var(--stage)';
+  el.style.backgroundImage = '';
+
+  const cached = sceneProbe.get(key);
+  if (typeof cached === 'string') { el.style.backgroundImage = `url("${cached}")`; return; }
+  if (cached === false) return;                          // known missing, keep the gradient
+
+  // webp is the specced format (M7 R1.3) but jpg/png are accepted here so a
+  // photograph can be tested the moment it is downloaded, with no conversion
+  // step in the way. Convert to webp before it goes into Storage.
+  const exts = ['webp', 'jpg', 'jpeg', 'png'];
+  (function tryExt(n) {
+    if (n >= exts.length) { sceneProbe.set(key, false); return; }
+    const url = `${SCENE_DIR}${key}.${exts[n]}`;
+    const probe = new Image();
+    probe.onload = () => {
+      sceneProbe.set(key, url);
+      if (F[i].scene === key) el.style.backgroundImage = `url("${url}")`;
+    };
+    probe.onerror = () => tryExt(n + 1);
+    probe.src = url;
+  })(0);
+}
+
+function drawCast(frame) {
+  castLayer.innerHTML = '';
+  for (const c of (frame.cast || [])) {
+    const wrap = document.createElement('div');
+    wrap.className = 'cast';
+    wrap.dataset.pos = c.position;
+
+    const img = document.createElement('img');
+    img.src = `${CUTOUTS}${c.member}/${c.mood}.png`;
+    // R1.6: cutouts are never recoloured, rotated or flipped by the renderer.
+    // Scaled by HEIGHT against a shared denominator so a 633px Sam stays taller
+    // than a 594px Maya — scaling to a common height would flatten that.
+    img.onload = () => { img.style.height = (img.naturalHeight / REF_H * FIG_PCT) + '%'; layout(); };
+    img.alt = '';                     // decorative; the bubble carries the meaning
+    img.className = 'in';
+    wrap.appendChild(img);
+
+    for (const b of (frame.bubbles || [])) {
+      if (b.speaker !== c.member) continue;
+      const bub = document.createElement('div');
+      bub.className = 'bubble in' + (b.kind === 'thought' ? ' thought' : '');
+      bub.textContent = b.text;
+      wrap.appendChild(bub);
+    }
+    castLayer.appendChild(wrap);
+  }
+}
+
+// Bubbles sit above their own speaker's head, and separate by LIFTING the
+// earlier one — never by lowering the later one onto a face. See M5 R3.3.2.
+function layout() {
+  const wraps = [...castLayer.querySelectorAll('.cast')];
+  for (const w of wraps) {
+    const img = w.querySelector('img'), bub = w.querySelector('.bubble');
+    if (!bub || !img.naturalHeight) continue;
+    const hPct = img.naturalHeight / REF_H * FIG_PCT;
+    bub.style.bottom = (hPct + GAP) + '%';
+    setPush(bub, w.dataset.pos, 0);
+  }
+  const bubs = wraps.map(w => w.querySelector('.bubble')).filter(Boolean);
+  if (bubs.length < 2) return;
+
+  const [a, b] = bubs;
+  const overlapX = () => {
+    const x = a.getBoundingClientRect(), y = b.getBoundingClientRect();
+    return x.right > y.left && y.right > x.left;
+  };
+  if (!overlapX()) return;
+
+  const sr = stage.getBoundingClientRect(), sh = stage.clientHeight;
+  const rb = b.getBoundingClientRect(), ra = a.getBoundingClientRect();
+  const wanted = (sr.bottom - rb.top) / sh * 100 + 2.2;
+  const ceiling = 99 - (ra.height / sh * 100);
+  a.style.bottom = Math.min(wanted, ceiling) + '%';
+  if (wanted > ceiling) {
+    for (let e = 8; e <= 40 && overlapX(); e += 8) {
+      setPush(a, wraps[0].dataset.pos, e);
+      setPush(b, wraps[1].dataset.pos, e);
+    }
+  }
+}
+function setPush(bub, pos, e) {
+  const sign = pos === 'right' ? 1 : -1;
+  bub.style.transform = `translateX(${sign * (25 + e)}%)`;
+  bub.style.setProperty('--tail', (pos === 'right' ? 75 - e : 25 + e) + '%');
+}
+
+function setMeter(v) {
+  const m = $('meter');
+  if (v === undefined || v === null) { m.hidden = true; return; }
+  m.hidden = false;
+  const pct = (v + 20) / 40 * 100;                       // -20..20 -> 0..100
+  const col = v < -5 ? 'var(--error)' : v > 5 ? 'var(--success)' : 'var(--warn)';
+  $('mfill').style.height = pct + '%';
+  $('mfill').style.backgroundColor = col;
+  const badge = $('mbadge');
+  // At exactly 0 the number reads as a score in a way the fill position does not.
+  badge.style.display = v === 0 ? 'none' : '';
+  badge.textContent = (v > 0 ? '+' : '') + v;
+  badge.style.bottom = pct + '%';
+  badge.style.color = col;
+}
+
+// plate = title / lookahead: keep the protagonist visible behind the text.
+// card  = principle / framework / quiz: full dimmer, the scene steps back.
+function card(html, cls) {
+  const plate = cls === 'plate';
+  const d = document.createElement('div');
+  d.className = 'dimmer' + (plate ? ' soft' : '');
+  const c = document.createElement('div');
+  c.className = 'card in ' + (cls || '');
+  c.innerHTML = `<div class="card-inner">${html}</div>`;
+  fx.append(d, c);
+  return c;
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+}
+
+function render() {
+  const f = F[i];
+  fx.innerHTML = '';
+  frameState = null;
+
+  setScene(f.scene);
+  castLayer.dataset.plate = (f.kind === 'title' || f.kind === 'lookahead') ? '1' : '';
+  drawCast(f);
+  // M5 R3.3.2: the meter is hidden entirely on title frames.
+  setMeter(f.kind === 'title' ? null : f.meter);
+
+  if (f.narration) {
+    const n = document.createElement('div');
+    n.className = 'narration in';
+    n.textContent = f.narration;
+    fx.appendChild(n);
+  }
+
+  const p = f.payload || {};
+
+  if (f.kind === 'title') {
+    card(`<div class="kicker">${esc(p.kicker)}</div>
+          <h2>${esc(p.title)}</h2>
+          <p style="color:var(--dim)">${esc(p.duration || '')}</p>`, 'plate');
+  }
+
+  if (f.kind === 'device') {
+    const d = document.createElement('div');
+    d.className = 'device in';
+    d.innerHTML = `<h4>${esc(p.title)}</h4><table>${
+      (p.rows || []).map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>`;
+    fx.appendChild(d);
+  }
+
+  if (f.kind === 'principle') {
+    card(`<div class="kicker">Codex Principle</div>
+          <h2>${esc(p.title)}</h2>
+          ${(p.body || []).map(b => `<p>${esc(b)}</p>`).join('')}
+          ${p.citation ? `<div class="cite">${esc(p.citation)}</div>` : ''}`);
+  }
+
+  if (f.kind === 'framework') {
+    const c = card(`<div class="kicker">Framework · v${esc(p.version)}</div>
+      <h2>${esc(p.name)}</h2>
+      <ol class="rungs">${(p.rungs || []).map(r =>
+        `<li><b>${esc(r.label)}</b><span>${esc(r.detail)}</span></li>`).join('')}</ol>
+      <div class="locked" id="fwHint">Advance to reveal each step</div>`);
+    const items = [...c.querySelectorAll('.rungs li')];
+    frameState = { kind: 'framework', shown: 0, items, hint: c.querySelector('#fwHint') };
+    step();
+  }
+
+  if (f.kind === 'quiz') {
+    const c = card(`<div class="kicker">Check your thinking</div>
+      <h2>${esc(p.question)}</h2>
+      <div class="opts">${(p.options || []).map(o =>
+        `<button class="opt" data-correct="${!!o.correct}"><b>${esc(o.label)}</b>
+           <span class="fb">${esc(o.feedback)}</span></button>`).join('')}</div>
+      <div class="locked" id="qHint">Choose an answer to continue</div>`);
+    frameState = { kind: 'quiz', answered: false };
+    c.querySelectorAll('.opt').forEach(btn => btn.onclick = ev => {
+      ev.stopPropagation();
+      if (frameState.answered) return;
+      frameState.answered = true;
+      c.querySelectorAll('.opt').forEach(b => {
+        b.disabled = true;
+        if (b.dataset.correct === 'true') b.classList.add('correct');
+      });
+      if (btn.dataset.correct !== 'true') btn.classList.add('wrong');
+      c.querySelector('#qHint').textContent = 'Advance to continue';
+    });
+  }
+
+  if (f.kind === 'lookahead') {
+    card(`<div class="kicker">Next</div><h2>${esc(p.text)}</h2>`, 'plate');
+  }
+
+  $('hud').textContent = `${i + 1} / ${F.length}`;
+  $('prog').style.width = ((i + 1) / F.length * 100) + '%';
+  $('note').textContent = `${f.kind}${f.scene ? ' · ' + f.scene : ''}` +
+    (f.meter !== undefined && f.kind !== 'title' ? ` · meter ${f.meter}` : '');
+  requestAnimationFrame(layout);
+}
+
+function step() {
+  const s = frameState;
+  if (!s || s.kind !== 'framework') return false;
+  if (s.shown >= s.items.length) return false;
+  s.items[s.shown].classList.add('shown');
+  s.shown++;
+  if (s.shown >= s.items.length) s.hint.textContent = 'Advance to continue';
+  return true;
+}
+
+function advance() {
+  // A framework steps through its rungs before the frame yields.
+  if (step()) return;
+  // A quiz must be answered before advancing (M5 R3.3 / ARCHITECTURE).
+  if (frameState && frameState.kind === 'quiz' && !frameState.answered) {
+    const h = document.querySelector('#qHint');
+    if (h) { h.style.color = 'var(--warn)'; setTimeout(() => h.style.color = '', 700); }
+    return;
+  }
+  if (i < F.length - 1) { i++; render(); }
+}
+function back() { if (i > 0) { i--; render(); } }
+
+stage.onclick = advance;
+$('next').onclick = e => { e.stopPropagation(); advance(); };
+$('prev').onclick = e => { e.stopPropagation(); back(); };
+$('restart').onclick = e => { e.stopPropagation(); i = 0; render(); };
+$('ratio').onclick = e => { e.stopPropagation(); stage.classList.toggle('portrait'); requestAnimationFrame(layout); };
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); advance(); }
+  if (e.key === 'ArrowLeft') back();
+});
+new ResizeObserver(() => layout()).observe(stage);
+
+document.title = L.lesson.title + ' — Lesson Renderer';
+
+// Deep-link a frame: lesson-renderer.html#f=13 opens on frame 13. Handy for
+// reviewing one frame without clicking through, and for reporting a problem
+// against a specific ordinal.
+function fromHash() {
+  const m = /(?:^|#|&)f=(\d+)/.exec(location.hash);
+  if (!m) return 0;
+  return Math.min(F.length - 1, Math.max(0, +m[1] - 1));
+}
+i = fromHash();
+addEventListener('hashchange', () => { i = fromHash(); render(); });
+render();
+</script>
+</body>
+</html>
