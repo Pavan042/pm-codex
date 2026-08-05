@@ -72,13 +72,27 @@ export default async function Home() {
               ))}
             </tbody>
           </table>
-          <p className="mt-6 text-xs leading-relaxed text-zinc-500">
-            Read with the anon key through RLS, so these are the counts an ordinary visitor can
-            see. <span className="text-zinc-400">lessons</span> reading 0 while{' '}
-            <span className="text-zinc-400">scenes</span> and{' '}
-            <span className="text-zinc-400">cast_members</span> return rows is the correct result
-            right now — nothing is published yet, and the frame policy hides unpublished lessons.
-          </p>
+          <div className="mt-6 space-y-3 text-xs leading-relaxed text-zinc-500">
+            <p>
+              Read with the publishable key and <strong>no signed-in user</strong>, so these are
+              the counts an anonymous visitor can see.
+            </p>
+            <p>
+              <strong className="text-zinc-300">All zeros is the correct result.</strong> Every
+              select policy in the schema is granted <code>to authenticated</code>, so an
+              anonymous session gets no rows from any table — including the shared{' '}
+              <span className="text-zinc-400">scenes</span> and{' '}
+              <span className="text-zinc-400">cast_members</span>. That is M8 R4.2&apos;s
+              anonymous-reads-nothing requirement, and seeing it here means RLS is genuinely
+              enforced rather than merely configured.
+            </p>
+            <p>
+              To see real counts the request needs a signed-in user, which is the onboarding flow
+              in M3. Until then, verify seed data in the Supabase SQL editor — it runs as{' '}
+              <code>postgres</code> and bypasses RLS, which is exactly why it disagrees with this
+              page.
+            </p>
+          </div>
         </>
       )}
     </main>

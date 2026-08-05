@@ -131,6 +131,19 @@ create table if not exists lessons (
                   check (status in ('draft','in_review','published','archived')),
   published_at  timestamptz,
 
+  -- A SECOND, INDEPENDENT AXIS from status. Together they give four states:
+  -- an unpublished lesson is invisible either way; a published one is visible
+  -- to signed-in learners when 'members', and to anyone including search
+  -- crawlers when 'public'.
+  --
+  -- Both are column values, so moving one lesson between them after go-live is
+  -- a single UPDATE — no migration, no policy edit, no deploy.
+  --
+  -- Defaults to 'members' on purpose: a lesson must never become world-readable
+  -- because a field went unset. Exposure is opt-in separately from publishing.
+  visibility    text not null default 'members'
+                  check (visibility in ('public','members')),
+
   created_at    timestamptz not null default now(),
   unique (module_id, number)
 );
@@ -278,6 +291,10 @@ create index if not exists idx_frames_lesson        on lesson_frames (lesson_id,
 create index if not exists idx_frame_cast_frame     on frame_cast (frame_id);
 -- RLS on frames tests lessons.status on every read, so it must be indexed.
 create index if not exists idx_lessons_status       on lessons (status);
+-- The anon policies filter on (status, visibility) on every read. Partial,
+-- because an unpublished row can never satisfy them.
+create index if not exists idx_lessons_public       on lessons (visibility)
+                                                    where status = 'published';
 
 -- Authoring: cast + scene reuse questions ("where does Maya appear?")
 create index if not exists idx_frame_cast_member    on frame_cast (cast_member_id);
@@ -375,7 +392,75 @@ create policy "published frame cast readable" on frame_cast
       and l.status = 'published'
   ));
 
+-- ---------- anonymous read: public lessons and the spine around them ----------
+-- ARCHITECTURE.md's claim that the read path is "indexable by search engines"
+-- only holds if an anonymous visitor can read something — a crawler never signs
+-- in. These policies grant exactly that, and no more: the curriculum spine, the
+-- shared art, and published lessons whose visibility is 'public'.
+--
+-- Every predicate below repeats BOTH conditions. Inheriting only `status` would
+-- expose members-only lessons to the entire internet, which is the one mistake
+-- here that would not announce itself.
+
+drop policy if exists "volumes readable by anon" on volumes;
+create policy "volumes readable by anon" on volumes
+  for select to anon using (true);
+
+drop policy if exists "approved modules readable by anon" on modules;
+create policy "approved modules readable by anon" on modules
+  for select to anon using (review_status = 'approved');
+
+drop policy if exists "public lessons readable by anon" on lessons;
+create policy "public lessons readable by anon" on lessons
+  for select to anon
+  using (status = 'published' and visibility = 'public');
+
+drop policy if exists "public frames readable by anon" on lesson_frames;
+create policy "public frames readable by anon" on lesson_frames
+  for select to anon
+  using (exists (
+    select 1 from lessons l
+    where l.id = lesson_frames.lesson_id
+      and l.status = 'published'
+      and l.visibility = 'public'
+  ));
+
+drop policy if exists "public frame cast readable by anon" on frame_cast;
+create policy "public frame cast readable by anon" on frame_cast
+  for select to anon
+  using (exists (
+    select 1
+    from lesson_frames f
+    join lessons l on l.id = f.lesson_id
+    where f.id = frame_cast.frame_id
+      and l.status = 'published'
+      and l.visibility = 'public'
+  ));
+
+-- A public lesson that cannot load its scene and cutouts is not public. The
+-- roster and scene index are closer to marketing material than to secrets, and
+-- gating them per lesson would need a join through frame_cast on every image
+-- read for no security gain.
+drop policy if exists "assets readable by anon" on scenes;
+create policy "assets readable by anon" on scenes
+  for select to anon using (true);
+
+drop policy if exists "assets readable by anon" on cast_members;
+create policy "assets readable by anon" on cast_members
+  for select to anon using (true);
+
+drop policy if exists "assets readable by anon" on cast_poses;
+create policy "assets readable by anon" on cast_poses
+  for select to anon using (true);
+
+drop policy if exists "assets readable by anon" on frameworks;
+create policy "assets readable by anon" on frameworks
+  for select to anon using (true);
+
 -- ---------- learner data: your own rows, nothing else ----------
+-- Nothing above touches these, and nothing ever should. `anon` gets no policy
+-- on any of them, so an unauthenticated read returns zero rows by absence
+-- rather than by predicate.
 
 drop policy if exists "own row" on users;
 create policy "own row" on users

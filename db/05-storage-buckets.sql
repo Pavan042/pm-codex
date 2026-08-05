@@ -82,6 +82,37 @@ begin
   end if;
 end $$;
 
+-- Anonymous read, so a lesson with visibility = 'public' can load its own scene
+-- and cutouts. Without this a public lesson renders as words with empty frames —
+-- Storage is a separate authorization system from table RLS, and granting one
+-- does nothing for the other.
+--
+-- This does NOT make the bucket public; `public = false` above still stands.
+-- Anon gains the right to mint SIGNED urls, which expire (<= 1 hour) and permit
+-- no listing or enumeration. Dropping this one policy revokes it wholesale.
+--
+-- The cost, stated plainly: every object becomes reachable by anyone who can
+-- reach the app, including art used only by members-only lessons. Acceptable
+-- while both libraries are shared curriculum-wide and closer to marketing
+-- material than to secrets. If artwork ever becomes the gated value itself,
+-- replace this with server-side signing under the secret key (option B in
+-- migrations/002) rather than trying to partition this policy.
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'storage'
+      and tablename  = 'objects'
+      and policyname = 'assets_read_anon'
+  ) then
+    create policy "assets_read_anon"
+      on storage.objects
+      for select
+      to anon
+      using (bucket_id = 'assets');
+  end if;
+end $$;
+
 -- Anonymous readers get nothing. Learners authenticate before a lesson
 -- renders, and signed URLs (≤ 1 hour, R5.5) cover any case where a client
 -- needs an image without a live session.
@@ -92,13 +123,15 @@ end $$;
 --   select id, public, file_size_limit, allowed_mime_types
 --   from storage.buckets where id = 'assets';
 --
--- 2. Exactly one policy, and it is a SELECT policy:
+-- 2. Exactly two policies, both SELECT — one per role:
 --
 --   select policyname, cmd, roles
 --   from pg_policies
 --   where schemaname = 'storage' and tablename = 'objects'
---     and policyname like 'assets%';
---   -- expect one row: cmd = SELECT, roles = {authenticated}
+--     and policyname like 'assets%'
+--   order by policyname;
+--   -- expect: assets_read_anon           SELECT  {anon}
+--   --         assets_read_authenticated  SELECT  {authenticated}
 --
 -- 3. No write policy exists for this bucket. This query must return 0:
 --
