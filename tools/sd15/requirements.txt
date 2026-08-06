@@ -1,0 +1,21 @@
+# Local SD 1.5 server. Python 3.11 — PyTorch has no 3.14 wheels, which is why
+# this has its own venv rather than using the project's default interpreter.
+#
+# torch is NOT listed here on purpose: it must come from PyTorch's own index to
+# get a CUDA build, and pip cannot express that per-package in a plain
+# requirements file. Install it first:
+#
+#   tools\sd15\.venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cu121
+#   tools\sd15\.venv\Scripts\python.exe -m pip install -r tools\sd15\requirements.txt
+#
+# The default PyPI torch is CPU-only and would silently work at minutes per
+# image, which looks like a slow GPU rather than a missing one.
+
+diffusers>=0.31
+transformers>=4.44
+accelerate>=1.0
+safetensors>=0.4
+fastapi>=0.115
+uvicorn>=0.32
+pydantic>=2.9
+pillow>=10.4

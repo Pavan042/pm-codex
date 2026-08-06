@@ -18,7 +18,7 @@ import {
   rejectRevision,
   setFrameScene,
 } from '@/lib/images/scenes';
-import type { Tier } from '@/lib/images/types';
+import type { Provider, Tier } from '@/lib/images/types';
 
 export type SceneActionState = {
   ok: boolean;
@@ -38,12 +38,27 @@ export async function generateScene(_prev: SceneActionState, form: FormData): Pr
 
   const sceneKey = String(form.get('scene_key') ?? '');
   const subject = String(form.get('subject') ?? '');
+  const subjectSd15 = String(form.get('subject_sd15') ?? '');
   const tier = (String(form.get('tier') ?? 'draft') as Tier);
+  const provider = (String(form.get('provider') ?? 'local') as Provider);
   const seed = String(form.get('seed') ?? '').trim() || undefined;
   const parentId = String(form.get('parent_id') ?? '').trim() || null;
+  const lora = String(form.get('lora') ?? '').trim() || null;
+  const loraScaleRaw = Number(form.get('lora_scale'));
+  const loraScale = Number.isFinite(loraScaleRaw) && loraScaleRaw > 0 ? loraScaleRaw : undefined;
 
   try {
-    const result = await generateSceneImage({ sceneKey, subject, tier, seed, parentId });
+    const result = await generateSceneImage({
+      sceneKey,
+      subject,
+      subjectSd15,
+      tier,
+      provider,
+      lora,
+      loraScale,
+      seed,
+      parentId,
+    });
     revalidatePath('/cms/scenes');
     revalidatePath(`/cms/scenes/${sceneKey}`);
 
@@ -68,14 +83,16 @@ export async function checkModels(): Promise<SceneActionState> {
   try {
     const models = await listImageModels();
     if (!models.length) {
-      return {
-        ok: false,
-        message:
-          'The key works, but no image-capable model came back. The account may not have access to ' +
-          'image generation yet.',
-      };
+      return { ok: false, message: 'The key works, but generateContent listed no models at all.' };
     }
-    return { ok: true, message: models.map((m) => m.id).join('\n') };
+    // Full list, unfiltered — likely-image models first, flagged, so a model
+    // whose id does not contain "image" (a preview naming that drops the word,
+    // a future generation, etc.) is still visible instead of silently dropped.
+    const sorted = [...models].sort((a, b) => Number(b.imageCapable) - Number(a.imageCapable));
+    return {
+      ok: true,
+      message: sorted.map((m) => `${m.imageCapable ? '🖼 ' : '   '}${m.id}${m.displayName ? ` — ${m.displayName}` : ''}`).join('\n'),
+    };
   } catch (e) {
     return { ok: false, message: e instanceof Error ? e.message : 'Could not reach the provider.' };
   }
@@ -124,9 +141,11 @@ export async function generateMissing(_prev: SceneActionState, form: FormData): 
   assertCmsOpen();
   const lessonId = Number(form.get('lesson_id'));
   const tier = (String(form.get('tier') ?? 'draft') as Tier);
+  const provider = (String(form.get('provider') ?? 'local') as Provider);
+  const lora = String(form.get('lora') ?? '').trim() || null;
 
   try {
-    const results = await generateMissingForLesson(lessonId, tier);
+    const results = await generateMissingForLesson(lessonId, tier, provider, lora);
     if (!results.length) {
       return {
         ok: true,

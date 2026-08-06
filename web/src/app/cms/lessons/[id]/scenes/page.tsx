@@ -11,6 +11,7 @@ import {
   revisionsTableReady,
   signPreviews,
 } from '@/lib/images/scenes';
+import { localSdHealth } from '@/lib/images/localsd';
 import { BatchGenerate } from './batch-generate';
 
 type Props = { params: Promise<{ id: string }> };
@@ -35,12 +36,13 @@ export default async function LessonScenesPage({ params }: Props) {
   const lesson = await getCmsLesson(lessonId);
   if (!lesson) notFound();
 
-  const [frames, approved, needsAll, used, ready] = await Promise.all([
+  const [frames, approved, needsAll, used, ready, localHealth] = await Promise.all([
     listLessonFrameScenes(lessonId),
     listApprovedScenes(),
     listLessonSceneNeeds(),
     dailyImageCount(),
     revisionsTableReady(),
+    localSdHealth(),
   ]);
 
   const needs = needsAll.find((n) => n.lessonId === lessonId);
@@ -95,6 +97,7 @@ export default async function LessonScenesPage({ params }: Props) {
 
         <BatchGenerate
           lessonId={lessonId}
+          loras={localHealth.up ? localHealth.loras : []}
           missingCount={missing.filter((k) => k.ready).length}
           blocked={
             !ready

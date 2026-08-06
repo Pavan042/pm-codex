@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { SCENE_CONSTRAINTS, SCENE_STYLE_PREFIX, subjectFor } from '@/lib/images/prompt';
+import { SD15_STYLE_PREFIX, assembleSd15Negative, sd15SubjectFor } from '@/lib/images/prompt-sd15';
 import {
   ANCHOR_KEY,
   DAILY_IMAGE_LIMIT,
@@ -10,6 +11,7 @@ import {
   listSceneRevisions,
   signPreviews,
 } from '@/lib/images/scenes';
+import { localSdHealth } from '@/lib/images/localsd';
 import type { AssetRevision, RevisionStatus } from '@/lib/images/types';
 import { approveAction, rejectAction } from '../actions';
 import { GenerateForm } from './generate-form';
@@ -164,11 +166,12 @@ export default async function ScenePage({ params }: Props) {
     migration = e.message;
   }
 
-  const used = await dailyImageCount();
+  const [used, localHealth] = await Promise.all([dailyImageCount(), localSdHealth()]);
   const urls = await signPreviews([scene.storagePath, ...revisions.map((r) => r.storagePath)]);
 
   const latest = revisions[0] ?? null;
   const derived = subjectFor(scene);
+  const sd15 = sd15SubjectFor(scene);
 
   // Carry the last subject forward, so iterating means editing what was actually
   // sent rather than starting from the authored block again.
@@ -251,6 +254,11 @@ export default async function ScenePage({ params }: Props) {
           sceneKey={scene.key}
           initialSubject={initialSubject}
           authored={latest ? false : derived.authored}
+          initialSubjectSd15={sd15.subject}
+          authoredSd15={sd15.authored}
+          sd15Prefix={SD15_STYLE_PREFIX}
+          sd15Negative={assembleSd15Negative(scene.key)}
+          loras={localHealth.up ? localHealth.loras : []}
           parentId={latest?.id ?? null}
           stylePrefix={SCENE_STYLE_PREFIX}
           constraints={SCENE_CONSTRAINTS}

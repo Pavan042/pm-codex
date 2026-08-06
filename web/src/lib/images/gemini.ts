@@ -40,15 +40,46 @@ const TIMEOUT_MS = 180_000;
  * this key can actually reach. If a generation 404s, run the check on the CMS
  * scenes page and set the env var to whatever it lists. Do not guess.
  *
- * The defaults are the GA ids this project's key returned on 2026-08-06, out of
- * gemini-2.5-flash-image · gemini-3-pro-image-preview · gemini-3-pro-image ·
- * gemini-3.1-flash-image-preview · gemini-3.1-flash-image ·
- * gemini-3.1-flash-lite-image. Preview ids are avoided deliberately: they are
- * the ones that get withdrawn. Costs must be verified against Google's pricing
- * page before any real spend — M7 R7.2's figures are third-party.
+ * AND LISTING A MODEL DOES NOT MEAN YOU CAN CALL IT. This key lists six image
+ * models and can call one of them. `gemini-3.1-flash-image` returns HTTP 429
+ * with `limit: 0` — not a used-up quota, no free-tier access at all. So a tier
+ * is a CHAIN, not an id: try each in turn, skip the ones this key has no quota
+ * for, and record which one actually produced the image.
+ *
+ * Chains are ordered cheapest-that-fits first for drafting and best-first for
+ * finals. An env override goes to the front of its chain but does not replace
+ * it — a wrong override should cost a warning, not a dead end. Costs must be
+ * verified against Google's pricing page before any real spend; M7 R7.2's
+ * figures are third-party.
  */
-export const DRAFT_MODEL = process.env.GEMINI_IMAGE_MODEL_DRAFT ?? 'gemini-3.1-flash-image';
-export const FINAL_MODEL = process.env.GEMINI_IMAGE_MODEL_FINAL ?? 'gemini-3-pro-image';
+const DRAFT_CHAIN = [
+  'gemini-2.5-flash-image',        // the only one with free-tier quota on this key
+  'gemini-3.1-flash-lite-image',
+  'gemini-3.1-flash-image',
+];
+
+const FINAL_CHAIN = [
+  'gemini-3-pro-image',
+  'gemini-3-pro-image-preview',
+  'gemini-2.5-flash-image',        // last resort: a final that runs beats one that cannot
+];
+
+/** The models to try for a tier, in order. First entry is the preferred one. */
+export function modelChain(tier: 'draft' | 'final'): string[] {
+  const override = tier === 'draft' ? process.env.GEMINI_IMAGE_MODEL_DRAFT : process.env.GEMINI_IMAGE_MODEL_FINAL;
+  const chain = tier === 'draft' ? DRAFT_CHAIN : FINAL_CHAIN;
+  return [...new Set([...(override ? [override] : []), ...chain])];
+}
+
+/**
+ * This key cannot call this model — a 404, or a 429 whose quota limit is zero.
+ *
+ * Separate from an ordinary failure because it is the one case where trying a
+ * different model is the right move. A 429 with a real limit means the quota is
+ * genuinely used up, and marching through every other id would only burn more
+ * refusals, so that stays a plain Error.
+ */
+export class ModelUnavailable extends Error {}
 
 /** M7 R4.3 — Nano Banana Pro's ceiling. */
 export const MAX_REFERENCES = 14;
@@ -158,10 +189,8 @@ export async function generateImage(opts: {
         continue;
       }
       if (res.status === 404) {
-        throw new Error(
-          `The model id "${opts.model}" does not exist for this API key. Run the model check on ` +
-            `the scenes page and set GEMINI_IMAGE_MODEL_DRAFT / GEMINI_IMAGE_MODEL_FINAL to an ` +
-            `id it lists, then restart the dev server. Provider said: ${detail}`,
+        throw new ModelUnavailable(
+          `${opts.model}: no such model for this API key. Provider said: ${detail}`,
         );
       }
       if (res.status === 401 || res.status === 403) {
@@ -171,9 +200,18 @@ export async function generateImage(opts: {
         );
       }
       if (res.status === 429) {
+        // Two very different things arrive as 429, and only the quota metric in
+        // the body says which: a limit you have used up, or `limit: 0` — a model
+        // this key has no access to at all. The first means wait; the second
+        // means use a different model, so they must not be conflated.
+        if (/limit:\s*0\b/.test(detail)) {
+          throw new ModelUnavailable(
+            `${opts.model}: no quota on this key's tier (429, limit: 0). Listed by the API, not callable.`,
+          );
+        }
         throw new Error(
-          'Rate-limited or out of quota at Google (HTTP 429). The free tier resets daily; ' +
-            'a paid project needs billing enabled.',
+          `Quota used up at Google for ${opts.model} (HTTP 429). This one resets — the free tier is ` +
+            `per day. Provider said: ${detail}`,
         );
       }
       throw new Error(`Image generation failed (HTTP ${res.status}). Provider said: ${detail}`);
@@ -232,9 +270,9 @@ export async function generateImage(opts: {
  * Exists so nobody has to guess a model id — including whoever wrote the
  * defaults above. Surfaced on the CMS scenes page.
  */
-export async function listImageModels(): Promise<{ id: string; displayName: string }[]> {
+export async function listImageModels(): Promise<{ id: string; displayName: string; imageCapable: boolean }[]> {
   const key = apiKey();
-  const res = await fetch(`${API_BASE}/models?pageSize=200`, {
+  const res = await fetch(`${API_BASE}/models?pageSize=1000`, {
     headers: { 'x-goog-api-key': key },
     signal: AbortSignal.timeout(15_000),
     cache: 'no-store',
@@ -243,17 +281,30 @@ export async function listImageModels(): Promise<{ id: string; displayName: stri
     throw new Error(`Could not list models (HTTP ${res.status}). ${(await res.text()).slice(0, 300)}`);
   }
   const body = (await res.json()) as {
-    models?: { name?: string; displayName?: string; supportedGenerationMethods?: string[] }[];
+    models?: {
+      name?: string;
+      displayName?: string;
+      description?: string;
+      supportedGenerationMethods?: string[];
+    }[];
   };
 
+  // UNFILTERED on purpose. An earlier version kept only ids containing "image",
+  // which is a guess about naming rather than a capability check — and it hid
+  // every model whose id does not say "image" while it may still emit one. Show
+  // everything that supports generateContent and flag the likely ones, so the
+  // decision is made against the list rather than against the filter.
   return (body.models ?? [])
     .map((m) => ({
       id: (m.name ?? '').replace(/^models\//, ''),
       displayName: m.displayName ?? '',
+      haystack: `${m.name ?? ''} ${m.displayName ?? ''} ${m.description ?? ''}`.toLowerCase(),
       methods: m.supportedGenerationMethods ?? [],
     }))
-    // No capability flag distinguishes an image model, so match on the id. Crude,
-    // and still better than reading the docs wrong.
-    .filter((m) => m.id.includes('image') && m.methods.includes('generateContent'))
-    .map(({ id, displayName }) => ({ id, displayName }));
+    .filter((m) => m.methods.includes('generateContent'))
+    .map(({ id, displayName, haystack }) => ({
+      id,
+      displayName,
+      imageCapable: /image generation|image output|generate images|nano.?banana|-image/.test(haystack),
+    }));
 }

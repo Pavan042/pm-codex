@@ -23,6 +23,12 @@ __pycache__/
 .venv/
 venv/
 
+# ---- local model weights ----
+# Third-party LoRA files, hundreds of MB each, downloaded per machine and under
+# their own upstream licences. Provenance belongs in tools/sd15/README.md, not
+# in git. The server discovers whatever is present at startup.
+tools/sd15/loras/
+
 # ---- generated ----
 # Rebuilt from content/lessons/*.json by tools/build_fixture.py
 prototype/fixture.js

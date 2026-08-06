@@ -145,13 +145,112 @@ Three review controls, all of which avoid a regeneration:
    image, by name, per frame. Free, instant, no model. Often the right fix: if a frame looks
    wrong in a room, another already-drawn room usually beats another generation.
 
-**What is verified** (dev server, real requests): the pages render for both an authored key and a
-derived one, `GEMINI_API_KEY` is present and Google answers, the migration guard correctly
-disabled generation before migration 004 was applied and correctly releases it afterwards.
-**What is not**: **no image has been generated yet**, so the provider request shape — the
-`generationConfig` ladder in `gemini.ts`, the base64 decode, the upload — has never been
-exercised against a real response. Expect the first Generate click to be where that gets found
-out, and read the error rather than assuming the pipeline is wrong.
+**Three providers, because the first two turned out to cost money.** Chosen per generation in
+the CMS; `local` is the default.
+
+| Provider | Cost | References? | Prompt budget | Notes |
+|---|---|---|---|---|
+| **`local`** SD 1.5 | **Free** | No | **77 tokens** | This machine's GPU. ~40s/image at 768x432 |
+| `fal` Z-Image-Turbo | ~$0.003/image | No | Long prose | Modern quality, native 16:9, prepaid balance |
+| `gemini` Nano Banana | Needs billing | **Yes** | Long prose | The only one where M7 R4.3 reference locking works |
+
+**The reference-image column is the architecturally important one.** M7 R4.3's whole consistency
+story is that each approved image joins the reference set and the next generation matches it more
+closely — drift decreases as the library grows. **That only works on Gemini.** On `local` and
+`fal`, the locked style prefix is the entire mechanism holding thirty rooms in one visual
+register, and approving the anchor buys the next scene nothing. Good enough to answer "is a
+generated scene better than the gradient at all"; weaker for building the library.
+
+### Why local SD 1.5, and what it costs in quality
+
+The GPU is a **GTX 1050 Ti, 4 GB VRAM**, on 8 GB of system RAM. SD 1.5 (0.9B params, 1.7 GB in
+fp16) is the last image model that fits there — Z-Image-Turbo is 6B and wants ~16 GB, so
+"download the open-source model" was never viable for the model actually being discussed.
+
+Everything about this provider follows from those 4 GB and SD 1.5's age:
+
+- **77-token prompt ceiling.** The locked Gemini prefix alone is ~350 tokens. diffusers does not
+  error on a long prompt — it warns and **drops the tail**, so sending the prose would silently
+  discard the camera geometry and every prohibition. `web/src/lib/images/prompt-sd15.ts` is
+  therefore a **second, separate prompt contract**: ~30 tokens of style keywords, a ~40-word
+  condensed subject per key, and — the one genuine upside — the prohibitions inverted into a
+  **negative prompt**, which gets its own encoder pass and actually suppresses. The scene detail
+  page edits both subjects side by side; the long one stays the source of truth for what a scene
+  *is*.
+- **768x432**, true 16:9, multiples of 8. SD 1.5 duplicates furniture as you move away from its
+  512x512 training resolution; 1024x576 is where that starts in earnest.
+- fp16 + attention slicing + VAE slicing + no safety checker, all four required at 4 GB. The VAE
+  **decode**, not the denoise, is what OOMs the card.
+- It is a **separate process**: `tools/sd15/server.py`, its own Python **3.11** venv (PyTorch has
+  no 3.14 wheels), loopback-only on port 7860, returning base64 in the response body so there is
+  no shared filesystem and no URL to fetch. `/cms/scenes` shows whether it is up, because a
+  stopped server is the most likely cause of a failed generation. Full notes in
+  `tools/sd15/README.md`.
+
+**Verified end to end, with real images.** Five generations on the GPU at 65–93s each. The full
+success path that had never run before now has: base64 → magic-byte sniff → Storage upload →
+`asset_revisions` insert → dev mirror to `assets/scenes/` → daily counter. torch 2.5.1+cu121,
+`sm_61`, model loads in ~12s once cached.
+
+### A style LoRA is mandatory, and the art direction is NOT settled
+
+**Base SD 1.5 cannot produce this project's register.** Attempt 1 came back a photorealistic 3D
+render; attempt 2, with heavier anti-photorealism negatives and guidance 9.5, came back *worse* —
+a high-angle photo with pseudo-text on a sign. A prior that strong is not beaten by prompt
+weighting. That is why `tools/sd15/loras/` exists (gitignored; see `tools/sd15/README.md` for the
+two installed files and the **unverified provenance** caveat on both).
+
+With the flat-illustration LoRA the register arrived immediately — genuinely flat vector art. But
+**a LoRA brings its own compositional priors, and for flat-design office art those are
+*isometric* and *populated*** — both of which fight this project head-on, because a bottom-anchored
+cutout needs a straight-on floor and a drawn person beside a cutout reads as a mistake.
+
+| LoRA scale | What happened |
+|---|---|
+| **0.8** | Style exactly right. Isometric floating island, people seated at desks, lime palette, pseudo-text |
+| **0.6** | People, green and text gone; camera near eye level. Flat-vector conviction weakened toward a semi-3D product render, and "completely empty room" produced furniture on a **void** — no wall, no floor, nothing for a contact shadow to land on |
+| **0.7** | Current default. **Untested midpoint**, chosen because the two failures point opposite ways |
+
+Two prompt lessons are already banked in `prompt-sd15.ts`:
+
+- **Order the negative prompt by what actually goes wrong.** `isometric` and `people` had to move
+  to the front once a LoRA was in play; early tokens carry more weight.
+- **Ask for the room positively.** "Completely empty room" deletes the architecture along with the
+  people. It needs `empty office room interior, visible wall and floor`.
+
+**This is where a human with taste has to take over.** The loop is ~90s per attempt and works; what
+it needs is judgment about which compromise to accept, or a LoRA better suited to interiors.
+
+### The Gemini finding that caused all of this
+
+**Exercised against the live API on 2026-08-06 — and blocked at the provider, not in the code.**
+
+Four real Generate clicks, both tiers. The request assembles and is sent; Google refuses every
+image model with **HTTP 429 `limit: 0`**, on both the draft and the final chain:
+
+```
+gemini-2.5-flash-image       429  limit: 0
+gemini-3.1-flash-lite-image  429  limit: 0
+gemini-3.1-flash-image       429  limit: 0
+gemini-3-pro-image           429  limit: 0
+gemini-3-pro-image-preview   429  limit: 0
+```
+
+`limit: 0` is **"not on your tier"**, not "you have used your allowance". So:
+
+> **Image generation on the Gemini API has no free tier. It needs billing enabled on the
+> `GEMINI_API_KEY` project's Google Cloud account.** The key itself is fine — listing models
+> returns 200, and text models are unaffected, which is exactly why the model check passes and
+> generation still fails.
+
+**This disproves M7 R7.1's "Nano Banana 2 — free tier around 500 requests/day".** That figure was
+third-party and the spec flagged it as needing verification before any spend. It is now verified,
+and it was wrong. Treat the ~$0.134/image figure with the same suspicion until checked at source.
+
+**Still unverified, and this is the important part:** the success path has never run. The base64
+decode, the magic-byte sniff, the Storage upload, the revision insert, the dev mirror and the
+approve flow are all written and typechecked but have never seen a real image. The first
+*successful* generation is still the moment the rest of the pipeline gets tested.
 
 Five things worth knowing before touching it:
 
@@ -202,7 +301,7 @@ lesson site, and `/cms` for authoring.
 
 **Not built yet — `/cms` links to the first two, so they 404 today:**
 1. `/cms/new` — the brief → draft form (server action `draftLesson` already exists)
-2. `/cms/lessons/[id]` — frame review
+2. `/cms/lessons/[id]` — frame review. Note `/cms/lessons/[id]/scenes` **does** exist
 3. `/` — public homepage. Target look: dark, hero featured lesson, left filter rail,
    grid of colour-blocked cards (user supplied a Growth.Design-style reference)
 4. `/lessons/[id]` — the reader. **Port `prototype/lesson-renderer.html` to React**,
@@ -231,24 +330,40 @@ lesson site, and `/cms` for authoring.
 
 ## Picking this up in a new session — do these first
 
-1. **Generate the anchor.** `/cms/scenes/office-desk-cluster` → Generate on the Draft tier.
-   **This is also the first real provider call the pipeline has ever made**, so treat a failure
-   as a wiring bug to read, not as a bad image. Expect to reject and regenerate several times
-   once it works; it is the reference for every scene after it. The first generation runs with
-   **no references at all** — nothing is approved yet — so expect drift until one image is in
-   the reference set. After it is approved, the remaining four are one click on
-   `/cms/lessons/1/scenes`.
-2. **Then walk lesson 1 in `prototype/lesson-renderer.html`** — six frames will show the real
+1. **Start the local SD 1.5 server** and leave it running — the CMS calls it for free generation:
+   ```
+   tools\sd15\.venv\Scripts\python.exe tools\sd15\server.py
+   ```
+   Wait for `ready`. `/cms/scenes` shows a green banner when it is up and the exact command when
+   it is not. No key, no quota, nothing to enable.
+2. **Settle the anchor's art direction.** `/cms/scenes/office-desk-cluster`, provider `local`,
+   LoRA `flat-illustration`, strength **0.7** — the untested midpoint. ~90s a go. Turn the
+   strength dial first, then the seed, and only then the prompt. What "right" looks like: flat
+   vector, straight-on eye level, a visible wall/floor seam, and clear floor at left and centre
+   for cutouts to stand on.
+   **If a few attempts do not converge, the honest options are** a LoRA better suited to
+   interiors, ~$0.003 on `fal` as a reality check on what obedient instruction-following looks
+   like, or keeping the gradients — which already have a floor plane and contact shadows, and
+   which open question 1 was always asking about.
+3. **Then the remaining four keys** are one click on `/cms/lessons/1/scenes`. Note that on
+   `local` and `fal`, approving the anchor does **not** improve later scenes — there is no
+   reference set to join, so each key is an independent roll against the same prompt.
+4. **Then walk lesson 1 in `prototype/lesson-renderer.html`** — six frames will show the real
    scene and ten will still be gradients. That is the side-by-side that answers open question 1,
-   and it needs to be answered *in writing* before the other four keys are generated.
-3. **`ANTHROPIC_API_KEY` in `web/.env.local`** is still needed for *lesson* generation (M2).
-   `GEMINI_API_KEY` is set and working. Next.js reads env at boot — restart after any change.
+   and it needs to be answered *in writing* before the other four keys are generated. The dev
+   mirror means the current `assets/scenes/office-desk-cluster.png` is already in place for this.
+5. **`ANTHROPIC_API_KEY` in `web/.env.local`** is still needed for *lesson* generation (M2).
+   `GEMINI_API_KEY` is set (image generation needs billing); `FAL_KEY` is set. Next.js reads env
+   at boot — restart after any change.
 
 ## Blocked on the user
 
 1. The two RLS verification queries above.
-2. **The generated-scene-vs-gradient decision** — see "Open questions". Now one Generate
-   click away rather than blocked on sourcing.
+2. **Nothing blocks scene artwork any more.** Local SD 1.5 is free and needs no account. Gemini
+   billing is now an *upgrade* — the only route to reference locking — rather than a blocker.
+3. **The generated-scene-vs-gradient decision** — see "Open questions". One Generate click away
+   once billing is on. Worth noting the order this now falls in: the decision about whether
+   generated scenes are worth having at all comes *after* paying for the first one.
 
 ---
 
@@ -286,6 +401,8 @@ Build order from `spec/README.md`: `M1 → M7 → M6 → M2 → M9 → M5 → M3
 | **Meter animates at ~550ms, everything else 200–400ms** | The cap in M5 R2.3 governs interface feedback — motion the learner caused and is waiting on. The meter is narrative: it carries meaning across frames, and at interface speed it reads as a jump, not a movement. Written into R2.3 as the single sanctioned exception |
 | **The locked style prefix lives in `web/src/lib/images/prompt.ts`, not in the doc** | M7 R3.1 says it is a code constant. `assets/scene-prompts.md` still explains *why* every clause is there and is what to read before editing, but the code is what is sent. The doc's single prefix block is split at the paragraph boundary — register/camera/floor become `SCENE_STYLE_PREFIX`, the prohibitions become `SCENE_CONSTRAINTS` — so the constraints land *after* the subject, which is R3.1's order and the position a model is least likely to have forgotten |
 | **The Gemini key is `GEMINI_API_KEY`** | Google's own convention. Model ids are separately overridable, because ids move and a wrong one is a 404 mid-generation |
+| **SD 1.5 gets its own prompt module, not a truncated one** | 77 tokens against the Gemini prefix's ~350, and diffusers drops the tail *silently*. A shared prompt would mean the prohibitions vanish with no error — the invisible kind of failure. `prompt-sd15.ts` is keyword-shaped because SD 1.5 matches vibes rather than following instructions, and the prohibitions move to a negative prompt where they actually work |
+| **The image model runs as a separate local service, not in-process** | PyTorch is Python and needs 3.11; loading SD 1.5 takes 20-40s, so a per-image CLI would pay that every time. One resident process on loopback, base64 over HTTP, no shared filesystem |
 | **Generated scenes are also mirrored to `assets/scenes/` in dev** | The prototype renderer probes exactly that path. Production writes only to the bucket — a deployed server has no repo to write into |
 | **git is local-only** | No remote. A remote will be needed for Vercel deploy at step 5. Commits authored as `Pavan042 / pavanchaudhari0@gmail.com` (personal, pre-existing global config) |
 
@@ -315,6 +432,14 @@ Build order from `spec/README.md`: `M1 → M7 → M6 → M2 → M9 → M5 → M3
 - **Change the storage PATH when replacing an image**, don't overwrite. A cached signed URL
   serving stale bytes looks exactly like "the regeneration didn't work". The CMS does this
   automatically — every generated scene gets a fresh uuid.
+- **A model appearing in Google's `/models` list does not mean the key can call it.** All six
+  image models list fine on a project with no billing, and every one answers 429 `limit: 0` when
+  actually called. There is no cheap callability probe — the only test is a real generation, which
+  costs money when it works — so the tiers are fallback *chains* that skip the unavailable, and
+  the model-check UI prints the caveat instead of pretending to have checked.
+- **`limit: 0` in a 429 is not rate limiting.** It means the model is not on your tier at all.
+  Conflating the two sends you off to wait for a reset that will never help. The code branches on
+  it: `limit: 0` advances to the next model in the chain, any other 429 stops and reports.
 - **A `head: true` Supabase count cannot detect a missing table.** A HEAD request has no
   response body, so PostgREST's 404 arrives with nothing to read and supabase-js reports **no
   error at all** — a probe written that way returns "the table is there" against a database
@@ -332,6 +457,11 @@ Build order from `spec/README.md`: `M1 → M7 → M6 → M2 → M9 → M5 → M3
 
 - Windows 11, Node 24.18, npm 12.0.2, git 2.41, Python 3.14.6 (**no Pillow** — the PNG
   tools are pure stdlib on purpose)
+- **GPU: GTX 1050 Ti, 4 GB VRAM**, 8 GB system RAM. This is why the local image model is SD 1.5
+  and not anything newer — see the provider table above
+- **Python 3.11** also installed, at `C:\Users\Pavan\AppData\Local\Programs\Python\Python311`.
+  `tools/sd15/.venv` uses it because PyTorch has no 3.14 wheels. The pure-stdlib tools in
+  `tools/` still run on 3.14 and must keep doing so
 - Project root: `D:\Claude Projects\PM learning Projects`
 - Dev server: `.claude/launch.json` defines `codex-web` on port 3000 (`cd web && npm run dev`)
 - No Supabase MCP connector — all SQL is run by the user in the Supabase SQL Editor

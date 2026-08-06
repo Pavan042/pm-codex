@@ -1,0 +1,251 @@
+/**
+ * SD 1.5's prompt contract, which is a genuinely different shape — not the
+ * Gemini prompt with a smaller budget.
+ *
+ * Three facts about SD 1.5 drive everything here:
+ *
+ *   1. CLIP's text encoder takes 77 TOKENS. Roughly 50-60 English words. The
+ *      locked Gemini prefix alone is ~350 tokens, so sending it truncates
+ *      silently at the camera paragraph and every prohibition is discarded —
+ *      the failure is invisible, which is the dangerous kind. Long prompts are
+ *      chunked in the Python server (see tools/sd15/server.py), and chunking
+ *      past ~2 chunks degrades adherence badly, so the text still has to be
+ *      short. This is a budget, not a suggestion.
+ *
+ *   2. SD 1.5 responds to KEYWORDS, not prose. "The horizon line sits about
+ *      two-fifths of the way down from the top of the frame" is a sentence a
+ *      diffusion model of this generation cannot act on; `eye-level view` is a
+ *      token it has strong associations for. The Gemini prompt is written for a
+ *      model that reads instructions. This one is written for a model that
+ *      matches vibes.
+ *
+ *   3. NEGATIVE PROMPTS ARE FIRST-CLASS, and this is the upside. Gemini's
+ *      prohibitions have to be phrased positively and hoped for; here they get
+ *      their own encoder pass and genuinely suppress. `assets/scene-prompts.md`
+ *      says the highest-frequency failure is text in the image — on SD 1.5 that
+ *      is a negative-prompt problem, and negative prompts are good at it.
+ *
+ * So `SCENE_CONSTRAINTS` from prompt.ts inverts into SD15_NEGATIVE, and the
+ * long authored subjects condense into keyword lines. The AUTHORED SUBJECTS IN
+ * prompt.ts REMAIN THE SOURCE OF TRUTH for what a scene is; what follows is a
+ * translation of them for a weaker reader, and where the two disagree, prompt.ts
+ * is right and this file is the compromise.
+ */
+import type { SceneRow } from './types';
+
+/**
+ * The locked style prefix, in tokens rather than prose. ~30 tokens.
+ *
+ * Same job as SCENE_STYLE_PREFIX and the same rule: identical on every
+ * generation, never edited per-scene. It is what makes thirty rooms one world,
+ * and on this provider it is doing that job almost alone — SD 1.5 takes no
+ * reference images, so there is no style lock to compound (M7 R4.3 simply does
+ * not apply here).
+ */
+export const SD15_STYLE_PREFIX =
+  'flat vector illustration, 2d vector art, flat design, minimal editorial illustration, ' +
+  'flat solid colour fill, thin clean outlines, no shading, muted desaturated palette, ' +
+  // Camera moved to the FRONT of the prefix and stated three ways. A flat-vector
+  // style LoRA's own prior is an isometric floating island — it is what most
+  // published flat-design office art looks like — and that composition has no
+  // floor for a bottom-anchored cutout to stand on. Repetition is how SD 1.5 is
+  // told something matters.
+  'straight-on front view, eye level, one-point perspective, flat wall behind, floor across the bottom, ' +
+  // "completely empty room" produced a VOID — furniture floating on a flat grey
+  // backdrop with no wall/floor seam at all, which is worse than a cluttered room
+  // because a contact shadow has nothing to fall on. The room has to be asked for
+  // positively; "empty" alone deletes the architecture along with the people.
+  'simple geometric shapes, low contrast, empty office room interior, visible wall and floor';
+
+/**
+ * The prohibitions, inverted. ~55 tokens, and it gets its own 77 of budget.
+ *
+ * Ordered by how often each thing actually goes wrong rather than by theme,
+ * because a negative prompt's early tokens carry more weight. People and text
+ * first: those are the two that make an image unusable rather than merely worse.
+ * `assets/scene-prompts.md` earned that ordering.
+ */
+export const SD15_NEGATIVE =
+  // ISOMETRIC FIRST, once a style LoRA is in play. The LoRA's own prior is a
+  // floating isometric island seen from above — the single most common flat-design
+  // office composition — and it overrode a camera instruction buried mid-prefix.
+  // A bottom-anchored cutout on an isometric floor looks pasted on, so this is a
+  // compositing requirement, not taste.
+  'isometric, isometric view, axonometric, 3/4 view, aerial view, top-down, birds eye view, ' +
+  'floating island, floating platform, vignette, oval frame, white background, empty void, ' +
+  // People, second and heavily. A flat-illustration LoRA is trained largely on
+  // office art WITH WORKERS IN IT, so the base model's mild tendency becomes a
+  // strong one. Seated figures appeared at 0.8 despite eight negative terms.
+  'people, person, man, woman, worker, employee, figure, face, crowd, silhouette, sitting, seated person, ' +
+  // Photorealism: base SD 1.5's prior for "office" is a stock photograph, and the
+  // first attempt came back a 3D architectural render despite four terms.
+  'photorealistic, photograph, photo, realistic, 3d render, cgi, octane, unreal engine, ' +
+  'architectural rendering, raytracing, glossy, reflections, ' +
+  'text, letters, words, numbers, writing, handwriting, signage, label, logo, watermark, signature, ui, screen content, ' +
+  // The first attempt put a wall of bright glass exactly where a cast cutout
+  // stands at `right`. "No bright window" is a compositing requirement, not
+  // taste — a figure in front of blown-out glass reads as a silhouette.
+  'floor-to-ceiling windows, glass wall, city view, skyline, cityscape, skyscraper, bright window, sunlight, ' +
+  'gradient, texture, grain, shading, ambient occlusion, ' +
+  'harsh shadows, strong directional light, lens flare, bokeh, depth of field, ' +
+  'high angle, low angle, aerial view, tilted, dutch angle, fisheye, wide-angle distortion, ' +
+  // Anything at floor level in the near half lands underneath a figure.
+  'desks in the foreground, furniture in the foreground, objects in the foreground, clutter on the floor, ' +
+  // The LoRA also brought a saturated lime-green palette of its own, which
+  // fights the muted spec and would swallow a figure standing in front of it.
+  'bright green, lime green, saturated green, ' +
+  'deep teal, rust orange, light blue, saturated colours, busy, detailed, ornate';
+
+/**
+ * Default LoRA strength. **NOT SETTLED** — this is a starting point, not a tuned
+ * value, and the number is the main dial to turn when a scene comes out wrong.
+ *
+ * Measured on `office-desk-cluster` with flat-illustration.safetensors:
+ *
+ *   0.8  Style exactly right — properly flat vector. But the LoRA's own
+ *        compositional priors won: isometric floating island, people seated at
+ *        the desks, saturated lime palette, pseudo-text on a banner.
+ *   0.6  People gone, green gone, text gone, camera close to eye level. But the
+ *        flat-vector conviction weakened toward a semi-3D product render, and
+ *        with "completely empty room" it produced furniture on a void backdrop
+ *        with no wall or floor.
+ *   0.7  Untested midpoint. Set as the default on the reasoning that the two
+ *        observed failures are in opposite directions, which is what a midpoint
+ *        is for — but it is a guess, and the honest next step is to try it.
+ *
+ * The 0.6 run also drove the prefix change above (asking for the room
+ * positively), so 0.7 is not a straight interpolation of those two results.
+ */
+export const SD15_LORA_SCALE = 0.7;
+
+/**
+ * Condensed subjects for lesson 1's five keys.
+ *
+ * Each is ~35-45 tokens so that prefix + subject lands near one 77-token chunk.
+ * Kept faithful to the authored versions in prompt.ts on the things that matter
+ * for compositing: the palette, and what has to stay clear at floor level.
+ *
+ * The geometry instructions are mostly GONE, and that is deliberate rather than
+ * lazy. "The desk pod's far edge stays above the horizon line" is not a thing
+ * SD 1.5 can honour, so spending scarce tokens on it buys nothing; `empty floor
+ * in foreground` is the same intent in language the model can act on. Expect to
+ * lose composites to a badly placed object anyway and to fix those by
+ * regenerating with a different seed.
+ */
+export const SD15_SUBJECTS: Record<string, string> = {
+  'office-desk-cluster':
+    'a small cluster of office desks, blank dark monitors, simple task chairs, low cabinet, ' +
+    'warm grey walls, pale grey-green floor, light wood desktops, soft daylight, ' +
+    'desks to the right, wide empty floor across the foreground',
+
+  'office-openplan':
+    'a long open-plan office, rows of desks receding into the distance, warm grey walls, ' +
+    'pale grey-green floor, light wood desktops, soft daylight from tall windows, ' +
+    'desks far away in the upper half, wide empty floor across the whole foreground',
+
+  'office-empty-evening':
+    'an empty open-plan office at evening, desks tidied, monitors dark and blank, ' +
+    'chairs pushed in, warm grey walls in dim cool light, pale grey-green floor, ' +
+    'dim low-contrast palette, even ambient light, wide empty floor across the foreground',
+
+  'meeting-room':
+    'an empty meeting room, long plain table with simple chairs in the far half, ' +
+    'blank switched-off wall display, warm grey walls, pale grey-green floor, ' +
+    'light wood table, soft daylight, bare table, wide empty floor across the foreground',
+
+  whiteboard:
+    'a meeting corner with one large wall-mounted board wiped completely clean, ' +
+    'blank empty off-white board, thin pale grey frame, empty tray, warm grey wall, ' +
+    'pale grey-green floor, soft daylight, one small chair at the far right, empty floor',
+};
+
+/**
+ * Per-key negative additions.
+ *
+ * The `whiteboard` case is the scene equivalent of the checkerboard trap: the
+ * model's prior for "whiteboard" is *whiteboard with writing on it*, so the
+ * thing being excluded is the thing the word means. On Gemini that is fought by
+ * enumerating artefacts in the positive prompt; here the enumeration belongs in
+ * the negative, where it is far more effective.
+ */
+const SD15_NEGATIVE_EXTRA: Record<string, string> = {
+  whiteboard:
+    'marker strokes, diagrams, arrows, boxes, grids, sticky notes, post-it notes, magnets, ' +
+    'smudges, half-erased ink, pens, markers, erasers, drawings on the board',
+  'meeting-room': 'laptops, papers, notebooks, cups, interface, windows, icons, charts, slides, screen glow',
+  'office-desk-cluster': 'glowing screens, visible desktop interface, papers everywhere',
+};
+
+/**
+ * A first-draft condensed subject for a key nobody has translated yet.
+ *
+ * Deliberately cruder than deriveSubject() in prompt.ts. It takes the title and
+ * the first sentence, strips them to comma-separated fragments, and appends the
+ * floor clause every scene needs. Same rule as the long version: it is a
+ * starting point a person edits, and the CMS refuses to send it while the
+ * bracketed marker survives.
+ */
+export function deriveSd15Subject(scene: SceneRow): string {
+  const [setting = 'office', , , light = 'day'] = scene.tags;
+  const first = (scene.description ?? '').trim().split(/(?<=\.)\s+/)[0] ?? '';
+
+  const condensed = `${scene.title}, ${first}`
+    .toLowerCase()
+    .replace(/[.]/g, '')
+    // Prose connectives are wasted tokens on a keyword model.
+    .replace(/\b(the|a|an|that|which|where|when|of|for|with|and|is|are|it|its)\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  return (
+    `${condensed}, ${setting} interior, ` +
+    `${light === 'night' ? 'dim cool low light' : 'soft daylight'}, ` +
+    'wide empty floor across the foreground ' +
+    '[DRAFT — auto-condensed, not authored. Cut it to about 40 words of concrete nouns: ' +
+    'furniture, palette, and what must stay clear at floor level. Then delete this note.]'
+  );
+}
+
+export function sd15SubjectFor(scene: SceneRow): { subject: string; authored: boolean } {
+  const authored = SD15_SUBJECTS[scene.key];
+  return authored
+    ? { subject: authored, authored: true }
+    : { subject: deriveSd15Subject(scene), authored: false };
+}
+
+/** Positive prompt: locked prefix, then the subject. */
+export function assembleSd15Prompt(subject: string): string {
+  return `${SD15_STYLE_PREFIX}, ${subject.trim()}`;
+}
+
+/** Negative prompt: the locked inversion, plus anything this key specifically fears. */
+export function assembleSd15Negative(sceneKey: string): string {
+  const extra = SD15_NEGATIVE_EXTRA[sceneKey];
+  return extra ? `${SD15_NEGATIVE}, ${extra}` : SD15_NEGATIVE;
+}
+
+/**
+ * 16:9 at a resolution SD 1.5 can actually hold together.
+ *
+ * SD 1.5 was trained at 512x512 and produces duplicated furniture and twinned
+ * doorways as you go further from that area. 768x432 is 0.33 MP against 512x512's
+ * 0.26 MP — close enough in total pixels to stay coherent, while being a true
+ * 16:9 so `background-size: cover` has nothing to crop. Both dimensions are
+ * multiples of 8, which the VAE requires.
+ *
+ * 1024x576 is tempting and is where the duplication artifacts start in earnest.
+ * Upscaling 768x432 later is the better route if the stage wants more pixels.
+ */
+export const SD15_WIDTH = 768;
+export const SD15_HEIGHT = 432;
+
+/**
+ * Guidance scale — how hard the sampler is pushed toward the prompt.
+ *
+ * 7.5 is the diffusers default and it lost: the first attempt ignored the flat
+ * vector instruction entirely in favour of the model's photographic prior. 9.5
+ * pushes harder. Going much above ~12 on SD 1.5 produces the blown-out,
+ * over-saturated look, which would fight the muted palette this style needs, so
+ * this is close to the usable ceiling rather than a value to keep raising.
+ */
+export const SD15_GUIDANCE = 9.5;

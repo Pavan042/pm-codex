@@ -6,6 +6,7 @@ import {
   listLessonSceneNeeds,
   listSceneAssets,
 } from '@/lib/images/scenes';
+import { LocalSdStatus } from './local-status';
 import { ModelCheck } from './model-check';
 
 export const metadata = { title: 'Scenes — Codex CMS' };
@@ -143,7 +144,14 @@ export default async function ScenesIndex() {
         </div>
       )}
 
-      <ModelCheck />
+      <LocalSdStatus />
+
+      <details className="rounded-xl border border-edge bg-chrome/20 px-4 py-3">
+        <summary className="cursor-pointer text-xs text-dim">Paid providers — Gemini model check</summary>
+        <div className="mt-3">
+          <ModelCheck />
+        </div>
+      </details>
 
       <div className="rounded-xl border border-edge overflow-hidden">
         <table className="w-full text-sm">

@@ -16,10 +16,12 @@ export function BatchGenerate({
   lessonId,
   missingCount,
   blocked,
+  loras,
 }: {
   lessonId: number;
   missingCount: number;
   blocked: string | null;
+  loras: string[];
 }) {
   const [state, action, pending] = useActionState(generateMissing, EMPTY);
 
@@ -28,8 +30,41 @@ export function BatchGenerate({
       <form action={action} className="flex flex-wrap items-end gap-3">
         <input type="hidden" name="lesson_id" value={lessonId} />
         <div>
+          <label htmlFor="batch-provider" className="eyebrow">
+            Provider
+          </label>
+          <select
+            id="batch-provider"
+            name="provider"
+            defaultValue="local"
+            className="mt-1.5 block rounded-md border border-edge bg-stage/60 px-3 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
+          >
+            <option value="local">Local SD 1.5 — free, ~40s each</option>
+            <option value="fal">fal · Z-Image-Turbo — ~$0.003 each</option>
+            <option value="gemini">Gemini — references, needs billing</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="batch-lora" className="eyebrow">
+            Style LoRA <span className="normal-case tracking-normal opacity-60">(local only)</span>
+          </label>
+          <select
+            id="batch-lora"
+            name="lora"
+            defaultValue={loras[0] ?? ''}
+            className="mt-1.5 block rounded-md border border-edge bg-stage/60 px-3 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
+          >
+            <option value="">None — base SD 1.5</option>
+            {loras.map((l) => (
+              <option key={l} value={l}>
+                {l.replace(/\.safetensors$/, '')}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
           <label htmlFor="batch-tier" className="eyebrow">
-            Model tier
+            Model tier <span className="normal-case tracking-normal opacity-60">(Gemini only)</span>
           </label>
           <select
             id="batch-tier"

@@ -15,9 +15,27 @@
 import 'server-only';
 import { randomInt, randomUUID } from 'node:crypto';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { DRAFT_MODEL, FINAL_MODEL, MAX_REFERENCES, generateImage, type ReferenceImage } from './gemini';
+import {
+  MAX_REFERENCES,
+  ModelUnavailable,
+  generateImage,
+  modelChain,
+  type GeneratedImage,
+  type ReferenceImage,
+} from './gemini';
+import { FAL_MODEL, generateImageFal } from './fal';
+import { SD15_MODEL_LABEL, generateImageLocalSd } from './localsd';
 import { SUBJECT_MAX, assemblePrompt } from './prompt';
-import type { AssetRevision, RevisionStatus, SceneRow, Tier } from './types';
+import {
+  SD15_GUIDANCE,
+  SD15_HEIGHT,
+  SD15_LORA_SCALE,
+  SD15_WIDTH,
+  assembleSd15Negative,
+  assembleSd15Prompt,
+  sd15SubjectFor,
+} from './prompt-sd15';
+import type { AssetRevision, Provider, RevisionStatus, SceneRow, Tier } from './types';
 
 const BUCKET = 'assets';
 const SIGNED_URL_TTL = 3600; // M8 R5.5 caps signed URLs at one hour
@@ -302,7 +320,12 @@ export type BatchResult = {
  * Sequential rather than parallel: the provider rate-limits, and a batch that
  * half-succeeds because six calls raced is worse than one that takes a minute.
  */
-export async function generateMissingForLesson(lessonId: number, tier: Tier): Promise<BatchResult[]> {
+export async function generateMissingForLesson(
+  lessonId: number,
+  tier: Tier,
+  provider: Provider = 'local',
+  lora: string | null = null,
+): Promise<BatchResult[]> {
   const needs = (await listLessonSceneNeeds()).find((l) => l.lessonId === lessonId);
   if (!needs) throw new Error(`No lesson ${lessonId}.`);
 
@@ -313,18 +336,24 @@ export async function generateMissingForLesson(lessonId: number, tier: Tier): Pr
   const { subjectFor } = await import('./prompt');
 
   for (const need of missing.slice(0, BATCH_MAX)) {
-    if (!need.ready) {
+    // `need.ready` tracks the long prose subject. On the local provider the
+    // relevant question is whether the CONDENSED subject is authored, which is a
+    // separate list — a key can have one and not the other.
+    const scenePeek = provider === 'local' ? await getSceneByKey(need.key) : null;
+    const ready = scenePeek ? sd15SubjectFor(scenePeek).authored : need.ready;
+    if (!ready) {
       results.push({
         key: need.key,
         outcome: 'skipped',
         detail:
-          'No authored subject block — only an auto-derived draft, which is a starting point, not ' +
-          'something to send. Open the key and write the shot first.',
+          `No authored ${provider === 'local' ? 'condensed SD 1.5' : ''} subject block — only an ` +
+          'auto-derived draft, which is a starting point, not something to send. Open the key and ' +
+          'write the shot first.',
       });
       continue;
     }
 
-    const scene = await getSceneByKey(need.key);
+    const scene = scenePeek ?? (await getSceneByKey(need.key));
     if (!scene) {
       results.push({ key: need.key, outcome: 'failed', detail: 'The scene row disappeared mid-batch.' });
       continue;
@@ -334,7 +363,10 @@ export async function generateMissingForLesson(lessonId: number, tier: Tier): Pr
       const { revision, warnings } = await generateSceneImage({
         sceneKey: need.key,
         subject: subjectFor(scene).subject,
+        subjectSd15: sd15SubjectFor(scene).subject,
         tier,
+        provider,
+        lora,
       });
       results.push({
         key: need.key,
@@ -345,9 +377,11 @@ export async function generateMissingForLesson(lessonId: number, tier: Tier): Pr
       });
     } catch (e) {
       results.push({ key: need.key, outcome: 'failed', detail: e instanceof Error ? e.message : String(e) });
-      // A cap breach or a bad key will fail identically for every remaining
-      // item, so stop rather than logging the same message eight times.
-      if (e instanceof Error && /Daily image cap|API key|quota/i.test(e.message)) break;
+      // A cap breach, a bad key or an exhausted account will fail identically
+      // for every remaining item, so stop rather than logging the same message
+      // eight times — and, on a paid provider, rather than paying eight times
+      // to learn it once.
+      if (e instanceof Error && /Daily image cap|API key|quota|credit|HTTP 429/i.test(e.message)) break;
     }
   }
 
@@ -579,14 +613,32 @@ export type GenerateSceneResult = {
  */
 export async function generateSceneImage(opts: {
   sceneKey: string;
+  /** The long prose subject, for Gemini and fal. */
   subject: string;
+  /** The condensed keyword subject, for SD 1.5. Falls back to the authored one. */
+  subjectSd15?: string;
   tier: Tier;
+  provider?: Provider;
+  /** Local provider only: LoRA filename, or null for base SD 1.5. */
+  lora?: string | null;
+  loraScale?: number;
   seed?: string;
   parentId?: string | null;
 }): Promise<GenerateSceneResult> {
-  const subject = opts.subject.trim();
+  // Provider first, because it decides WHICH subject is the one being validated.
+  // The two are different texts with different budgets — a 40-word keyword line
+  // is not a truncated version of the prose, and validating the wrong one either
+  // rejects a good prompt or lets a 500-token one through to be silently cut.
+  const providerEarly: Provider = opts.provider ?? 'local';
+  const subject = (providerEarly === 'local' ? (opts.subjectSd15 ?? '') : opts.subject).trim();
+
   if (subject.length < 40) {
-    throw new Error('That subject is too short to describe a room. Write the shot, or start from the derived draft.');
+    throw new Error(
+      providerEarly === 'local'
+        ? 'The SD 1.5 subject is empty or too short. It is a separate, condensed prompt — about 40 ' +
+          'words of concrete nouns — not the long one.'
+        : 'That subject is too short to describe a room. Write the shot, or start from the derived draft.',
+    );
   }
   if (subject.length > SUBJECT_MAX) {
     throw new Error(`Subject is ${subject.length} characters; the cap is ${SUBJECT_MAX}.`);
@@ -594,7 +646,7 @@ export async function generateSceneImage(opts: {
   if (/\[DRAFT —/.test(subject)) {
     throw new Error(
       'This subject is still the auto-derived draft. Edit it — name the furniture, the palette, and ' +
-        'what stays above the horizon — then delete the bracketed note.',
+        'what stays clear at floor level — then delete the bracketed note.',
     );
   }
 
@@ -620,12 +672,125 @@ export async function generateSceneImage(opts: {
   // uploaded with nowhere to record it.
   const existing = await listSceneRevisions(scene.id);
 
-  const { references, referenceIds } = await loadReferences(scene.id);
-  const prompt = assemblePrompt(subject, { withReferences: references.length > 0 });
-  const model = opts.tier === 'final' ? FINAL_MODEL : DRAFT_MODEL;
+  const provider = providerEarly;
   const seed = opts.seed?.trim() || String(randomInt(1, 2_147_483_647));
 
-  const image = await generateImage({ prompt, model, references, seed });
+  // Only Gemini takes reference images, so for the other two there is nothing to
+  // attach and downloading them would be wasted work. Skipping the load is also
+  // what keeps the "no references" warning below honest rather than reporting
+  // zero because a download quietly failed.
+  const { references, referenceIds } =
+    provider === 'gemini' ? await loadReferences(scene.id) : { references: [], referenceIds: [] };
+
+  // SD 1.5 gets its own prompt entirely — a 77-token positive and a separate
+  // negative, built from the condensed vocabulary in prompt-sd15.ts. Handing it
+  // the long prose prompt would truncate at the camera paragraph and silently
+  // discard every prohibition, which is exactly the failure that is invisible
+  // until someone notices a person standing in a scene.
+  const prompt =
+    provider === 'local'
+      ? assembleSd15Prompt(subject)
+      : assemblePrompt(subject, { withReferences: references.length > 0 });
+
+  const warnings: string[] = [];
+  let image: GeneratedImage | null = null;
+  const chain =
+    provider === 'gemini' ? modelChain(opts.tier) : provider === 'fal' ? [FAL_MODEL] : [SD15_MODEL_LABEL];
+  const unavailable: string[] = [];
+
+  if (provider === 'local') {
+    const result = await generateImageLocalSd({
+      prompt,
+      negativePrompt: assembleSd15Negative(scene.key),
+      width: SD15_WIDTH,
+      height: SD15_HEIGHT,
+      guidance: SD15_GUIDANCE,
+      seed,
+      lora: opts.lora ?? null,
+      loraScale: opts.loraScale ?? SD15_LORA_SCALE,
+    });
+    image = {
+      bytes: result.bytes,
+      mimeType: result.mimeType,
+      model: result.model,
+      // 768x432 is requested explicitly and the server rejects anything it
+      // cannot honour, so a wrong aspect is an error rather than a silent crop.
+      aspectRatioDropped: false,
+      seedDropped: false,
+      text: null,
+    };
+    warnings.push(
+      `Generated locally in ${result.seconds}s at ${result.width}x${result.height} on ` +
+        `${result.lora ? `${result.lora} @ ${result.loraScale}` : 'base SD 1.5 (no style LoRA)'} — free, and no ` +
+        'reference images, so the prompt is the only thing holding the style together. ' +
+        'SD 1.5 also reads a 77-token prompt, so this used the condensed vocabulary in ' +
+        'prompt-sd15.ts rather than the authored subject in full.',
+    );
+    // A LoRA that failed to load is the difference between "the style is wrong"
+    // and "the style model never ran", and those have opposite next actions.
+    if (result.warning) warnings.push(`LoRA problem: ${result.warning}`);
+    if (!result.lora) {
+      warnings.push(
+        'No style LoRA applied. Base SD 1.5 reliably ignores the flat-vector instruction in favour ' +
+          'of a photographic office — pick a LoRA if one is listed on the scenes page.',
+      );
+    }
+  } else if (provider === 'fal') {
+    const result = await generateImageFal({ prompt, seed });
+    image = {
+      bytes: result.bytes,
+      mimeType: result.mimeType,
+      model: result.model,
+      // The endpoint takes image_size as a named enum and landscape_16_9 is
+      // exactly what a scene wants, so there is no aspect to negotiate and no
+      // silent square to warn about.
+      aspectRatioDropped: false,
+      seedDropped: result.seedUsed === null,
+      text: null,
+    };
+    if (result.flagged) {
+      warnings.push(
+        "fal's safety checker flagged this image. Look at it before approving — an empty room " +
+          'tripping a content filter usually means the model drew something that is not an empty room.',
+      );
+    }
+  } else {
+    // Walk the tier's chain past anything this key cannot call. Only
+    // ModelUnavailable advances — every other failure is reported as itself,
+    // because retrying a safety block or a used-up quota on four models in a row
+    // just produces four identical refusals.
+    for (const model of chain) {
+      try {
+        image = await generateImage({ prompt, model, references, seed });
+        break;
+      } catch (e) {
+        if (!(e instanceof ModelUnavailable)) throw e;
+        unavailable.push(e.message);
+      }
+    }
+  }
+
+  if (!image) {
+    // Every model refusing with limit: 0 is not a model-selection problem, it is
+    // a billing one, and saying "no model is callable" sends someone off to try
+    // more ids. Verified on this project 2026-08-06: image generation on the
+    // Gemini API has NO free-tier quota — every image model lists and none is
+    // callable until the key's Google Cloud project has billing enabled. That
+    // contradicts M7 R7.1's third-party "free tier ~500 requests/day" figure,
+    // which the spec itself flagged as needing verification at source.
+    const allZeroQuota = unavailable.length === chain.length && unavailable.every((m) => /limit: 0/.test(m));
+    throw new Error(
+      (allZeroQuota
+        ? `This API key has no image-generation quota at all — every model on the ${opts.tier} chain ` +
+          `answered 429 with limit: 0, which is "not on your tier" rather than "you have used it up". ` +
+          `Image generation on the Gemini API needs billing enabled on the key's Google Cloud project; ` +
+          `text models are unaffected, which is why the model check passes. Verify current image pricing ` +
+          `at Google before enabling it.`
+        : `No image model on the ${opts.tier} chain is callable with this API key.`) +
+        ` Tried ${chain.join(', ')}. The model check lists what the API advertises, not what this key ` +
+        `may call.\n\n${unavailable.join('\n')}`,
+    );
+  }
 
   const sniffed = sniffImage(image.bytes);
   if (!sniffed) {
@@ -673,7 +838,6 @@ export async function generateSceneImage(opts: {
 
   const revision = toRevision(inserted as unknown as Record<string, unknown>);
 
-  const warnings: string[] = [];
   if (image.aspectRatioDropped) {
     warnings.push(
       'The provider rejected the 16:9 request, so this image may be square. A non-16:9 scene is ' +
@@ -683,10 +847,30 @@ export async function generateSceneImage(opts: {
   if (image.seedDropped) {
     warnings.push('This model ignored the seed, so this exact image cannot be reproduced or nudged.');
   }
-  if (!references.length) {
+  if (provider === 'fal') {
+    // The consequence worth understanding rather than dismissing: reference
+    // locking is Gemini-only, so on fal the locked style prefix is the ENTIRE
+    // consistency mechanism. Thirty rooms will hold together only as well as
+    // that prose does, and approving the anchor buys nothing here — which is
+    // the opposite of how M7 R4.3 says this is supposed to work.
+    warnings.push(
+      'fal Z-Image-Turbo is text-to-image only, so no reference images were attached and there is ' +
+        'no style lock. The locked prefix is doing all the work. Good enough to answer "is a ' +
+        'generated scene better than the gradient" — weaker for making thirty rooms one world.',
+    );
+  } else if (provider === 'gemini' && !references.length) {
+    // Only true on Gemini. Saying it on a provider that cannot accept references
+    // would send someone off to approve the anchor expecting later scenes to
+    // improve, and nothing would change — a misleading warning is worse than none.
     warnings.push(
       'Generated with no references. Nothing is approved yet, so there is no style lock — expect ' +
         `the first few attempts to drift. Approve ${ANCHOR_KEY} first and the rest inherit from it.`,
+    );
+  }
+  if (provider === 'gemini' && image.model !== chain[0]) {
+    warnings.push(
+      `Generated on ${image.model}, not the preferred ${chain[0]} for this tier — that one is not ` +
+        'callable with this key. Set GEMINI_IMAGE_MODEL_DRAFT / _FINAL if you want a different order.',
     );
   }
   if (image.text) warnings.push(`The model also said: ${image.text.slice(0, 300)}`);
