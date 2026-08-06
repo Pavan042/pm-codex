@@ -44,6 +44,14 @@ project and no way to run that step in Python anyway.
 
 ## The locked style prefix
 
+> **The code is now the source of truth for what is actually sent.**
+> `web/src/lib/images/prompt.ts` holds this block as a constant, because M7 R3.1 requires the
+> prefix to live in code. It is reproduced there word for word, split at the paragraph boundary:
+> the three paragraphs below are `SCENE_STYLE_PREFIX` and the prohibitions paragraph is
+> `SCENE_CONSTRAINTS`, which assembly places *after* the subject. **Edit both or neither** —
+> and read the table underneath before editing either, because that is the part the code cannot
+> carry.
+
 **This block is identical in every single generation. Never edit it per-scene.** It is what
 makes thirty rooms look like one world — and, more importantly, like the world the cast lives
 in. Same discipline as the cast prefix, different job.
@@ -278,9 +286,27 @@ every plausible artefact anyway.** That is not redundancy — enumerating the sp
 fear is the technique that caught the bindi. `meeting-room`, `call-multi`, `conference-stage`
 and the whole retail group need the same treatment when their turn comes. The other keys do not.
 
+### All five of lesson 1's keys are now authored — in code
+
+`SCENE_SUBJECTS` in `web/src/lib/images/prompt.ts` carries the subject block for each of the
+five, and `/cms/scenes/{key}` shows it in an editable textarea. The two written out above are
+verbatim; `office-openplan`, `office-empty-evening` and `meeting-room` were derived afterwards
+with the mapping table, sharing the anchor's material vocabulary because the index says they are
+the same floor and the same building.
+
+**`meeting-room` is the awkward one and deserves attention on review.** A meeting room's own
+furniture wants to sit exactly where the cast stands, so the whole table is pushed beyond the
+horizon line. That satisfies the continuous-floor rule; whether it still reads as a meeting room
+is a judgment call, and the honest fallback is to accept a table edge low in the frame at `mid`
+and cast that key with two figures rather than three.
+
 ### Remaining keys
 
-Not yet derived. Apply the mapping table above when a lesson calls for one.
+Not derived. `deriveSubject()` in that same file produces a first draft from the seed row using
+the mapping table above — first sentence as the object list, the quiet clause layered on, the
+narrative sentence discarded — and marks it `[DRAFT — ...]`. **Generation refuses while that
+marker is present**, so the derived text is a starting point to edit, never something that can be
+sent by accident.
 
 *Groups 1–10 as seeded: open-plan office · meeting room · one-to-one · home desk · coffee shop ·
 conference stage · whiteboard · video call · factory/warehouse · retail.*

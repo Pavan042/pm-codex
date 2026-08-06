@@ -168,6 +168,12 @@ export default async function CmsIndex({
                     {l.title}
                   </Link>
                   {l.arcType && <span className="ml-2 eyebrow">{l.arcType.replace('_', ' ')}</span>}
+                  <Link
+                    href={`/cms/lessons/${l.id}/scenes`}
+                    className="ml-2 text-[11px] text-dim hover:text-accent transition-colors"
+                  >
+                    scenes →
+                  </Link>
                 </td>
                 <td className="px-4 py-3 text-dim hidden lg:table-cell">
                   {l.volumeNumber ? `Vol ${l.volumeNumber} · ` : ''}{l.moduleTitle ?? <span className="opacity-50">Idea inbox</span>}
