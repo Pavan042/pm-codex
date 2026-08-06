@@ -36,7 +36,7 @@ Read `spec/ARCHITECTURE.md` before changing anything structural.
 | `migrations/002-add-lesson-visibility.sql` | Applied |
 | `migrations/003-anon-asset-reads.sql` | Applied |
 | `db/07-insert-lesson-001.sql` | Applied. Lesson 1 present, **16 frames**, status `draft` (verified in the CMS) |
-| `migrations/004-asset-revisions.sql` | **NOT run.** New this session. Blocks scene image generation |
+| `migrations/004-asset-revisions.sql` | Applied. Verified by the CMS: the "run the migration" banner is gone and Generate is enabled |
 | RLS coverage | **Zero rows** — every `public` table has RLS on and ≥1 policy |
 
 **Verification queries NOT yet run** (user's to run, both must return zero rows):
@@ -146,9 +146,12 @@ Three review controls, all of which avoid a regeneration:
    wrong in a room, another already-drawn room usually beats another generation.
 
 **What is verified** (dev server, real requests): the pages render for both an authored key and a
-derived one, `GEMINI_API_KEY` is present and Google answers, and the migration guard correctly
-disables generation. **What is not**: no image has been generated, because the migration is
-outstanding. The provider request shape has therefore never been exercised.
+derived one, `GEMINI_API_KEY` is present and Google answers, the migration guard correctly
+disabled generation before migration 004 was applied and correctly releases it afterwards.
+**What is not**: **no image has been generated yet**, so the provider request shape — the
+`generationConfig` ladder in `gemini.ts`, the base64 decode, the upload — has never been
+exercised against a real response. Expect the first Generate click to be where that gets found
+out, and read the error rather than assuming the pipeline is wrong.
 
 Five things worth knowing before touching it:
 
@@ -228,32 +231,30 @@ lesson site, and `/cms` for authoring.
 
 ## Picking this up in a new session — do these first
 
-1. **Run `db/migrations/004-asset-revisions.sql`** in the Supabase SQL Editor. Until it
-   exists, `/cms/scenes` shows a banner and the Generate button is disabled. The trailing
-   `select` should report `rls_enabled = true`, `policies = 1`, `revisions = 0`.
-2. **Generate the anchor.** `/cms/scenes/office-desk-cluster` → Generate on the Draft tier.
-   Expect to reject and regenerate several times; it is the reference for every scene after it.
-   The first generation runs with **no references at all** (nothing is approved yet), so
-   expect drift until one image is in the reference set. Once it is approved, the remaining
-   four are one click on `/cms/lessons/1/scenes`.
-3. **Then walk lesson 1 in `prototype/lesson-renderer.html`** — six frames will show the real
+1. **Generate the anchor.** `/cms/scenes/office-desk-cluster` → Generate on the Draft tier.
+   **This is also the first real provider call the pipeline has ever made**, so treat a failure
+   as a wiring bug to read, not as a bad image. Expect to reject and regenerate several times
+   once it works; it is the reference for every scene after it. The first generation runs with
+   **no references at all** — nothing is approved yet — so expect drift until one image is in
+   the reference set. After it is approved, the remaining four are one click on
+   `/cms/lessons/1/scenes`.
+2. **Then walk lesson 1 in `prototype/lesson-renderer.html`** — six frames will show the real
    scene and ten will still be gradients. That is the side-by-side that answers open question 1,
    and it needs to be answered *in writing* before the other four keys are generated.
-4. **`ANTHROPIC_API_KEY` in `web/.env.local`** is still needed for *lesson* generation (M2).
+3. **`ANTHROPIC_API_KEY` in `web/.env.local`** is still needed for *lesson* generation (M2).
    `GEMINI_API_KEY` is set and working. Next.js reads env at boot — restart after any change.
 
 ## Blocked on the user
 
-1. **Run migration 004** (above). Nothing about image generation works without it.
-2. The two RLS verification queries above.
-3. **The generated-scene-vs-gradient decision** — see "Open questions". Now one Generate
+1. The two RLS verification queries above.
+2. **The generated-scene-vs-gradient decision** — see "Open questions". Now one Generate
    click away rather than blocked on sourcing.
 
 ---
 
 ## Next steps, in order
 
-1. **Migration 004 → generate the anchor → answer open question 1 in writing.**
+1. **Generate the anchor → answer open question 1 in writing.**
 2. **Port the renderer into React** inside `web/`, reusing the CSS from
    `prototype/lesson-renderer.html`.
 3. **`/cms/new` and `/cms/lessons/[id]`** — still 404. `draftLesson` and `getCmsFrames` already
