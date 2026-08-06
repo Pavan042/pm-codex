@@ -107,8 +107,38 @@ ground contact shadow. See "Blending" below.
 `prototype/composite-test.html` — drop a photo on it to tune the scene treatment; prints
 the CSS filter values to paste into M7 R1.3.
 
-### App — skeleton only
-`web/` — Next.js **16.3**, App Router, TypeScript, Tailwind. Builds clean, typechecks clean.
+### Website — CMS foundation laid, pages half-built
+`web/` — Next.js **16.3**, App Router, TypeScript, Tailwind. Typechecks clean (`npx tsc --noEmit`).
+
+It is a **website**, not a mobile app. Two surfaces on one Next.js site: the public
+lesson site, and `/cms` for authoring.
+
+**Built (commit `d032503`):**
+
+| File | What it does |
+|---|---|
+| `src/app/globals.css`, `layout.tsx` | M5 R1.1 palette promoted to real tokens; the three type families from R1.3 (Fraunces / Inter / JetBrains Mono) |
+| `src/lib/cms.ts` | Admin-client lesson reads, `STATUS_TRANSITIONS` state machine, status + visibility mutations, `assertCmsOpen()` |
+| `src/lib/validate.ts` | TypeScript port of `tools/validate_lesson.py` — gates **model output** the way the Python one gates hand-authored JSON |
+| `src/lib/generate.ts` | M2: premise → shot list. Builds the JSON-schema `enum` for cast/scene keys **from the live DB**, so the model structurally cannot name a character or place that doesn't exist. Retries once on validation failure, feeding the exact problems back |
+| `src/app/cms/page.tsx`, `layout.tsx`, `actions.ts` | Lesson list with state controls (plain forms, works with no client JS) |
+
+**Not built yet — `/cms` links to the first two, so they 404 today:**
+1. `/cms/new` — the brief → draft form (server action `draftLesson` already exists)
+2. `/cms/lessons/[id]` — frame review
+3. `/` — public homepage. Target look: dark, hero featured lesson, left filter rail,
+   grid of colour-blocked cards (user supplied a Growth.Design-style reference)
+4. `/lessons/[id]` — the reader. **Port `prototype/lesson-renderer.html` to React**,
+   carrying the floor-plane gradients and contact shadows added this session
+
+**Two Next.js 16 traps already paid for:**
+- `PageProps<'/route'>` / `LayoutProps<'/route'>` only know routes Next has already
+  built. On a new route they fail to typecheck — write the props type explicitly.
+  `searchParams` and `params` are `Promise`s.
+- A server action used directly in `<form action={...}>` must return `void`.
+  `useActionState`-shaped actions (returning a result object) need a void wrapper —
+  see `statusAction` / `visibilityAction` in `cms/actions.ts`, which throw on failure
+  rather than silently no-op.
 
 - `src/lib/supabase/env.ts` — credential resolution, new key names with legacy fallback
 - `src/lib/supabase/server.ts` — publishable-key client for Server Components
@@ -121,6 +151,20 @@ the CSS filter values to paste into M7 R1.3.
 `web/.env.local` is filled in and working. Setup page connects successfully.
 
 ---
+
+## Picking this up in a new session — do these first
+
+1. **`ANTHROPIC_API_KEY` in `web/.env.local`.** Generation throws a clear message
+   without it. Next.js reads env at boot — restart the dev server after adding.
+2. **Wire Gemini image generation into the CMS** — the user's last request, not yet
+   started. They have an existing Gemini API key. The goal is M7/M9's automated path:
+   the site calls the image API server-side (admin-only, rate-limited per M8 R3.3),
+   fetches the result, uploads to the private `assets` bucket, writes
+   `scenes.storage_path`. Prompts are already written in `assets/scene-prompts.md`
+   — the locked style prefix and per-key subject blocks. **Ask which env var name
+   holds the key rather than guessing**; do not read `.env.local` values.
+3. **Run `db/07-insert-lesson-001.sql`** so the CMS and reader have real data.
+   Expect `16` frames, `20` cast rows, `0` frames missing a scene.
 
 ## Blocked on the user
 
