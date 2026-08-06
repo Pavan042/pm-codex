@@ -1,26 +1,79 @@
 @import "tailwindcss";
 
+/* ============================================================
+   Design tokens — M5 R1.1.
+   The reference values in the spec are calibration, not literal
+   tokens; these are those values promoted to tokens, so there is
+   one place to change them.
+   ============================================================ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --stage:      #0C0F14;   /* near-black. A desaturated scene is the brightest thing on it */
+  --chrome:     #1C242E;   /* panels, cards, nav */
+  --chrome-2:   #161D26;   /* a step below chrome, for insets */
+  --edge:       #2A3543;   /* hairlines, borders */
+  --text:       #E8EEF5;
+  --dim:        #8494A5;
+  --accent:     #8B7BF0;
+  --accent-deep:#5B47D6;
+  --narration:  #F5E27A;
+  --narration-ink: #221E08;
+  --success:    #35C48A;
+  --warn:       #E8A93B;
+  --error:      #E4585B;
+
+  --background: var(--stage);
+  --foreground: var(--text);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-stage: var(--stage);
+  --color-chrome: var(--chrome);
+  --color-chrome-2: var(--chrome-2);
+  --color-edge: var(--edge);
+  --color-ink: var(--text);
+  --color-dim: var(--dim);
+  --color-accent: var(--accent);
+  --color-accent-deep: var(--accent-deep);
+  --color-narration: var(--narration);
+  --color-success: var(--success);
+  --color-warn: var(--warn);
+  --color-error: var(--error);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-sans-stack);
+  --font-mono: var(--font-mono-stack);
+  --font-display: var(--font-display-stack);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans-stack), system-ui, sans-serif;
+}
+
+/* M5 R1.3: mono is apparatus — counters, kickers, eyebrows, pills.
+   It should never be mistaken for content. */
+.eyebrow {
+  font-family: var(--font-mono-stack), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+/* M5 R1.3: display serif is where the product's voice lives. */
+.display {
+  font-family: var(--font-display-stack), Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+
+/* M5 R2.3: interface motion is 200-400ms, ease-out, enter only.
+   The Judgment meter is the one sanctioned exception at ~550ms and
+   lives in the renderer, not here. */
+@media (prefers-reduced-motion: no-preference) {
+  .enter { animation: enter 260ms cubic-bezier(.22,.61,.36,1) both; }
+}
+@keyframes enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
 }
