@@ -404,6 +404,7 @@ Build order from `spec/README.md`: `M1 → M7 → M6 → M2 → M9 → M5 → M3
 | **SD 1.5 gets its own prompt module, not a truncated one** | 77 tokens against the Gemini prefix's ~350, and diffusers drops the tail *silently*. A shared prompt would mean the prohibitions vanish with no error — the invisible kind of failure. `prompt-sd15.ts` is keyword-shaped because SD 1.5 matches vibes rather than following instructions, and the prohibitions move to a negative prompt where they actually work |
 | **The image model runs as a separate local service, not in-process** | PyTorch is Python and needs 3.11; loading SD 1.5 takes 20-40s, so a per-image CLI would pay that every time. One resident process on loopback, base64 over HTTP, no shared filesystem |
 | **Generated scenes are also mirrored to `assets/scenes/` in dev** | The prototype renderer probes exactly that path. Production writes only to the bucket — a deployed server has no repo to write into |
+| **Rough generated scenes ship; perfect ones are not worth waiting for** | A background's job is to set context, which a gradient cannot do at all. Aesthetic quality is an accepted cost while this is pre-commercial. The bar is the four structural checks in open question 1, not fidelity to the authored prose |
 | **git is local-only** | No remote. A remote will be needed for Vercel deploy at step 5. Commits authored as `Pavan042 / pavanchaudhari0@gmail.com` (personal, pre-existing global config) |
 
 ---
@@ -486,16 +487,26 @@ copy, so a schema change it doesn't know about makes it fail. That is deliberate
 
 ## Open questions
 
-1. **Generated scene images, or gradients alone?** Photographs are out — sourcing was blocked
-   indefinitely, so scenes become AI-generated in the cast's flat-vector register, lazily and
-   bound to an existing key (`assets/scene-prompts.md`). What is still open is whether a
-   generated scene beats the rebuilt gradient enough to be worth generating at all.
-   **Note the earlier version of this question was unanswerable** — it rested on "the gradient
-   fallbacks look good", and the fallbacks were not rendering. They now are, with a floor
-   plane, and the comparison is finally a real one. **The test is now automatic**: generate the
-   anchor in the CMS and the dev mirror writes `assets/scenes/office-desk-cluster.png` for you,
-   so walking lesson 1 shows six real frames beside ten gradients in one pass. Answer it here,
-   in writing, before generating the other four.
+1. ~~**Generated scene images, or gradients alone?**~~ **ANSWERED 2026-08-06: generated scenes,
+   and a rough one beats a gradient.** The user's call, and the reasoning is product rather than
+   aesthetic — *a background sets context for the scene, and a gradient does not, so a 50%-accurate
+   room is worth more than a perfect abstraction.* This is not a commercial product yet; paid
+   providers and the reference-locking upgrade are deferred until there is traction or a reason to
+   commercialise. **Do not re-litigate this by pointing at image quality** — quality was the
+   accepted cost, not an oversight.
+
+   **What that does NOT license.** Three failure modes are structural rather than cosmetic,
+   because they break the composite instead of merely looking cheap, and they stay grounds for
+   rejection at any quality level:
+
+   | Reject | Why it is not a polish issue |
+   |---|---|
+   | A drawn person in the scene | Reads as a bug next to a cutout, not as a background |
+   | Isometric or high-angle camera | A bottom-anchored cutout on an isometric floor looks pasted on |
+   | No clear floor at left / mid / right | That is literally where the cast stand |
+   | Legible text | M7 R3.3 — untranslatable, unsearchable, silent to a screen reader |
+
+   "Flimsy but correct" ships. "Structurally wrong" does not.
 2. **Storage is not covered by Postgres backups** (M8 R6.3). At 58 images those become the
    most expensive assets in the system, living outside the database. Needs bucket
    replication or a scheduled export. Harmless at 28 cutouts and 0 scenes.

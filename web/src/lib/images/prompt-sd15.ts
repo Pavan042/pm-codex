@@ -42,20 +42,25 @@ import type { SceneRow } from './types';
  * reference images, so there is no style lock to compound (M7 R4.3 simply does
  * not apply here).
  */
+/**
+ * ~28 tokens, and the budget is the design constraint — not a target to grow into.
+ *
+ * An earlier version of this was ~60 tokens after the camera clauses moved here.
+ * Prefix + subject then came to ~110, which chunks past CLIP's 77 and degrades
+ * per-key detail: the `whiteboard` scene came back with **no whiteboard in it**,
+ * because the one noun that key exists for had been pushed into the weak second
+ * chunk. Every token spent here is a token the subject does not get.
+ *
+ * So: style, camera, and the wall/floor seam, in the fewest words that work.
+ * Style tokens first — they set the register. `eye level` earns its place because
+ * a flat-design LoRA's own prior is an isometric floating island with no floor a
+ * bottom-anchored cutout could stand on. `wall and floor` earns its place because
+ * "empty room" alone produced a void: furniture on a flat backdrop with no seam,
+ * which is worse than clutter, since a contact shadow needs a plane to fall on.
+ */
 export const SD15_STYLE_PREFIX =
-  'flat vector illustration, 2d vector art, flat design, minimal editorial illustration, ' +
-  'flat solid colour fill, thin clean outlines, no shading, muted desaturated palette, ' +
-  // Camera moved to the FRONT of the prefix and stated three ways. A flat-vector
-  // style LoRA's own prior is an isometric floating island — it is what most
-  // published flat-design office art looks like — and that composition has no
-  // floor for a bottom-anchored cutout to stand on. Repetition is how SD 1.5 is
-  // told something matters.
-  'straight-on front view, eye level, one-point perspective, flat wall behind, floor across the bottom, ' +
-  // "completely empty room" produced a VOID — furniture floating on a flat grey
-  // backdrop with no wall/floor seam at all, which is worse than a cluttered room
-  // because a contact shadow has nothing to fall on. The room has to be asked for
-  // positively; "empty" alone deletes the architecture along with the people.
-  'simple geometric shapes, low contrast, empty office room interior, visible wall and floor';
+  'flat vector illustration, flat design, flat colour fill, thin outlines, muted palette, ' +
+  'straight-on eye level view, wall and floor visible, empty room';
 
 /**
  * The prohibitions, inverted. ~55 tokens, and it gets its own 77 of budget.
@@ -216,6 +221,29 @@ export function sd15SubjectFor(scene: SceneRow): { subject: string; authored: bo
 /** Positive prompt: locked prefix, then the subject. */
 export function assembleSd15Prompt(subject: string): string {
   return `${SD15_STYLE_PREFIX}, ${subject.trim()}`;
+}
+
+/** CLIP's hard ceiling. Past this, the server chunks and adherence falls away. */
+export const CLIP_TOKEN_LIMIT = 77;
+
+/**
+ * Rough token count for a CLIP prompt.
+ *
+ * Deliberately approximate — the exact number needs the tokenizer, which lives
+ * in Python. CLIP's BPE splits on words and punctuation and averages a little
+ * over one token per word for ordinary English, so words + commas × 1.3 is close
+ * enough to answer the only question being asked: is this comfortably inside 77,
+ * or has it quietly become a two-chunk prompt?
+ *
+ * This exists because the failure is invisible. A prompt that overflows does not
+ * error; it loses whatever sat at the end, and the symptom — a `whiteboard`
+ * scene with no whiteboard in it — looks like a model that cannot draw rather
+ * than a prompt that was cut in half.
+ */
+export function estimateSd15Tokens(prompt: string): number {
+  const words = prompt.trim().split(/\s+/).filter(Boolean).length;
+  const punctuation = (prompt.match(/[,.]/g) ?? []).length;
+  return Math.round((words + punctuation) * 1.3);
 }
 
 /** Negative prompt: the locked inversion, plus anything this key specifically fears. */

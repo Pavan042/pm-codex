@@ -52,6 +52,14 @@ body {
 .stage.portrait { aspect-ratio: 9/16; max-width: 460px; }
 
 .scene { position: absolute; inset: 0; background-size: cover; background-position: center; }
+/* M7 R1.3, and the reason it exists is compositing, not taste: the cast are flat
+   drawings with a uniform 3px outline, and a full-saturation photograph behind
+   them reads as two different media stuck together. Pulling saturation and
+   brightness down pushes the room a step back so the figures are the subject.
+   Photographs only — see setScene(), which adds this class with the image.
+   Tune these three numbers in composite-test.html, which prints the values;
+   whatever has to be dialled in there is what belongs here. */
+.scene.has-photo { filter: saturate(55%) brightness(78%) contrast(92%); }
 .scene-vig {
   position: absolute; inset: 0; pointer-events: none;
   /* Two layers, both sitting UNDER the cast so they treat the scene, never the
@@ -373,6 +381,22 @@ let frameState = null;      // per-frame interaction state (framework rung, quiz
 // that are expected rather than interesting.
 const sceneProbe = new Map();   // key -> true (real file) | false (use gradient)
 
+/* Paint a photograph over the gradient.
+   MUST re-assert size/repeat/position. setScene() paints the gradient with the
+   `background` SHORTHAND, and that resets every background sub-property to its
+   initial value — including background-size (to `auto`) and background-repeat
+   (to `repeat`), wiping the `cover` set in the stylesheet. The symptom is a
+   768x432 photo rendering at natural size and TILING across the stage, which is
+   what it did until this was found. Exactly the same trap as the
+   backgroundImage one documented in setScene, one property along. */
+function paintPhoto(el, url) {
+  el.style.backgroundImage = `url("${url}")`;
+  el.style.backgroundSize = 'cover';
+  el.style.backgroundRepeat = 'no-repeat';
+  el.style.backgroundPosition = 'center';
+  el.classList.add('has-photo');
+}
+
 function setScene(key) {
   const el = $('scene');
   if (!key) { el.style.background = 'var(--stage)'; el.style.backgroundImage = ''; return; }
@@ -383,8 +407,13 @@ function setScene(key) {
   // fallbacks silently render as flat --stage instead. That was the bug here.
   el.style.background = SCENE_FALLBACK[key] || 'var(--stage)';
 
+  // The R1.3 treatment applies to PHOTOGRAPHS ONLY, so it comes off here and
+  // goes back on with the image below. A gradient is already muted and pre-darkened
+  // by construction; desaturating it again just washes it out.
+  el.classList.remove('has-photo');
+
   const cached = sceneProbe.get(key);
-  if (typeof cached === 'string') { el.style.backgroundImage = `url("${cached}")`; return; }
+  if (typeof cached === 'string') { paintPhoto(el, cached); return; }
   if (cached === false) return;                          // known missing, keep the gradient
 
   // webp is the specced format (M7 R1.3) but jpg/png are accepted here so a
@@ -397,7 +426,7 @@ function setScene(key) {
     const probe = new Image();
     probe.onload = () => {
       sceneProbe.set(key, url);
-      if (F[i].scene === key) el.style.backgroundImage = `url("${url}")`;
+      if (F[i].scene === key) paintPhoto(el, url);
     };
     probe.onerror = () => tryExt(n + 1);
     probe.src = url;

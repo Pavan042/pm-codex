@@ -27,12 +27,14 @@ import { FAL_MODEL, generateImageFal } from './fal';
 import { SD15_MODEL_LABEL, generateImageLocalSd } from './localsd';
 import { SUBJECT_MAX, assemblePrompt } from './prompt';
 import {
+  CLIP_TOKEN_LIMIT,
   SD15_GUIDANCE,
   SD15_HEIGHT,
   SD15_LORA_SCALE,
   SD15_WIDTH,
   assembleSd15Negative,
   assembleSd15Prompt,
+  estimateSd15Tokens,
   sd15SubjectFor,
 } from './prompt-sd15';
 import type { AssetRevision, Provider, RevisionStatus, SceneRow, Tier } from './types';
@@ -729,6 +731,17 @@ export async function generateSceneImage(opts: {
     // A LoRA that failed to load is the difference between "the style is wrong"
     // and "the style model never ran", and those have opposite next actions.
     if (result.warning) warnings.push(`LoRA problem: ${result.warning}`);
+
+    // Overflow is silent at every layer below this, so it gets said out loud.
+    const tokens = estimateSd15Tokens(prompt);
+    if (tokens > CLIP_TOKEN_LIMIT) {
+      warnings.push(
+        `Prompt is roughly ${tokens} tokens against CLIP's ${CLIP_TOKEN_LIMIT}. It was chunked rather ` +
+          'than truncated, but adherence falls off sharply in the second chunk — and what sits at the ' +
+          'end is the per-key detail. If the scene is missing the one thing that key is about, shorten ' +
+          'the subject rather than blaming the model.',
+      );
+    }
     if (!result.lora) {
       warnings.push(
         'No style LoRA applied. Base SD 1.5 reliably ignores the flat-vector instruction in favour ' +
@@ -875,8 +888,13 @@ export async function generateSceneImage(opts: {
   }
   if (image.text) warnings.push(`The model also said: ${image.text.slice(0, 300)}`);
 
-  const mirrored = await mirrorForPrototype(scene.key, sniffed.ext, image.bytes);
-  if (mirrored) warnings.push(mirrored);
+  // NOT mirrored here. The mirror is what prototype/lesson-renderer.html reads,
+  // so writing it on every generation means the newest DRAFT overwrites it —
+  // including a rejected experiment — and the prototype then shows something
+  // nobody approved. It happened: a discarded LoRA-strength test replaced a good
+  // scene and the renderer displayed the reject. Mirroring moved to
+  // approveRevision(), so the file on disk means the same thing the database
+  // does: this is the approved image.
 
   return {
     revision,
@@ -943,6 +961,18 @@ export async function approveRevision(id: string, altText: string) {
     .update({ storage_path: revision.storagePath, attribution: revision.attribution })
     .eq('id', revision.sceneId);
   if (sceneErr) throw sceneErr;
+
+  // Mirror the APPROVED bytes for the prototype renderer. Done here rather than
+  // at generation time so the file on disk always means what the database means.
+  const { data: scene } = await db.from('scenes').select('key').eq('id', revision.sceneId).maybeSingle();
+  if (scene?.key) {
+    const { data: blob } = await db.storage.from(BUCKET).download(revision.storagePath);
+    if (blob) {
+      const bytes = Buffer.from(await blob.arrayBuffer());
+      const ext = revision.storagePath.split('.').pop() ?? 'png';
+      await mirrorForPrototype(scene.key as string, ext, bytes);
+    }
+  }
 }
 
 /**
