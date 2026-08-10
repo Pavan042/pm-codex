@@ -342,8 +342,8 @@ lesson site, and `/cms` for authoring.
 | `/cms/lessons/[id]` | **Frame review** — the reader under the secret key, plus publish controls |
 | `/cms/lessons/[id]/scenes` | Per-lesson scene batch + frame scene picker |
 | `/cms/scenes`, `/cms/scenes/[key]` | Scene library, generate / review / approve |
-| `/` | **The homepage.** Hero, featured lesson, card grid, curriculum map |
-| `/lessons` | **The catalogue.** Card grid + volume / story-shape filter rail |
+| `/` | **The homepage.** Featured lesson over the WHOLE library — search, topic/depth rail, tile grid |
+| `/lessons` | The volume-ordered sub-view. Card grid + volume / story-shape filter rail |
 | `/setup` | The old setup/health page, moved here |
 
 **Not built yet:**
@@ -352,7 +352,54 @@ lesson site, and `/cms` for authoring.
 
 ### The public site — homepage and catalogue, done 2026-08-10
 
-`src/components/site/` — `site-chrome.tsx` (header + footer), `lesson-card.tsx`, `volume-palette.ts`.
+`src/components/site/` — `site-chrome.tsx` (header + footer), `lesson-browser.tsx`, `lesson-tile.tsx`,
+`lesson-card.tsx`, `volume-palette.ts`.
+
+**The homepage is the library, not a teaser.** The user's reference was a full Growth.Design
+screengrab: a featured lesson at the top, then every case study as a compact colour tile beside a
+search box and a filter rail. The first version here showed a hero plus six cards and a "browse all"
+link, and the correction was explicit — *"the sessions should not only [be] at a volume level, this
+is good for a sub menu"*. Volume is a way to order a catalogue, not a way to discover one. `/lessons`
+kept the volume rail and is that sub-view; `/` is the front door and filters by **topic and depth**.
+
+**`LessonBrowser` is a client component, and that is a deliberate reversal** of how the rest of the
+site filters. The catalogue's rail is server-rendered links because they are few and they deep-link.
+Search is neither: a recurring reader expects the grid to narrow as they type, and a round trip per
+keystroke is a Supabase request per keystroke. The whole curriculum arrives with the page, so the
+server has nothing left to tell us. With JS off you get every lesson and no filters — a degraded
+browse, not a blank page.
+
+Search matches title, premise, module, volume, arc, depth **and the concept slugs**, which are never
+displayed. Someone who half-remembers "survivorship bias" is searching for a tag, not a title. Terms
+match in any order — "churn maya" and "maya churn" find the same lesson (verified).
+
+Facet counts are computed against the search result but ignore the *other* facet's selection, so a
+count says what that filter would give you rather than what it gives you alongside everything else.
+A rail whose numbers all collapse to 0 on the first click is a rail nobody trusts.
+
+**`difficulty` and `concepts` were dead columns and are now wired.** Both have existed in
+`db/01-schema.sql` since the start and `tools/lesson_to_sql.py` never wrote either, so they were
+empty on every row — the depth filter and concept search would have been silently useless. The
+generator now carries `lesson.difficulty` and `meta.concepts_introduced` through, `validate_lesson.py`
+checks difficulty against **the schema's own CHECK regex** (read out of the SQL, not copied), and
+lesson 1 is tagged `L100`.
+
+> **`db/07-insert-lesson-001.sql` has been regenerated and NOT yet run.** Until the user runs it,
+> lesson 1 has no difficulty and no concepts, so the **Depth group does not render** and concept
+> search finds nothing. Verified in the browser: that is exactly what it does, degrading to a
+> hidden group rather than an empty one. Safe to re-run; it does not touch status/visibility.
+
+Depth labels (`L100` → "Foundations" … `L700` → "Executive") are an **editorial choice**, not
+something the schema dictates. They live in `DEPTH_LABEL` in `lesson-tile.tsx` and nothing else
+names a level, so change them there and the site follows.
+
+Verified in the browser: no console errors on any route, the reader's **"All lessons" link no longer
+404s**, search narrows and "Clear everything" restores, and no horizontal overflow at 375px.
+
+**One trap paid for on the tile.** At two columns on a 375px screen the 16:9 tile is 87px tall and
+its badge row, two-line title and module line need ~130 — and because the tile is `overflow-hidden`,
+the excess was cut off with `scrollHeight` still reporting no overflow. Nothing but measuring the
+children finds that. Fixed with `min-h-[136px]`.
 
 Verified in the browser: no console errors on any of the three routes, the reader's **"All lessons"
 link no longer 404s**, the volume filter narrows and the facet counts follow it, and there is no
@@ -499,10 +546,14 @@ Other deployment facts:
 
 ## Blocked on the user
 
-1. The two RLS verification queries above — **still never run**, and they are the highest-value
+1. **Run the regenerated `db/07-insert-lesson-001.sql`** in the Supabase SQL Editor. It now carries
+   `difficulty` and `concepts`, which the homepage's depth filter and concept search read. Safe to
+   re-run; frames are replaced wholesale and status/visibility/published_at are untouched, so it
+   cannot unpublish lesson 1.
+2. The two RLS verification queries above — **still never run**, and they are the highest-value
    untested thing in the schema now that a lesson is genuinely public.
-2. A git remote, for deploying.
-3. Nothing blocks artwork or authoring.
+3. A git remote, for deploying.
+4. Nothing blocks artwork or authoring.
 
 ---
 

@@ -57,6 +57,18 @@ def validate(path):
     lesson = doc.get("lesson", {})
     if lesson.get("arc_type") not in arcs:
         E(f"lesson.arc_type {lesson.get('arc_type')!r} not in {sorted(arcs)}")
+    # difficulty is the catalogue's depth filter. Checked against the schema's
+    # own CHECK regex rather than a copy of it, for the same reason the
+    # vocabularies above are read out of the SQL: a private duplicate drifts.
+    # Warned about rather than errored on when absent, because the column is
+    # nullable and the idea inbox has lessons that are not placed yet.
+    diff_re = re.search(r"difficulty\s+text check \(difficulty ~ '(.*?)'\)", read("db/01-schema.sql"))
+    difficulty = lesson.get("difficulty")
+    if difficulty is None:
+        W("lesson.difficulty is unset — the catalogue's depth filter cannot place it")
+    elif diff_re and not re.match(diff_re.group(1), difficulty):
+        E(f"lesson.difficulty {difficulty!r} does not match the schema's {diff_re.group(1)}")
+
     if lesson.get("premise_protagonist") not in cast:
         E(f"lesson.premise_protagonist {lesson.get('premise_protagonist')!r} is not a seeded cast member")
     if not lesson.get("premise_situation"):

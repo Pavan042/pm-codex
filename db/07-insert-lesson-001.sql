@@ -12,19 +12,23 @@ begin;
 
 -- 1 · the lesson. status and visibility are set on INSERT only.
 insert into lessons (module_id, number, title, premise_protagonist,
-                     premise_situation, arc_type, status)
+                     premise_situation, arc_type, difficulty, concepts, status)
 values (
   1, 1, 'The Users Who Aren''t There',
   (select id from cast_members where key = 'maya'),
   'Maya surveys her active users to explain churn, ships the top request, and learns the people who could have answered had already left',
   'failure_recovery',
+  'L100',
+  '["survivorship-bias","sampling-frame","churn-research","evidence-vs-anecdote"]'::jsonb,
   'draft'
 )
 on conflict (module_id, number) do update set
   title               = excluded.title,
   premise_protagonist = excluded.premise_protagonist,
   premise_situation   = excluded.premise_situation,
-  arc_type            = excluded.arc_type;
+  arc_type            = excluded.arc_type,
+  difficulty          = excluded.difficulty,
+  concepts            = excluded.concepts;
 
 -- 2 · frames are derived from the JSON, so they are replaced rather than
 --     merged. frame_cast cascades on delete.

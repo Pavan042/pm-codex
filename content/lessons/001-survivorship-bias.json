@@ -19,6 +19,7 @@
     "premise_protagonist": "maya",
     "premise_situation": "Maya surveys her active users to explain churn, ships the top request, and learns the people who could have answered had already left",
     "arc_type": "failure_recovery",
+    "difficulty": "L100",
     "status": "draft"
   },
 

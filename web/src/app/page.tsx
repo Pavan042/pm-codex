@@ -1,28 +1,31 @@
 import Link from 'next/link';
 import { SiteFooter, SiteHeader } from '@/components/site/site-chrome';
-import { LessonCard, LessonHero } from '@/components/site/lesson-card';
+import { LessonBrowser } from '@/components/site/lesson-browser';
 import { volumeColour } from '@/components/site/volume-palette';
-import { listPublicLessons, listVolumes } from '@/lib/lessons';
+import { listPublicLessons, listVolumes, type PublicLesson } from '@/lib/lessons';
 
 export const metadata = {
   title: "The Product Manager's Codex",
   description:
-    'Product judgment, one short illustrated story at a time. Each lesson is a comic with a real decision in it.',
+    'Product judgment, one short illustrated story at a time. Every lesson is a comic with a real decision in it.',
 };
 
 /**
- * The homepage.
+ * The homepage — a featured lesson over the whole library.
+ *
+ * The library is HERE, not one click away behind a "browse" button. A reader
+ * who lands on a hero and a teaser row has to guess whether there is anything
+ * for them; a reader who lands on the grid can see the range and dive at
+ * whatever depth or topic they want. `/lessons` still exists and is the
+ * volume-ordered view — that is the sub-menu, not the front door.
  *
  * Reads through the publishable key like every learner surface, so RLS decides
- * what appears — the "published + public" pair from migration 002 and nothing
- * else. The setup/health page that used to live at this route moved to `/setup`;
- * it is linked from the footer, because it is still the only page that proves the
- * database connection works rather than inferring it from an empty list.
+ * what appears: published AND public, and nothing else.
  */
 export default async function Home() {
   const [lessons, volumes] = await Promise.all([listPublicLessons(), listVolumes()]);
+  const featured: PublicLesson | undefined = lessons[0];
 
-  const [featured, ...rest] = lessons;
   const perVolume = new Map<number, number>();
   for (const l of lessons) {
     if (l.volumeNumber) perVolume.set(l.volumeNumber, (perVolume.get(l.volumeNumber) ?? 0) + 1);
@@ -33,72 +36,63 @@ export default async function Home() {
       <SiteHeader />
 
       <main className="flex-1">
-        {/* ---------- hero copy ---------- */}
-        <section className="mx-auto max-w-6xl px-6 pb-10 pt-14 md:pt-20">
-          <p className="eyebrow mb-4">A curriculum in nine volumes</p>
-          <h1 className="display max-w-3xl text-4xl leading-[1.1] md:text-5xl">
-            Product judgment is learned from{' '}
-            <span className="text-accent">decisions</span>, not definitions.
-          </h1>
-          <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-dim">
-            Every lesson here is a short illustrated story. A PM has a call to make, makes it,
-            and lives with it — and you make the same call before you see how it lands. No
-            lecture, no glossary.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            {featured ? (
-              <Link
-                href={`/lessons/${featured.id}`}
-                className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-deep"
-              >
-                Start lesson {featured.number ?? 1}
-              </Link>
-            ) : (
-              <Link
-                href="/setup"
-                className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-deep"
-              >
-                Setup check
-              </Link>
-            )}
-            <Link
-              href="/lessons"
-              className="rounded-lg border border-edge px-5 py-2.5 text-sm text-dim transition-colors hover:border-dim hover:text-ink"
-            >
-              Browse all lessons
-            </Link>
+        {/* ---------- featured ---------- */}
+        <section className="relative overflow-hidden border-b border-edge/60">
+          <FeaturedBackdrop lesson={featured} />
+          <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-6 py-16 md:grid-cols-[1.15fr_1fr] md:py-20">
+            <div>
+              <p className="eyebrow mb-4">
+                {featured ? 'Featured lesson' : 'A curriculum in nine volumes'}
+              </p>
+              <h1 className="display max-w-2xl text-4xl leading-[1.08] md:text-[44px]">
+                {featured
+                  ? featured.title
+                  : 'Product judgment is learned from decisions, not definitions.'}
+              </h1>
+              <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-dim">
+                {featured?.premise ??
+                  'Every lesson here is a short illustrated story. A PM has a call to make, makes it, and lives with it — and you make the same call before you see how it lands.'}
+              </p>
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                {featured ? (
+                  <Link
+                    href={`/lessons/${featured.id}`}
+                    className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-deep"
+                  >
+                    Read it now — free
+                  </Link>
+                ) : (
+                  <Link
+                    href="/setup"
+                    className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-deep"
+                  >
+                    Setup check
+                  </Link>
+                )}
+                <a
+                  href="#library"
+                  className="rounded-lg border border-edge px-5 py-2.5 text-sm text-dim transition-colors hover:border-dim hover:text-ink"
+                >
+                  Browse the library
+                </a>
+              </div>
+            </div>
+
+            <p className="max-w-sm text-sm leading-relaxed text-dim md:justify-self-end">
+              <span className="text-ink">The Product Manager&apos;s Codex</span> is a curriculum in
+              nine volumes. Each lesson is a short illustrated story with a real decision in it —
+              you make the call before you see how it lands. No lecture, no glossary.
+            </p>
           </div>
         </section>
 
-        {/* ---------- the featured lesson ---------- */}
-        {featured && (
-          <section className="mx-auto max-w-6xl px-6 py-6">
-            <LessonHero lesson={featured} />
-          </section>
-        )}
+        {/* ---------- the whole library ---------- */}
+        <section id="library" className="mx-auto max-w-6xl scroll-mt-20 px-6 py-12">
+          <LessonBrowser lessons={lessons} heading="The library" />
+        </section>
 
-        {/* ---------- the rest ---------- */}
-        {rest.length > 0 && (
-          <section className="mx-auto max-w-6xl px-6 py-10">
-            <div className="mb-5 flex items-end justify-between gap-4">
-              <h2 className="display text-xl">More lessons</h2>
-              <Link href="/lessons" className="text-sm text-dim transition-colors hover:text-ink">
-                All {lessons.length} →
-              </Link>
-            </div>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {rest.slice(0, 6).map((l) => (
-                <LessonCard key={l.id} lesson={l} />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Nothing published. Says which of the two switches is likely missing,
-            because on this project "published but still members-only" is the
-            far commoner cause than "no lesson exists". */}
         {lessons.length === 0 && (
-          <section className="mx-auto max-w-6xl px-6 py-6">
+          <section className="mx-auto max-w-6xl px-6 pb-12">
             <div className="rounded-2xl border border-warn/30 bg-warn/[0.07] px-6 py-8">
               <p className="display text-lg">No lessons are public yet</p>
               <p className="mt-2 max-w-lg text-sm leading-relaxed text-dim">
@@ -116,12 +110,12 @@ export default async function Home() {
 
         {/* ---------- the curriculum map ---------- */}
         {volumes.length > 0 && (
-          <section className="mx-auto max-w-6xl px-6 py-10">
+          <section className="mx-auto max-w-6xl px-6 pb-16">
             <div className="mb-5">
               <h2 className="display text-xl">The nine volumes</h2>
               <p className="mt-1.5 max-w-xl text-sm text-dim">
                 They run in order: humans before products, products before metrics, metrics before
-                strategy. A volume with no count yet is written but not drawn.
+                strategy. A volume with no count yet is planned, not written.
               </p>
             </div>
             <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -170,5 +164,37 @@ export default async function Home() {
 
       <SiteFooter />
     </>
+  );
+}
+
+/**
+ * The featured lesson's artwork, blown up and pushed well back.
+ *
+ * Heavily blurred and dimmed on purpose: this sits behind live text, and the
+ * scene images are 768x432, so at hero width an unblurred one would be visibly
+ * soft anyway. Blurring turns that limitation into the intended effect and buys
+ * the contrast the headline needs.
+ */
+function FeaturedBackdrop({ lesson }: { lesson: PublicLesson | undefined }) {
+  const c = volumeColour(lesson?.volumeNumber ?? null);
+  return (
+    <div aria-hidden className="absolute inset-0">
+      {lesson?.coverUrl && (
+        <div
+          className="absolute inset-0 bg-cover bg-center"
+          style={{
+            backgroundImage: `url("${lesson.coverUrl}")`,
+            filter: 'saturate(40%) brightness(45%) blur(28px)',
+            transform: 'scale(1.1)',
+          }}
+        />
+      )}
+      <div
+        className="absolute inset-0"
+        style={{
+          background: `radial-gradient(120% 90% at 22% 40%, ${c.from}3D 0%, transparent 62%), linear-gradient(to bottom, rgba(12,15,20,0.72) 0%, var(--stage) 92%)`,
+        }}
+      />
+    </div>
   );
 }

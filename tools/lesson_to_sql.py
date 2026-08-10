@@ -97,20 +97,35 @@ def generate(path):
 
     # ---- the lesson row -------------------------------------------------
     w("-- 1 · the lesson. status and visibility are set on INSERT only.")
+    # difficulty and concepts were dropped by every earlier version of this
+    # generator, so the columns existed and were always empty. The catalogue's
+    # depth filter reads `difficulty` and its search reads `concepts`, and both
+    # are silently useless when the write path skips them — the site cannot show
+    # what the pipeline never stores.
+    #
+    # `concepts` comes from meta.concepts_introduced rather than a field of its
+    # own: the validator already requires that key, so a second source would be
+    # one more thing that can disagree with it.
+    concepts = doc.get("meta", {}).get("concepts_introduced", [])
+
     w("insert into lessons (module_id, number, title, premise_protagonist,")
-    w("                     premise_situation, arc_type, status)")
+    w("                     premise_situation, arc_type, difficulty, concepts, status)")
     w("values (")
     w(f"  {module_id}, {number}, {q(lesson['title'])},")
     w(f"  {cast_id(lesson['premise_protagonist'])},")
     w(f"  {q(lesson.get('premise_situation'))},")
     w(f"  {q(lesson.get('arc_type'))},")
+    w(f"  {q(lesson.get('difficulty'))},")
+    w(f"  {qj(concepts)},")
     w(f"  {q(lesson.get('status', 'draft'))}")
     w(")")
     w("on conflict (module_id, number) do update set")
     w("  title               = excluded.title,")
     w("  premise_protagonist = excluded.premise_protagonist,")
     w("  premise_situation   = excluded.premise_situation,")
-    w("  arc_type            = excluded.arc_type;")
+    w("  arc_type            = excluded.arc_type,")
+    w("  difficulty          = excluded.difficulty,")
+    w("  concepts            = excluded.concepts;")
     w("")
 
     # ---- frames ---------------------------------------------------------

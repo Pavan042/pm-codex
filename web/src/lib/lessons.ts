@@ -225,8 +225,13 @@ export type PublicLesson = {
   publishedAt: string | null;
   frameCount: number;
   moduleTitle: string | null;
+  moduleNumber: number | null;
   volumeTitle: string | null;
   volumeNumber: number | null;
+  /** `L100`..`L700`, or a range. The catalogue's depth filter. */
+  difficulty: string | null;
+  /** Concept slugs. Not shown; they are search terms. */
+  concepts: string[];
   /** Opening scene's key, for the card's fallback gradient. Always present. */
   coverSceneKey: string | null;
   /** Signed URL of the opening scene's approved image, if one has been drawn. */
@@ -247,9 +252,9 @@ export async function listPublicLessons(): Promise<PublicLesson[]> {
   const { data, error } = await db
     .from('lessons')
     .select(`
-      id, number, title, arc_type, premise_situation, published_at,
+      id, number, title, arc_type, difficulty, concepts, premise_situation, published_at,
       lesson_frames ( count ),
-      modules ( title, volumes ( title, number ) )
+      modules ( number, title, volumes ( title, number ) )
     `)
     .order('number', { ascending: true, nullsFirst: false });
 
@@ -259,7 +264,8 @@ export async function listPublicLessons(): Promise<PublicLesson[]> {
   if (error) return [];
 
   const rows = (data ?? []).map((r) => {
-    const mod = r.modules as unknown as { title: string; volumes: { title: string; number: number } | null } | null;
+    const mod = r.modules as unknown as
+      { number: number; title: string; volumes: { title: string; number: number } | null } | null;
     return {
       id: r.id as number,
       number: (r.number as number) ?? null,
@@ -269,8 +275,11 @@ export async function listPublicLessons(): Promise<PublicLesson[]> {
       publishedAt: (r.published_at as string) ?? null,
       frameCount: (r.lesson_frames as unknown as { count: number }[])?.[0]?.count ?? 0,
       moduleTitle: mod?.title ?? null,
+      moduleNumber: mod?.number ?? null,
       volumeTitle: mod?.volumes?.title ?? null,
       volumeNumber: mod?.volumes?.number ?? null,
+      difficulty: (r.difficulty as string) ?? null,
+      concepts: Array.isArray(r.concepts) ? (r.concepts as string[]) : [],
       coverSceneKey: null as string | null,
       coverUrl: null as string | null,
     };
