@@ -1,0 +1,534 @@
+'use client';
+
+/**
+ * The lesson reader — M5 R3.3, ported from prototype/lesson-renderer.html.
+ *
+ * The port keeps the prototype's imperative bubble layout deliberately. That
+ * logic measures rendered boxes and lifts the earlier bubble to clear the later
+ * one, which cannot be expressed declaratively without knowing text metrics in
+ * advance; rewriting it would be a rewrite, not a port, and every rule in it was
+ * paid for once already (see M5 R3.3.2 and the decisions table in STATE.md).
+ *
+ * What is NOT imperative any more: frame state, framework rungs and quiz answers
+ * are React state, so Back genuinely returns to a frame's earlier condition
+ * instead of replaying it from scratch.
+ */
+import Link from 'next/link';
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
+import type { Frame, Lesson } from '@/lib/types';
+import { BUBBLE_GAP, FIG_PCT, REF_H, sceneFallback } from './scene-fallbacks';
+import './reader.css';
+
+export type LessonLink = { id: number; number: number | null; title: string };
+
+/**
+ * All frame progression lives in one reducer, and that is a correctness
+ * requirement rather than a style preference.
+ *
+ * The first version used separate useState values read inside an `advance`
+ * callback. Under fast input — a held arrow key, or two clicks in one tick —
+ * every call in that tick saw the SAME captured snapshot, so presses were
+ * silently swallowed (two Backs moved one frame) and, far worse, the quiz gate
+ * was bypassed: the frame that should have blocked was never the `i` any live
+ * closure was looking at. A quiz that can be skipped by pressing the arrow key
+ * quickly is a broken gate, and M5 R3.3 requires it to hold.
+ *
+ * A reducer makes each transition read the state React is actually holding, so
+ * the gates are evaluated once per input, in order, against the truth.
+ */
+type ReaderState = {
+  i: number;
+  /** Framework rungs revealed on the current frame. */
+  rungs: number;
+  /** Quiz option chosen on the current frame, by key. */
+  answer: string | null;
+  /** Past the last frame: the completion screen. */
+  done: boolean;
+  /** Bumped when a gate refuses to advance, to flash the hint. */
+  blocked: number;
+};
+
+type Action =
+  | { type: 'advance' }
+  | { type: 'back' }
+  | { type: 'answer'; key: string }
+  | { type: 'restart' };
+
+const INITIAL: ReaderState = { i: 0, rungs: 0, answer: null, done: false, blocked: 0 };
+
+function makeReducer(frames: Frame[]) {
+  return function reduce(s: ReaderState, a: Action): ReaderState {
+    switch (a.type) {
+      case 'answer':
+        // First answer only. A quiz is a check on thinking, not a retry loop.
+        return s.answer === null ? { ...s, answer: a.key } : s;
+
+      case 'advance': {
+        if (s.done) return s;
+        const f = frames[s.i];
+        if (!f) return s;
+
+        // A framework steps through its rungs before the frame yields.
+        const rungCount = f.kind === 'framework' ? (f.payload?.rungs?.length ?? 0) : 0;
+        if (rungCount && s.rungs < rungCount) return { ...s, rungs: s.rungs + 1 };
+
+        // A quiz must be answered before advancing.
+        if (f.kind === 'quiz' && s.answer === null) return { ...s, blocked: s.blocked + 1 };
+
+        if (s.i >= frames.length - 1) return { ...s, done: true };
+        return { ...s, i: s.i + 1, rungs: 0, answer: null };
+      }
+
+      case 'back':
+        if (s.done) return { ...s, done: false };
+        if (s.i === 0) return s;
+        return { ...s, i: s.i - 1, rungs: 0, answer: null };
+
+      case 'restart':
+        return INITIAL;
+    }
+  };
+}
+
+type Props = {
+  lesson: Lesson;
+  /** scene key -> signed URL. A key that is absent renders on its gradient. */
+  scenes: Record<string, string>;
+  /** `member/mood` -> signed URL. */
+  cast: Record<string, string>;
+  next?: LessonLink | null;
+  /** Where "all lessons" goes — differs between the site and the CMS preview. */
+  homeHref?: string;
+  homeLabel?: string;
+  /** CMS preview: show the frame kind, scene key and meter under the stage. */
+  showFrameNote?: boolean;
+};
+
+export function LessonReader({
+  lesson,
+  scenes,
+  cast,
+  next = null,
+  homeHref = '/lessons',
+  homeLabel = 'All lessons',
+  showFrameNote = false,
+}: Props) {
+  const frames = lesson.frames;
+  // `done` is state rather than an extra frame: the lesson's last frame is a
+  // `lookahead`, which is authored content, while the completion screen is chrome.
+  const [state, dispatch] = useReducer(makeReducer(frames), INITIAL);
+  const { i, rungs, answer, done, blocked } = state;
+  const [portrait, setPortrait] = useState(false);
+
+  // The refusal flash needs no state and no timer: the hint carries a one-shot
+  // CSS animation and is keyed on the reducer's `blocked` counter, so each
+  // refusal remounts the node and replays the animation once. A useState +
+  // setTimeout pair would be a second source of truth for the same event.
+
+  const stageRef = useRef<HTMLDivElement>(null);
+  const castLayerRef = useRef<HTMLDivElement>(null);
+
+  const frame: Frame | undefined = frames[i];
+  const payload = frame?.payload ?? {};
+  const isPlate = frame?.kind === 'title' || frame?.kind === 'lookahead';
+
+  // ---- bubble layout (ported) ----
+  const layout = useCallback(() => {
+    const layer = castLayerRef.current;
+    const stage = stageRef.current;
+    if (!layer || !stage) return;
+
+    const wraps = [...layer.querySelectorAll<HTMLElement>('.cast')];
+    const setPush = (bub: HTMLElement, pos: string, extra: number) => {
+      const sign = pos === 'right' ? 1 : -1;
+      bub.style.transform = `translateX(${sign * (25 + extra)}%)`;
+      bub.style.setProperty('--tail', `${pos === 'right' ? 75 - extra : 25 + extra}%`);
+    };
+
+    for (const w of wraps) {
+      const img = w.querySelector('img');
+      const bub = w.querySelector<HTMLElement>('.bubble');
+      if (!bub || !img || !img.naturalHeight) continue;
+      // Anchored to the speaker's RENDERED height. A fixed `top` puts the tail in
+      // empty space above a short character or across a tall one's face.
+      const hPct = (img.naturalHeight / REF_H) * FIG_PCT;
+      bub.style.bottom = `${hPct + BUBBLE_GAP}%`;
+      setPush(bub, w.dataset.pos ?? 'mid', 0);
+    }
+
+    const bubs = wraps.map((w) => w.querySelector<HTMLElement>('.bubble')).filter(Boolean) as HTMLElement[];
+    if (bubs.length < 2) return;
+
+    const [a, b] = bubs;
+    const overlapX = () => {
+      const x = a.getBoundingClientRect();
+      const y = b.getBoundingClientRect();
+      return x.right > y.left && y.right > x.left;
+    };
+    if (!overlapX()) return;
+
+    // Separate by LIFTING the earlier bubble, never by lowering the later one
+    // onto a face. Clamp the lift to the stage; if there is no room, push
+    // sideways instead and move the tail the opposite way.
+    const sr = stage.getBoundingClientRect();
+    const sh = stage.clientHeight;
+    const wanted = ((sr.bottom - b.getBoundingClientRect().top) / sh) * 100 + 2.2;
+    const ceiling = 99 - (a.getBoundingClientRect().height / sh) * 100;
+    a.style.bottom = `${Math.min(wanted, ceiling)}%`;
+    if (wanted > ceiling) {
+      for (let e = 8; e <= 40 && overlapX(); e += 8) {
+        setPush(a, wraps[0].dataset.pos ?? 'mid', e);
+        setPush(b, wraps[1].dataset.pos ?? 'mid', e);
+      }
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    layout();
+  }, [i, portrait, done, layout]);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const ro = new ResizeObserver(() => layout());
+    ro.observe(stage);
+    return () => ro.disconnect();
+  }, [layout]);
+
+  // ---- navigation ----
+  // Both are stable and carry no captured frame state, so the keyboard listener
+  // binds once and every press is evaluated by the reducer against live state.
+  const advance = useCallback(() => dispatch({ type: 'advance' }), []);
+  const back = useCallback(() => dispatch({ type: 'back' }), []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') {
+        e.preventDefault();
+        advance();
+      }
+      if (e.key === 'ArrowLeft') back();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [advance, back]);
+
+  if (!frame) {
+    return (
+      <div className="codex-reader">
+        <p className="text-sm text-dim">This lesson has no frames yet.</p>
+      </div>
+    );
+  }
+
+  // ---- scene ----
+  //
+  // LONGHAND ONLY. The `background` shorthand resets background-size to `auto`
+  // and background-repeat to `repeat`, which makes a 768x432 scene render at
+  // natural size and TILE across the stage — a bug that shipped in the prototype
+  // and is documented there. React independently warns about mixing the two.
+  // Avoiding the shorthand entirely makes the whole class of bug unreachable,
+  // and a gradient is a background-image too, so nothing needs it.
+  const sceneUrl = frame.scene ? scenes[frame.scene] : undefined;
+  const sceneImage = sceneUrl ? `url("${sceneUrl}")` : frame.scene ? sceneFallback(frame.scene) : null;
+  const sceneStyle: React.CSSProperties = sceneImage
+    ? {
+        backgroundImage: sceneImage,
+        backgroundSize: 'cover',
+        backgroundRepeat: 'no-repeat',
+        backgroundPosition: 'center',
+      }
+    : { backgroundColor: 'var(--reader-stage)' };
+
+  // M5 R3.3.2: the meter is hidden entirely on a title frame.
+  const meter = frame.kind === 'title' ? null : (frame.meter ?? null);
+  const meterPct = meter === null ? 0 : ((meter + 20) / 40) * 100;
+  const meterColour =
+    meter === null
+      ? 'transparent'
+      : meter < -5
+        ? 'var(--reader-error)'
+        : meter > 5
+          ? 'var(--reader-success)'
+          : 'var(--reader-warn)';
+
+  return (
+    <div className="codex-reader">
+      <div className="flex w-full max-w-[1180px] items-baseline justify-between gap-4 px-1">
+        <Link href={homeHref} className="text-xs text-dim transition-colors hover:text-ink">
+          ← {homeLabel}
+        </Link>
+        <span className="text-xs text-dim">
+          {lesson.number ? `Lesson ${lesson.number} · ` : ''}
+          {lesson.title}
+        </span>
+      </div>
+
+      {/* The stage advances on click, and the whole surface is the target — but it
+          is not a <button>, because it contains buttons (quiz options) and nesting
+          those is invalid. Keyboard users get the window-level arrow handlers. */}
+      <div
+        ref={stageRef}
+        className={`stage${portrait ? ' portrait' : ''}`}
+        onClick={advance}
+        aria-label={`Lesson frame ${i + 1} of ${frames.length}`}
+      >
+        <div className={`scene${sceneUrl ? ' has-photo' : ''}`} style={sceneStyle} />
+        <div className="scene-vig" />
+
+        <div ref={castLayerRef} className="cast-layer" data-plate={isPlate ? '1' : ''}>
+          {(frame.cast ?? []).map((c) => {
+            const url = cast[`${c.member}/${c.mood}`];
+            const bubbles = (frame.bubbles ?? []).filter((b) => b.speaker === c.member);
+            return (
+              <div key={`${c.member}-${c.position}`} className="cast" data-pos={c.position}>
+                {/* R7 R5.4: a missing cutout must not break the frame — the
+                    bubbles and narration still carry the beat. */}
+                {url && (
+                  // A signed Storage URL: next/image would need it in
+                  // remotePatterns and could cache it past its own expiry.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={url}
+                    alt=""
+                    className="in"
+                    onLoad={(e) => {
+                      // Scaled by HEIGHT against a shared denominator, so a 632px
+                      // Sam stays taller than a 594px Maya. Scaling to a common
+                      // height would flatten the roster the cast is built on.
+                      const img = e.currentTarget;
+                      img.style.height = `${(img.naturalHeight / REF_H) * FIG_PCT}%`;
+                      layout();
+                    }}
+                  />
+                )}
+                {bubbles.map((b, n) => (
+                  <div key={n} className={`bubble in${b.kind === 'thought' ? ' thought' : ''}`}>
+                    {b.text}
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+
+        {!done && frame.narration && <div className="narration">{frame.narration}</div>}
+
+        {!done && frame.kind === 'device' && (
+          <div className="device">
+            <h4>{payload.title}</h4>
+            <table>
+              <tbody>
+                {(payload.rows ?? []).map((r, n) => (
+                  <tr key={n}>
+                    <td>{r[0]}</td>
+                    <td>{r[1]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {!done && frame.kind === 'title' && (
+          <>
+            <div className="dimmer soft" />
+            <div className="card plate">
+              <div className="card-inner">
+                <div className="kicker">{payload.kicker}</div>
+                <h2>{payload.title}</h2>
+                <p style={{ color: 'var(--reader-dim)' }}>{payload.duration}</p>
+              </div>
+            </div>
+          </>
+        )}
+
+        {!done && frame.kind === 'principle' && (
+          <>
+            <div className="dimmer" />
+            <div className="card">
+              <div className="card-inner">
+                <div className="kicker">Codex Principle</div>
+                <h2>{payload.title}</h2>
+                {(payload.body ?? []).map((b, n) => (
+                  <p key={n}>{b}</p>
+                ))}
+                {payload.citation && <div className="cite">{payload.citation}</div>}
+              </div>
+            </div>
+          </>
+        )}
+
+        {!done && frame.kind === 'framework' && (
+          <>
+            <div className="dimmer" />
+            <div className="card">
+              <div className="card-inner">
+                <div className="kicker">Framework · v{payload.version}</div>
+                <h2>{payload.name}</h2>
+                <ol className="rungs">
+                  {(payload.rungs ?? []).map((r, n) => (
+                    <li key={n} className={n < rungs ? 'shown' : ''}>
+                      <b>{r.label}</b>
+                      <span>{r.detail}</span>
+                    </li>
+                  ))}
+                </ol>
+                <div className="locked">
+                  {rungs >= (payload.rungs?.length ?? 0) ? 'Advance to continue' : 'Advance to reveal each step'}
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+
+        {!done && frame.kind === 'quiz' && (
+          <>
+            <div className="dimmer" />
+            <div className="card">
+              <div className="card-inner">
+                <div className="kicker">Check your thinking</div>
+                <h2>{payload.question}</h2>
+                <div className="opts">
+                  {(payload.options ?? []).map((o) => {
+                    const chosen = answer !== null;
+                    const cls = !chosen
+                      ? ''
+                      : o.correct
+                        ? ' correct'
+                        : answer === o.key
+                          ? ' wrong'
+                          : '';
+                    return (
+                      <button
+                        key={o.key}
+                        type="button"
+                        className={`opt${cls}`}
+                        disabled={chosen}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          dispatch({ type: 'answer', key: o.key });
+                        }}
+                      >
+                        <b>{o.label}</b>
+                        <span className="fb">{o.feedback}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div key={blocked} className={`locked${blocked ? ' nudge' : ''}`}>
+                  {answer !== null ? 'Advance to continue' : 'Choose an answer to continue'}
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+
+        {!done && frame.kind === 'lookahead' && (
+          <>
+            <div className="dimmer soft" />
+            <div className="card plate">
+              <div className="card-inner">
+                <div className="kicker">Next</div>
+                <h2>{payload.text}</h2>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* ---- completion. Not a frame: authored content ends at the lookahead,
+             and a lesson that simply stops leaves the reader nowhere to go. ---- */}
+        {done && (
+          <>
+            <div className="dimmer" />
+            <div className="card">
+              <div className="card-inner">
+                <div className="kicker">Lesson complete</div>
+                <h2>{lesson.title}</h2>
+                <p>
+                  {frames.length} frames · {lesson.arcType?.replace('_', ' ') ?? 'lesson'}
+                </p>
+                <div className="mt-6 flex flex-wrap gap-2">
+                  {next ? (
+                    <Link
+                      href={`${homeHref}/${next.id}`}
+                      className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-deep"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      Next: {next.title} →
+                    </Link>
+                  ) : (
+                    <span className="text-sm text-dim">
+                      That is the last lesson available. More are being written.
+                    </span>
+                  )}
+                  <Link
+                    href={homeHref}
+                    className="rounded-lg border border-edge px-4 py-2 text-sm text-dim transition-colors hover:border-dim hover:text-ink"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {homeLabel}
+                  </Link>
+                  <button
+                    type="button"
+                    className="ctl"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      dispatch({ type: 'restart' });
+                    }}
+                  >
+                    Read again
+                  </button>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+
+        <div className="progress">
+          <i style={{ width: `${(done ? frames.length : i + 1) / frames.length * 100}%` }} />
+        </div>
+
+        {meter !== null && (
+          <div className="meter">
+            <div className="label">Judgment</div>
+            <div className="track">
+              <div className="fill" style={{ height: `${meterPct}%`, backgroundColor: meterColour }} />
+            </div>
+            {/* At exactly 0 the number reads as a score in a way the fill does not. */}
+            {meter !== 0 && (
+              <div className="badge" style={{ bottom: `${meterPct}%`, color: meterColour }}>
+                {meter > 0 ? `+${meter}` : meter}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="hud">
+          {done ? 'Complete' : `${i + 1} / ${frames.length}`}
+        </div>
+      </div>
+
+      <div className="bar">
+        <button type="button" className="ctl" onClick={back} disabled={i === 0 && !done}>
+          ← Back
+        </button>
+        <button type="button" className="ctl" onClick={advance} disabled={done}>
+          Advance →
+        </button>
+        <button type="button" className="ctl" onClick={() => setPortrait((p) => !p)}>
+          16:9 / 9:16
+        </button>
+      </div>
+
+      {showFrameNote && (
+        <p className="text-xs text-dim">
+          {frame.kind}
+          {frame.scene ? ` · ${frame.scene}` : ''}
+          {frame.scene && !sceneUrl ? ' (gradient — no approved image)' : ''}
+          {frame.meter !== undefined && frame.kind !== 'title' ? ` · meter ${frame.meter}` : ''}
+        </p>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,84 @@
+/**
+ * Per-key CSS gradients, used when a scene has no approved image.
+ *
+ * `storage_path IS NULL` is a NORMAL STEADY STATE, not a backlog — generation is
+ * lazy and key-bound — so this is a first-class rendering path, not an error
+ * path. M7 R5.4: a missing scene degrades to a flat treated background and never
+ * breaks a frame.
+ *
+ * Every fallback is built the same way: a WALL behind, a FLOOR band in front, and
+ * a horizon seam between them at 40% — the same two-fifths the generated scenes
+ * are prompted for, because that is where a bottom-anchored cutout's eye level
+ * lands (see REF_H / FIG_PCT in the reader).
+ *
+ * THE FLOOR IS THE PART THAT MATTERS. The first version of this map was a single
+ * dark fade per key. It looked fine empty, but a figure standing on it had no
+ * ground plane to stand ON and no surface for a contact shadow to fall on, so the
+ * cast read as pasted onto the frame however good the backdrop was. These are
+ * also lifted well off black: a bright cutout on a near-black field separates so
+ * hard that nothing can reconcile the two.
+ */
+const horizon = (wall: string, floorNear: string, floorFar: string) =>
+  `linear-gradient(to bottom, transparent 0 38%, ${floorFar} 43%, ${floorNear} 100%), ${wall}`;
+
+export const SCENE_FALLBACK: Record<string, string> = {
+  'office-openplan': horizon(
+    'linear-gradient(160deg,#3C4E66 0%,#2C3B4E 70%,#243040 100%)',
+    '#2B3644',
+    '#36434F',
+  ),
+  'office-desk-cluster': horizon(
+    'radial-gradient(120% 90% at 40% 55%,#42566A 0%,#2C3B4B 62%,#243140 100%)',
+    '#2E3947',
+    '#3A4753',
+  ),
+  'office-empty-evening': horizon(
+    'radial-gradient(110% 85% at 55% 34%,#26364A 0%,#1A2634 60%,#141E29 100%)',
+    '#1C2531',
+    '#24303D',
+  ),
+  'meeting-room': horizon(
+    'linear-gradient(150deg,#42506B 0%,#2E3A4E 58%,#26313F 100%)',
+    '#2D3745',
+    '#3A4553',
+  ),
+  whiteboard: horizon(
+    'linear-gradient(170deg,#4A5A6C 0%,#35434F 55%,#2B3743 100%)',
+    '#313C48',
+    '#3E4A56',
+  ),
+};
+
+/**
+ * A key with no gradient of its own still gets a floor.
+ *
+ * Twenty-five of the thirty keys are not in the map above, and returning a flat
+ * colour for those would reintroduce exactly the no-ground-plane problem the map
+ * exists to fix. A neutral room is a better default than a void.
+ */
+export const SCENE_FALLBACK_DEFAULT = horizon(
+  'linear-gradient(155deg,#3A4657 0%,#2A3442 65%,#222B37 100%)',
+  '#28313D',
+  '#333D49',
+);
+
+/**
+ * The gradient for a key. Always a `background-image` value, never a colour.
+ *
+ * That matters: the caller sets background-image as a LONGHAND. Returning a bare
+ * colour here would force the caller back to the `background` shorthand, and the
+ * shorthand is what silently resets background-size to `auto` and
+ * background-repeat to `repeat` — the tiling bug this project already paid for
+ * once. A frame with no scene at all is handled by the caller with
+ * backgroundColor instead.
+ */
+export function sceneFallback(key: string): string {
+  return SCENE_FALLBACK[key] ?? SCENE_FALLBACK_DEFAULT;
+}
+
+/** Shared scale denominator: the tallest trimmed cutout. */
+export const REF_H = 645;
+/** Figure height as a % of stage height, applied through the shared factor. */
+export const FIG_PCT = 66;
+/** Gap between the top of a figure and its bubble, in % of stage height. */
+export const BUBBLE_GAP = 2.5;

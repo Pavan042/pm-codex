@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import {
-  LESSON_STATUSES, STATUS_TRANSITIONS, listLessons, summarise,
+  LESSON_STATUSES, STATUS_TRANSITIONS, getAssetHealth, listLessons, summarise,
   type CmsLesson, type LessonStatus,
 } from '@/lib/cms';
 import { statusAction, visibilityAction } from './actions';
@@ -78,9 +78,11 @@ export default async function CmsIndex({
   const params = await searchParams;
   const filter = params.status ?? 'all';
 
-  const all = await listLessons();
+  const [all, health] = await Promise.all([listLessons(), getAssetHealth()]);
   const s = summarise(all);
   const lessons = filter === 'all' ? all : all.filter((l) => l.status === filter);
+
+  const castBroken = health.cast.reachable < health.cast.total;
 
   return (
     <div className="space-y-8">
@@ -106,6 +108,51 @@ export default async function CmsIndex({
         <Stat label="Published" value={s.byStatus.published} />
         <Stat label="Live · public" value={s.livePublic} hint="published + public" />
         <Stat label="Live · members" value={s.liveMembers} hint="published + members" />
+      </div>
+
+      {/* Asset health. A missing cutout or scene never errors — the frame just
+          renders without it (M7 R5.4) — so a wiring fault is completely silent in
+          the reader and has to be reported somewhere deliberately. */}
+      <div
+        className={`rounded-xl border px-4 py-3 text-sm ${
+          castBroken ? 'border-warn/30 bg-warn/10' : 'border-edge bg-chrome/30'
+        }`}
+      >
+        <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+          <span className="eyebrow">Artwork</span>
+          <span className={castBroken ? 'text-warn' : 'text-dim'}>
+            Cast cutouts: <strong className="text-ink">{health.cast.reachable}</strong> of{' '}
+            {health.cast.total} usable
+            {health.cast.withPath < health.cast.total &&
+              ` · ${health.cast.total - health.cast.withPath} have no Storage path`}
+            {health.cast.withPath > health.cast.reachable &&
+              ` · ${health.cast.withPath - health.cast.reachable} point at files not in the bucket`}
+          </span>
+          <span className="text-dim">
+            Scenes: <strong className="text-ink">{health.scenes.reachable}</strong> of{' '}
+            {health.scenes.total} drawn
+          </span>
+        </div>
+
+        {castBroken && (
+          <p className="mt-2 text-xs text-dim">
+            {health.cast.withPath === 0 ? (
+              <>
+                No cutout is wired to Storage, so <strong className="text-ink">every figure is
+                missing from every frame</strong> in the reader. Upload{' '}
+                <code className="text-dim">assets/cutouts/</code> into the <code>assets</code> bucket as{' '}
+                <code>cast/&#123;character&#125;/&#123;mood&#125;.png</code>, then run{' '}
+                <code className="text-dim">db/06-record-cast-paths.sql</code>. The prototype renderer
+                reads local files instead, which is why it looks fine there.
+              </>
+            ) : (
+              <>
+                Paths are recorded but these files are not in the bucket:{' '}
+                <code className="font-mono text-[11px]">{health.cast.missingFiles.join(', ')}</code>
+              </>
+            )}
+          </p>
+        )}
       </div>
 
       {s.noFrames > 0 && (

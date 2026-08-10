@@ -191,6 +191,63 @@ export async function setLessonVisibility(id: number, next: Visibility) {
   if (error) throw error;
 }
 
+/**
+ * Asset health — M7 R5.4's "logged for the CMS asset-health view".
+ *
+ * Answers the question that matters and is otherwise invisible: is the artwork
+ * actually reachable? Three states, and they have three different fixes:
+ *
+ *   no path      the row was never wired to Storage. Run the seed that records
+ *                paths (db/06-record-cast-paths.sql for the cast).
+ *   path, no file the row points at something not in the bucket. The upload did
+ *                not happen, or happened under a different name.
+ *   signed       fine.
+ *
+ * The distinction is the whole value. A frame with a missing cutout renders
+ * without the figure and never errors (R5.4), so both broken states are SILENT —
+ * the reader looks like a design choice rather than a wiring fault.
+ */
+export async function getAssetHealth() {
+  const db = createAdminClient();
+
+  const [{ data: poses, error: pErr }, { data: scenes, error: sErr }] = await Promise.all([
+    db.from('cast_poses').select('mood, storage_path, cast_members ( key )'),
+    db.from('scenes').select('key, storage_path'),
+  ]);
+  if (pErr) throw pErr;
+  if (sErr) throw sErr;
+
+  const posePaths = (poses ?? []).filter((p) => p.storage_path).map((p) => p.storage_path as string);
+  const scenePaths = (scenes ?? []).filter((s) => s.storage_path).map((s) => s.storage_path as string);
+  const all = [...posePaths, ...scenePaths];
+
+  // Signing is the existence check: createSignedUrls reports per-path failure for
+  // an object that is not there, which is the only way to tell a recorded path
+  // from a real file without downloading it.
+  const reachable = new Set<string>();
+  if (all.length) {
+    const { data } = await db.storage.from('assets').createSignedUrls(all, 60);
+    for (const d of data ?? []) if (d.signedUrl && d.path) reachable.add(d.path);
+  }
+
+  const count = (paths: string[]) => paths.filter((p) => reachable.has(p)).length;
+
+  return {
+    cast: {
+      total: (poses ?? []).length,
+      withPath: posePaths.length,
+      reachable: count(posePaths),
+      missingFiles: posePaths.filter((p) => !reachable.has(p)).slice(0, 5),
+    },
+    scenes: {
+      total: (scenes ?? []).length,
+      withPath: scenePaths.length,
+      reachable: count(scenePaths),
+      missingFiles: scenePaths.filter((p) => !reachable.has(p)).slice(0, 5),
+    },
+  };
+}
+
 /** Counts for the overview header. One row per status, plus the public split. */
 export function summarise(lessons: CmsLesson[]) {
   const byStatus = Object.fromEntries(
