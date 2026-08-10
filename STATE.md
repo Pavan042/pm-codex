@@ -192,6 +192,39 @@ success path that had never run before now has: base64 → magic-byte sniff → 
 `asset_revisions` insert → dev mirror to `assets/scenes/` → daily counter. torch 2.5.1+cu121,
 `sm_61`, model loads in ~12s once cached.
 
+### Four of lesson 1's five scenes are approved and live
+
+Verified by walking lesson 1 in the prototype with cutouts on top — **the test that matters, and
+the one every earlier judgment skipped.** The cast read as standing in the rooms rather than pasted
+on them.
+
+| Key | Frames | State |
+|---|---|---|
+| `office-openplan` | 2 | Approved |
+| `office-desk-cluster` | 6 | Approved (revision 6) |
+| `meeting-room` | 4 | Approved |
+| `office-empty-evening` | 1 | Approved |
+| `whiteboard` | 1 | **Deliberately left on its gradient** — see below |
+
+**`whiteboard` is not a gap.** It carries one frame, a `framework` card, and a card frame renders
+full-screen with the scene dimmed behind it — screenshotted, the background is essentially
+invisible. Three attempts went: no board at all, then a **flat-design device mockup** (a blank
+framed rectangle reads as a *screen* to this LoRA, so it drew monitors and fake UI), then a
+duplicate of `meeting-room`. Stopping was the right allocation, and M7 R5.4's graceful degradation
+is exactly what covers it.
+
+Three findings worth more than the images:
+
+1. **Establish the ROOM before the distinguishing object.** Leading with "one large blank white
+   board, thin frame" produced a device mockup with no room at all. The frame's job is an interior
+   a figure can stand in; the object that names the key comes second.
+2. **A "closer in" brief cannot coexist with a clear foreground.** `office-desk-cluster` asks for a
+   close view of desks while the negative prompt forbids furniture in the foreground — because that
+   is where the cast stand. Asking for both returned an empty wall with a floor lamp. **Compositing
+   wins; camera distance is what gives.** Any key whose brief says "closer in" inherits this.
+3. **The mirror means what the database means.** `assets/scenes/{key}.png` exists only for an
+   approved scene now, so a missing file is a real "no image yet" rather than a stale draft.
+
 ### A style LoRA is mandatory, and the art direction is NOT settled
 
 **Base SD 1.5 cannot produce this project's register.** Attempt 1 came back a photorealistic 3D

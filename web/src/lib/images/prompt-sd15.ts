@@ -138,10 +138,22 @@ export const SD15_LORA_SCALE = 0.7;
  * regenerating with a different seed.
  */
 export const SD15_SUBJECTS: Record<string, string> = {
+  // The seed brief asks for "closer in on a small cluster of desks — the pod a
+  // squad actually sits in", and THAT CANNOT BE HONOURED. Asking for a close view
+  // of desks contradicts the clear-foreground requirement directly: the negative
+  // prompt forbids furniture in the foreground because that is where the cast
+  // stand, so "close view of three desks" returned an empty wall with a floor
+  // lamp — the negative won, correctly.
+  //
+  // The conflict is real rather than a wording problem, and compositing wins,
+  // because a clear floor is structural and camera distance is editorial. So this
+  // key renders as a mid-wide floor and reads as the same room as
+  // office-openplan — which the index says it IS. Any other key whose brief says
+  // "closer in" inherits this same limit.
   'office-desk-cluster':
-    'a small cluster of office desks, blank dark monitors, simple task chairs, low cabinet, ' +
+    'a cluster of office desks pushed together, blank dark monitors, task chairs, low cabinet, ' +
     'warm grey walls, pale grey-green floor, light wood desktops, soft daylight, ' +
-    'desks to the right, wide empty floor across the foreground',
+    'desks right of centre beyond the middle of the room, empty floor across the foreground',
 
   'office-openplan':
     'a long open-plan office, rows of desks receding into the distance, warm grey walls, ' +
@@ -158,10 +170,24 @@ export const SD15_SUBJECTS: Record<string, string> = {
     'blank switched-off wall display, warm grey walls, pale grey-green floor, ' +
     'light wood table, soft daylight, bare table, wide empty floor across the foreground',
 
+  // The hardest key, and it failed twice in opposite directions.
+  //
+  // 1. Board buried mid-sentence -> no board at all, just a desk and shelves.
+  // 2. Board moved to the FRONT, described as "one large blank white board,
+  //    thin frame" -> a flat-design DEVICE MOCKUP. A blank framed rectangle is
+  //    a screen in this LoRA's vocabulary, and with nothing else established it
+  //    drew monitors, phones and fake UI. Not a room at all.
+  //
+  // So: the ROOM comes first, because "an interior a figure stands in" is the
+  // frame's actual job; the distinguishing object comes second, named as a
+  // `whiteboard` rather than a `board` so it cannot be read as a screen. The
+  // model's prior for "whiteboard" is one covered in writing — that is what the
+  // negative prompt is for, and a whiteboard with writing is a far cheaper
+  // failure to fix than a device mockup.
   whiteboard:
-    'a meeting corner with one large wall-mounted board wiped completely clean, ' +
-    'blank empty off-white board, thin pale grey frame, empty tray, warm grey wall, ' +
-    'pale grey-green floor, soft daylight, one small chair at the far right, empty floor',
+    'an empty office meeting room, a large clean empty whiteboard mounted on the far wall, ' +
+    'nothing written on it, warm grey walls, pale grey-green floor, soft daylight, ' +
+    'one small chair at the far right, wide empty floor across the foreground',
 };
 
 /**
@@ -175,6 +201,12 @@ export const SD15_SUBJECTS: Record<string, string> = {
  */
 const SD15_NEGATIVE_EXTRA: Record<string, string> = {
   whiteboard:
+    // Devices first. A blank framed rectangle reads as a screen to a flat-design
+    // model, and one attempt came back as a monitor-and-phones mockup with fake
+    // UI on it rather than a room — a worse failure than the writing this key
+    // was already fighting.
+    'monitor, computer, screen, display, phone, smartphone, tablet, laptop, device mockup, ' +
+    'ui, user interface, dashboard, website, app, chat bubbles, icons, buttons, ' +
     'marker strokes, diagrams, arrows, boxes, grids, sticky notes, post-it notes, magnets, ' +
     'smudges, half-erased ink, pens, markers, erasers, drawings on the board',
   'meeting-room': 'laptops, papers, notebooks, cups, interface, windows, icons, charts, slides, screen glow',
