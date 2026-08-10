@@ -46,8 +46,12 @@ export type CmsLesson = {
  * than useless — it would look like authorization while checking nothing about
  * who is asking.
  */
+export function isCmsOpen(): boolean {
+  return process.env.NODE_ENV !== 'production' || process.env.CMS_ENABLED === 'true';
+}
+
 export function assertCmsOpen() {
-  if (process.env.NODE_ENV === 'production' && process.env.CMS_ENABLED !== 'true') {
+  if (!isCmsOpen()) {
     throw new Error(
       'The CMS is disabled in production builds. It has no authentication yet, so it ' +
         'must not be reachable on a deployed site. Set CMS_ENABLED=true only once ' +

@@ -216,8 +216,33 @@ export async function getLessonNeighbours(
   return { prev: rows[at - 1] ?? null, next: rows[at + 1] ?? null };
 }
 
-/** Every lesson a learner may read, for the homepage. */
-export async function listPublicLessons() {
+export type PublicLesson = {
+  id: number;
+  number: number | null;
+  title: string;
+  arcType: string | null;
+  premise: string | null;
+  publishedAt: string | null;
+  frameCount: number;
+  moduleTitle: string | null;
+  volumeTitle: string | null;
+  volumeNumber: number | null;
+  /** Opening scene's key, for the card's fallback gradient. Always present. */
+  coverSceneKey: string | null;
+  /** Signed URL of the opening scene's approved image, if one has been drawn. */
+  coverUrl: string | null;
+};
+
+/**
+ * Every lesson a learner may read — the homepage and the catalogue both read this.
+ *
+ * No `status`/`visibility` filter here either, for the same reason as
+ * `readLesson`: the anon policy from migration 002 already restricts this to
+ * published + public, and duplicating the predicate in TypeScript would hide
+ * whether the policy works. The one thing this DOES do that the reader does not
+ * is refuse to throw — see below.
+ */
+export async function listPublicLessons(): Promise<PublicLesson[]> {
   const db = await createSupabaseServerClient();
   const { data, error } = await db
     .from('lessons')
@@ -233,7 +258,7 @@ export async function listPublicLessons() {
   // worth a 500 on the homepage.
   if (error) return [];
 
-  return (data ?? []).map((r) => {
+  const rows = (data ?? []).map((r) => {
     const mod = r.modules as unknown as { title: string; volumes: { title: string; number: number } | null } | null;
     return {
       id: r.id as number,
@@ -246,8 +271,95 @@ export async function listPublicLessons() {
       moduleTitle: mod?.title ?? null,
       volumeTitle: mod?.volumes?.title ?? null,
       volumeNumber: mod?.volumes?.number ?? null,
+      coverSceneKey: null as string | null,
+      coverUrl: null as string | null,
     };
   });
+
+  const covers = await readCovers(db, rows.map((r) => r.id));
+  for (const r of rows) {
+    const c = covers.get(r.id);
+    r.coverSceneKey = c?.key ?? null;
+    r.coverUrl = c?.url ?? null;
+  }
+  return rows;
+}
+
+/**
+ * The opening frame's scene for each lesson, as card art.
+ *
+ * A separate query rather than an embed: PostgREST cannot both aggregate
+ * (`lesson_frames(count)`) and take the first row of the same relation in one
+ * select, and asking for every frame of every lesson to use one of them would
+ * pull the whole curriculum's text to draw thumbnails.
+ *
+ * Card art is decoration, so nothing here may fail the page — an unreadable
+ * cover falls through to the scene gradient, which is a first-class rendering
+ * path (M7 R5.4), not an error state.
+ */
+/* eslint-disable @typescript-eslint/no-explicit-any -- as readLesson above. */
+async function readCovers(
+  db: SupabaseClient<any, any, any>,
+  lessonIds: number[],
+): Promise<Map<number, { key: string; url: string | null }>> {
+  const out = new Map<number, { key: string; url: string | null }>();
+  if (lessonIds.length === 0) return out;
+
+  const { data, error } = await db
+    .from('lesson_frames')
+    .select('lesson_id, ordinal, scenes ( key, storage_path )')
+    .in('lesson_id', lessonIds)
+    .order('ordinal');
+  if (error) return out;
+
+  const paths = new Map<number, string>();
+  for (const row of data ?? []) {
+    const id = row.lesson_id as number;
+    if (out.has(id)) continue;              // ordered by ordinal, so the first wins
+    const scene = row.scenes as unknown as { key: string; storage_path: string | null } | null;
+    if (!scene) continue;
+    out.set(id, { key: scene.key, url: null });
+    if (scene.storage_path) paths.set(id, scene.storage_path);
+  }
+
+  if (paths.size === 0) return out;
+  let signed: Record<string, string> = {};
+  try {
+    signed = await signLessonAssets([...paths.values()]);
+  } catch {
+    return out;                             // gradients, not a broken page
+  }
+  for (const [id, path] of paths) {
+    const entry = out.get(id);
+    if (entry) entry.url = signed[path] ?? null;
+  }
+  return out;
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
+export type VolumeRow = { number: number; title: string; outcome: string | null };
+
+/**
+ * The nine volumes, for the homepage's curriculum map.
+ *
+ * Anon-readable since migration 002 — the volume list is a table of contents,
+ * not learner data. Unlike the catalogue's filter rail this shows ALL nine even
+ * where none of their lessons are published yet: on the homepage that is the
+ * shape of the thing being built, whereas in a filter rail it would be eight
+ * controls that return nothing.
+ */
+export async function listVolumes(): Promise<VolumeRow[]> {
+  const db = await createSupabaseServerClient();
+  const { data, error } = await db
+    .from('volumes')
+    .select('number, title, outcome')
+    .order('number');
+  if (error) return [];
+  return (data ?? []).map((v) => ({
+    number: v.number as number,
+    title: v.title as string,
+    outcome: (v.outcome as string) ?? null,
+  }));
 }
 
 /** Health probe for the setup page — cheap counts, no rows returned. */

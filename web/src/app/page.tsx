@@ -1,100 +1,174 @@
-import { getCounts } from '@/lib/lessons';
-import { isConfigured } from '@/lib/supabase/env';
+import Link from 'next/link';
+import { SiteFooter, SiteHeader } from '@/components/site/site-chrome';
+import { LessonCard, LessonHero } from '@/components/site/lesson-card';
+import { volumeColour } from '@/components/site/volume-palette';
+import { listPublicLessons, listVolumes } from '@/lib/lessons';
+
+export const metadata = {
+  title: "The Product Manager's Codex",
+  description:
+    'Product judgment, one short illustrated story at a time. Each lesson is a comic with a real decision in it.',
+};
 
 /**
- * Setup / health page. Not a product screen — it exists so the first thing you
- * do with the app tells you whether the database connection and RLS actually
- * work, before any UI is built on top of that assumption.
+ * The homepage.
+ *
+ * Reads through the publishable key like every learner surface, so RLS decides
+ * what appears — the "published + public" pair from migration 002 and nothing
+ * else. The setup/health page that used to live at this route moved to `/setup`;
+ * it is linked from the footer, because it is still the only page that proves the
+ * database connection works rather than inferring it from an empty list.
  */
 export default async function Home() {
-  const configured = isConfigured();
+  const [lessons, volumes] = await Promise.all([listPublicLessons(), listVolumes()]);
 
-  let counts: Record<string, number | string> | null = null;
-  let failure: string | null = null;
-
-  if (configured) {
-    try {
-      counts = await getCounts();
-    } catch (e) {
-      failure = e instanceof Error ? e.message : String(e);
-    }
+  const [featured, ...rest] = lessons;
+  const perVolume = new Map<number, number>();
+  for (const l of lessons) {
+    if (l.volumeNumber) perVolume.set(l.volumeNumber, (perVolume.get(l.volumeNumber) ?? 0) + 1);
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-6 py-16 font-sans">
-      <p className="mb-2 text-xs uppercase tracking-[0.14em] text-violet-400">
-        The Product Manager&apos;s Codex
-      </p>
-      <h1 className="mb-8 text-2xl font-semibold text-zinc-100">Setup check</h1>
+    <>
+      <SiteHeader />
 
-      {!configured && (
-        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-5 text-sm leading-relaxed text-amber-200">
-          <p className="mb-3 font-semibold">Your Supabase keys aren&apos;t filled in yet.</p>
-          <p className="mb-3">
-            Open <code className="rounded bg-black/40 px-1.5 py-0.5">web/.env.local</code> and
-            replace two placeholders: <code>NEXT_PUBLIC_SUPABASE_URL</code> and{' '}
-            <code>NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code>. Both are in the Supabase dashboard
-            under <em>Project Settings → API Keys</em> — the URL is on the API page, and the
-            publishable key is the one starting <code>sb_publishable_</code>.
+      <main className="flex-1">
+        {/* ---------- hero copy ---------- */}
+        <section className="mx-auto max-w-6xl px-6 pb-10 pt-14 md:pt-20">
+          <p className="eyebrow mb-4">A curriculum in nine volumes</p>
+          <h1 className="display max-w-3xl text-4xl leading-[1.1] md:text-5xl">
+            Product judgment is learned from{' '}
+            <span className="text-accent">decisions</span>, not definitions.
+          </h1>
+          <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-dim">
+            Every lesson here is a short illustrated story. A PM has a call to make, makes it,
+            and lives with it — and you make the same call before you see how it lands. No
+            lecture, no glossary.
           </p>
-          <p className="mb-3 text-amber-200/70">
-            Then <strong>restart the dev server</strong> — Next.js reads environment variables at
-            boot, not per request, so saving alone won&apos;t change this page. Stop it with{' '}
-            <code>Ctrl+C</code> and run <code>npm run dev</code> again.
-          </p>
-          <p className="text-amber-200/70">
-            Leave <code>SUPABASE_SECRET_KEY</code> empty. Nothing on the learner path needs it, and
-            it bypasses every RLS policy you just verified.
-          </p>
-        </div>
-      )}
-
-      {failure && (
-        <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-5 text-sm text-red-200">
-          <p className="mb-2 font-semibold">Connected, but the query failed.</p>
-          <pre className="overflow-x-auto whitespace-pre-wrap text-xs text-red-200/80">
-            {failure}
-          </pre>
-        </div>
-      )}
-
-      {counts && (
-        <>
-          <table className="w-full border-collapse text-sm">
-            <tbody>
-              {Object.entries(counts).map(([table, n]) => (
-                <tr key={table} className="border-t border-zinc-800">
-                  <td className="py-2.5 text-zinc-400">{table}</td>
-                  <td className="py-2.5 text-right font-mono tabular-nums text-zinc-100">
-                    {String(n)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="mt-6 space-y-3 text-xs leading-relaxed text-zinc-500">
-            <p>
-              Read with the publishable key and <strong>no signed-in user</strong>, so these are
-              the counts an anonymous visitor can see.
-            </p>
-            <p>
-              <strong className="text-zinc-300">All zeros is the correct result.</strong> Every
-              select policy in the schema is granted <code>to authenticated</code>, so an
-              anonymous session gets no rows from any table — including the shared{' '}
-              <span className="text-zinc-400">scenes</span> and{' '}
-              <span className="text-zinc-400">cast_members</span>. That is M8 R4.2&apos;s
-              anonymous-reads-nothing requirement, and seeing it here means RLS is genuinely
-              enforced rather than merely configured.
-            </p>
-            <p>
-              To see real counts the request needs a signed-in user, which is the onboarding flow
-              in M3. Until then, verify seed data in the Supabase SQL editor — it runs as{' '}
-              <code>postgres</code> and bypasses RLS, which is exactly why it disagrees with this
-              page.
-            </p>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            {featured ? (
+              <Link
+                href={`/lessons/${featured.id}`}
+                className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-deep"
+              >
+                Start lesson {featured.number ?? 1}
+              </Link>
+            ) : (
+              <Link
+                href="/setup"
+                className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-deep"
+              >
+                Setup check
+              </Link>
+            )}
+            <Link
+              href="/lessons"
+              className="rounded-lg border border-edge px-5 py-2.5 text-sm text-dim transition-colors hover:border-dim hover:text-ink"
+            >
+              Browse all lessons
+            </Link>
           </div>
-        </>
-      )}
-    </main>
+        </section>
+
+        {/* ---------- the featured lesson ---------- */}
+        {featured && (
+          <section className="mx-auto max-w-6xl px-6 py-6">
+            <LessonHero lesson={featured} />
+          </section>
+        )}
+
+        {/* ---------- the rest ---------- */}
+        {rest.length > 0 && (
+          <section className="mx-auto max-w-6xl px-6 py-10">
+            <div className="mb-5 flex items-end justify-between gap-4">
+              <h2 className="display text-xl">More lessons</h2>
+              <Link href="/lessons" className="text-sm text-dim transition-colors hover:text-ink">
+                All {lessons.length} →
+              </Link>
+            </div>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {rest.slice(0, 6).map((l) => (
+                <LessonCard key={l.id} lesson={l} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Nothing published. Says which of the two switches is likely missing,
+            because on this project "published but still members-only" is the
+            far commoner cause than "no lesson exists". */}
+        {lessons.length === 0 && (
+          <section className="mx-auto max-w-6xl px-6 py-6">
+            <div className="rounded-2xl border border-warn/30 bg-warn/[0.07] px-6 py-8">
+              <p className="display text-lg">No lessons are public yet</p>
+              <p className="mt-2 max-w-lg text-sm leading-relaxed text-dim">
+                A lesson shows up here only when it is both <strong className="text-ink">published</strong>{' '}
+                and <strong className="text-ink">public</strong>. Those are separate switches on
+                purpose — publishing does not expose. Flip both in the CMS, or run{' '}
+                <Link href="/setup" className="text-accent hover:underline">
+                  the setup check
+                </Link>{' '}
+                if you suspect the database connection instead.
+              </p>
+            </div>
+          </section>
+        )}
+
+        {/* ---------- the curriculum map ---------- */}
+        {volumes.length > 0 && (
+          <section className="mx-auto max-w-6xl px-6 py-10">
+            <div className="mb-5">
+              <h2 className="display text-xl">The nine volumes</h2>
+              <p className="mt-1.5 max-w-xl text-sm text-dim">
+                They run in order: humans before products, products before metrics, metrics before
+                strategy. A volume with no count yet is written but not drawn.
+              </p>
+            </div>
+            <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {volumes.map((v) => {
+                const c = volumeColour(v.number);
+                const n = perVolume.get(v.number) ?? 0;
+                const inner = (
+                  <>
+                    <span
+                      aria-hidden
+                      className="absolute inset-y-0 left-0 w-1"
+                      style={{ backgroundColor: c.from }}
+                    />
+                    <span className="font-mono text-xs tabular-nums text-dim">
+                      {String(v.number).padStart(2, '0')}
+                    </span>
+                    <span className={`flex-1 text-sm ${n > 0 ? 'text-ink' : 'text-dim'}`}>
+                      {v.title}
+                    </span>
+                    <span className="font-mono text-[11px] tabular-nums text-dim">
+                      {n > 0 ? n : '—'}
+                    </span>
+                  </>
+                );
+                return (
+                  <li key={v.number}>
+                    {n > 0 ? (
+                      <Link
+                        href={`/lessons?volume=${v.number}`}
+                        className="relative flex items-center gap-3 overflow-hidden rounded-xl border border-edge bg-chrome/40 py-3 pl-5 pr-4 transition-colors hover:border-dim/50"
+                      >
+                        {inner}
+                      </Link>
+                    ) : (
+                      <div className="relative flex items-center gap-3 overflow-hidden rounded-xl border border-edge/60 bg-chrome/20 py-3 pl-5 pr-4 opacity-70">
+                        {inner}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        )}
+      </main>
+
+      <SiteFooter />
+    </>
   );
 }

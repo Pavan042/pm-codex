@@ -342,16 +342,45 @@ lesson site, and `/cms` for authoring.
 | `/cms/lessons/[id]` | **Frame review** — the reader under the secret key, plus publish controls |
 | `/cms/lessons/[id]/scenes` | Per-lesson scene batch + frame scene picker |
 | `/cms/scenes`, `/cms/scenes/[key]` | Scene library, generate / review / approve |
-| `/` | **Still the setup/health page, NOT a homepage** |
+| `/` | **The homepage.** Hero, featured lesson, card grid, curriculum map |
+| `/lessons` | **The catalogue.** Card grid + volume / story-shape filter rail |
+| `/setup` | The old setup/health page, moved here |
 
-**Not built yet — and two of these are linked from the UI, so they 404 when clicked:**
-1. `/lessons` — the catalogue. **The reader's "All lessons" link points here and 404s.**
-2. `/` — the real homepage. Target look: dark, hero featured lesson, left filter rail, grid of
-   colour-blocked cards (user supplied a Growth.Design-style reference). `listPublicLessons()` in
-   `lib/lessons.ts` already returns everything it needs. The current setup page should move to
-   `/setup` rather than being deleted — it is the only thing that proves the DB connection works.
-3. `/cms/new` — the brief → draft form, linked from the CMS nav. `draftLesson` already exists
-   behind it and needs `ANTHROPIC_API_KEY`.
+**Not built yet:**
+1. `/cms/new` — the brief → draft form, linked from the CMS nav, and now the **only** 404 in the
+   app. `draftLesson` already exists behind it and needs `ANTHROPIC_API_KEY`.
+
+### The public site — homepage and catalogue, done 2026-08-10
+
+`src/components/site/` — `site-chrome.tsx` (header + footer), `lesson-card.tsx`, `volume-palette.ts`.
+
+Verified in the browser: no console errors on any of the three routes, the reader's **"All lessons"
+link no longer 404s**, the volume filter narrows and the facet counts follow it, and there is no
+horizontal overflow at 375px.
+
+| Decision | Why |
+|---|---|
+| **Card art is the lesson's OPENING SCENE image**, not a colour block alone | The approved `office-openplan` PNG is what renders on lesson 1's card — verified 200, `image/png`, 403 KB — under the reader's own `saturate(55%) brightness(78%)` treatment, with the volume colour washed over it. A lesson whose opening scene is undrawn gets that scene's **reader gradient** instead, so the no-artwork case is a duller card rather than an empty one |
+| **Colour is assigned per VOLUME, never per lesson** | Nine is a number a reader can learn, so the colour eventually means "this is a Measuring Products lesson". A per-lesson colour or a hash of the title looks identical on the first screen and carries no information on any later one |
+| **The catalogue's filter rail is built from the lessons present, not from the 9 seeded volumes** | A rail offering eight filters that all return nothing describes the seed data, not the curriculum. The **homepage's** curriculum map does show all nine, because there it is the shape of the thing being built rather than a control |
+| **The header is NOT on the reader** | A reader is a full-attention surface with its own back link and completion screen; a sticky site nav above a 16-frame story competes with the frame |
+| **No sign-in link anywhere** | Auth is M3 and does not exist. A nav item that leads nowhere is worse than an absent one |
+| **The CMS link renders only when the CMS is open** | New `isCmsOpen()` in `lib/cms.ts`, which `assertCmsOpen()` now calls — one predicate, not two. Without it the deployed site would carry a nav link to a route that throws |
+| **The empty state names WHICH switch is probably missing** | "Published" and "public" are separate axes, so the likeliest cause of an empty catalogue is a published members-only lesson, not an empty database. It says so, and links `/setup` for the other case |
+
+**`listPublicLessons()` now returns `coverSceneKey` + signed `coverUrl`**, via a second query
+(`readCovers`) rather than an embed: PostgREST cannot both aggregate `lesson_frames(count)` and take
+the first row of that same relation in one select. Signing is batched through the existing
+`signLessonAssets`, and **every failure path in it falls through to the gradient** — card art is
+decoration and must not be able to fail a page.
+
+**The setup page's own explanation was stale and is fixed.** It claimed *"All zeros is the correct
+result"*, which stopped being true when migration 002 granted anon reads on the curriculum spine —
+the page now reads 9 volumes / 12 modules / 1 lesson / 30 scenes / 4 cast / 28 poses, so it was
+telling you correct output was a failure. It now says non-zero is correct, that **a zero means the
+seed or migration 002 did not run**, that `lessons` counts only published-and-public rows, and that
+the seven learner tables are absent from the list on purpose — which this page cannot prove, and
+migration 002's verification query can.
 
 ### The reader — ported, working, anonymous
 
@@ -440,11 +469,9 @@ Nothing is broken. Two servers, then read the state below.
 
 That is three pieces of work, and the third has a hard prerequisite the first two do not.
 
-### 1 · Homepage + `/lessons` catalogue
+### 1 · Homepage + `/lessons` catalogue — **DONE 2026-08-10**
 
-The immediate gap, and the one that makes the site feel real. `/lessons` **404s from a link the
-reader already shows**, and `/` is still the setup page. `listPublicLessons()` exists and returns
-title, module, volume, arc, frame count and published date. Move the setup page to `/setup`.
+See "The public site" above.
 
 ### 2 · Finish the CMS
 
@@ -481,8 +508,8 @@ Other deployment facts:
 
 ## Next steps, in order
 
-1. **`/lessons` catalogue + real homepage**, setup page moved to `/setup`.
-2. **`/cms/new`**, which needs `ANTHROPIC_API_KEY`.
+1. ~~`/lessons` catalogue + real homepage, setup page moved to `/setup`.~~ **Done 2026-08-10.**
+2. **`/cms/new`**, which needs `ANTHROPIC_API_KEY`. The last 404 in the app.
 3. **Auth (M3)** — the gate on deploying the CMS, and what lets `assertCmsOpen()` be deleted.
 4. **Deploy** — git remote → Vercel, `CMS_ENABLED` unset until 3 is done.
 5. Then M2 at volume, M6. **Not before** two or three lessons have been authored by hand.
@@ -590,7 +617,10 @@ Build order from `spec/README.md`: `M1 → M7 → M6 → M2 → M9 → M5 → M3
   `tools/sd15/.venv` uses it because PyTorch has no 3.14 wheels. The pure-stdlib tools in
   `tools/` still run on 3.14 and must keep doing so
 - Project root: `D:\Claude Projects\PM learning Projects`
-- Dev server: `.claude/launch.json` defines `codex-web` on port 3000 (`cd web && npm run dev`)
+- Dev server: `.claude/launch.json` defines `codex-web` on port 3000 (`cd web && npm run dev`), now
+  with `"autoPort": true`. **Next 16 refuses a second `next dev` in the same directory whatever port
+  you give it** — it holds a per-directory lock, so autoPort alone does not let two sessions each run
+  one. A second session must point its browser at the server that is already up
 - No Supabase MCP connector — all SQL is run by the user in the Supabase SQL Editor
 - `web/.env.local` keys in use: the two Supabase ones, `GEMINI_API_KEY` (set, working), and
   optionally `GEMINI_IMAGE_MODEL_DRAFT` / `GEMINI_IMAGE_MODEL_FINAL` / `CMS_ENABLED`.
