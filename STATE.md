@@ -3,7 +3,7 @@
 Current status of **The Product Manager's Codex**. `spec/` describes what to build;
 this describes what *is* built, what is verified, and what to do next.
 
-Last updated: **2026-08-06**
+Last updated: **2026-08-10**
 
 ---
 
@@ -35,7 +35,8 @@ Read `spec/ARCHITECTURE.md` before changing anything structural.
 | `db/05-storage-buckets.sql` | Applied. `assets` bucket private, read-only |
 | `migrations/002-add-lesson-visibility.sql` | Applied |
 | `migrations/003-anon-asset-reads.sql` | Applied |
-| `db/07-insert-lesson-001.sql` | Applied. Lesson 1 present, **16 frames**, status `draft` (verified in the CMS) |
+| `db/07-insert-lesson-001.sql` | Applied. Lesson 1 present, **16 frames**, now `published` + `public` |
+| Cast cutouts in Storage | **28/28 uploaded and wired** by `web/scripts/upload-cutouts.mjs`. Were all null until 2026-08-10 |
 | `migrations/004-asset-revisions.sql` | Applied. Verified by the CMS: the "run the migration" banner is gone and Generate is enabled |
 | RLS coverage | **Zero rows** — every `public` table has RLS on and ≥1 policy |
 
@@ -70,7 +71,7 @@ renders** — regenerate with `python tools/png_trim.py assets/cutouts assets/cu
 4.8 MB, verified byte-identical by SHA256. Re-copy after any regeneration; the backup is a
 snapshot, not a sync of the project folder.
 
-### Lesson 1 — authored and validated
+### Lesson 1 — authored, validated, and PUBLISHED
 `content/lessons/001-survivorship-bias.json` — 16 frames, `failure_recovery`, hand-authored,
 no model involved. Volume I · Seeing Reality · Lesson 1, "The Users Who Aren't There".
 Maya surveys active users to explain churn, ships the top request, learns the sample
@@ -332,13 +333,71 @@ lesson site, and `/cms` for authoring.
 | `src/lib/generate.ts` | M2: premise → shot list. Builds the JSON-schema `enum` for cast/scene keys **from the live DB**, so the model structurally cannot name a character or place that doesn't exist. Retries once on validation failure, feeding the exact problems back |
 | `src/app/cms/page.tsx`, `layout.tsx`, `actions.ts` | Lesson list with state controls (plain forms, works with no client JS) |
 
-**Not built yet — `/cms` links to the first two, so they 404 today:**
-1. `/cms/new` — the brief → draft form (server action `draftLesson` already exists)
-2. `/cms/lessons/[id]` — frame review. Note `/cms/lessons/[id]/scenes` **does** exist
-3. `/` — public homepage. Target look: dark, hero featured lesson, left filter rail,
-   grid of colour-blocked cards (user supplied a Growth.Design-style reference)
-4. `/lessons/[id]` — the reader. **Port `prototype/lesson-renderer.html` to React**,
-   carrying the floor-plane gradients and contact shadows added this session
+**Routes that exist, as of 2026-08-10:**
+
+| Route | State |
+|---|---|
+| `/lessons/[id]` | **The reader.** Ported from the prototype. Works anonymously |
+| `/cms` | Lesson list + status controls + the artwork-health strip |
+| `/cms/lessons/[id]` | **Frame review** — the reader under the secret key, plus publish controls |
+| `/cms/lessons/[id]/scenes` | Per-lesson scene batch + frame scene picker |
+| `/cms/scenes`, `/cms/scenes/[key]` | Scene library, generate / review / approve |
+| `/` | **Still the setup/health page, NOT a homepage** |
+
+**Not built yet — and two of these are linked from the UI, so they 404 when clicked:**
+1. `/lessons` — the catalogue. **The reader's "All lessons" link points here and 404s.**
+2. `/` — the real homepage. Target look: dark, hero featured lesson, left filter rail, grid of
+   colour-blocked cards (user supplied a Growth.Design-style reference). `listPublicLessons()` in
+   `lib/lessons.ts` already returns everything it needs. The current setup page should move to
+   `/setup` rather than being deleted — it is the only thing that proves the DB connection works.
+3. `/cms/new` — the brief → draft form, linked from the CMS nav. `draftLesson` already exists
+   behind it and needs `ANTHROPIC_API_KEY`.
+
+### The reader — ported, working, anonymous
+
+`src/components/reader/` — `lesson-reader.tsx`, `reader.css`, `scene-fallbacks.ts`. One component
+serves both the learner route and the CMS review page, deliberately: **a review surface that shows
+frames as fields tells you the data is present, not that the lesson works.** The failures worth
+catching — a bubble across a face, a figure on a bright window, a card that does not fit — are only
+visible in the real renderer.
+
+- All CSS is scoped under `.codex-reader` because the prototype's `--ink` is near-BLACK while the
+  app's `--color-ink` maps to near-white. Sharing that token would invert every speech bubble.
+- Progression is a **reducer**, not separate `useState` values. See the traps section — this is a
+  correctness requirement, not tidiness.
+- The reader sets `background-image` as a **longhand only** and never touches the `background`
+  shorthand, which makes the prototype's tiling bug structurally unreachable.
+- New beyond the prototype: a **completion screen** (next lesson / all lessons / read again) and a
+  back link above the stage. The prototype simply stopped on the last frame.
+
+### Lesson 1 is LIVE, locally
+
+`published` + `public`, so `http://localhost:3000/lessons/1` renders for an anonymous visitor with
+no sign-in. That works because migration 002 grants anon read on `status='published' and
+visibility='public'` (lessons, frames, frame_cast) and 003 grants anon Storage reads — **no new
+migration was needed.** Reverting is one click on `/cms/lessons/1`.
+
+### The 28 cutouts are in Storage — they were not before
+
+`cast_poses.storage_path` was **null on all 28 rows**, so every figure was missing from every frame
+in the React reader. It was invisible for two reasons: a missing cutout degrades silently by design
+(M7 R5.4), and the prototype reads local files instead of Storage, so it looked perfect there.
+
+Fixed by `web/scripts/upload-cutouts.mjs`, which replaces the manual "drag 28 files into the
+Storage UI then run `db/06-record-cast-paths.sql`" step:
+
+```bash
+cd web && node --env-file=.env.local scripts/upload-cutouts.mjs
+```
+
+It uploads the **trimmed** cutouts (the renderer's scale maths is denominated in the tallest trimmed
+height, and an untrimmed canvas is ~93% transparent, so CSS would be positioning empty pixels),
+records all 28 paths, and verifies each is reachable. Idempotent. `db/06` remains the reference for
+what it does.
+
+**`/cms` now carries an artwork-health strip** reporting three distinct states — no path / path but
+no file / usable — because they have three different fixes and every one of them is otherwise
+completely silent.
 
 **Two Next.js 16 traps already paid for:**
 - `PageProps<'/route'>` / `LayoutProps<'/route'>` only know routes Next has already
@@ -363,52 +422,69 @@ lesson site, and `/cms` for authoring.
 
 ## Picking this up in a new session — do these first
 
-1. **Start the local SD 1.5 server** and leave it running — the CMS calls it for free generation:
+Nothing is broken. Two servers, then read the state below.
+
+1. **Dev server:** `cd web && npm run dev`. Lesson 1 is live at `/lessons/1`.
+2. **Local SD 1.5, only if generating scenes** — not needed to run the site:
    ```
    tools\sd15\.venv\Scripts\python.exe tools\sd15\server.py
    ```
-   Wait for `ready`. `/cms/scenes` shows a green banner when it is up and the exact command when
-   it is not. No key, no quota, nothing to enable.
-2. **Settle the anchor's art direction.** `/cms/scenes/office-desk-cluster`, provider `local`,
-   LoRA `flat-illustration`, strength **0.7** — the untested midpoint. ~90s a go. Turn the
-   strength dial first, then the seed, and only then the prompt. What "right" looks like: flat
-   vector, straight-on eye level, a visible wall/floor seam, and clear floor at left and centre
-   for cutouts to stand on.
-   **If a few attempts do not converge, the honest options are** a LoRA better suited to
-   interiors, ~$0.003 on `fal` as a reality check on what obedient instruction-following looks
-   like, or keeping the gradients — which already have a floor plane and contact shadows, and
-   which open question 1 was always asking about.
-3. **Then the remaining four keys** are one click on `/cms/lessons/1/scenes`. Note that on
-   `local` and `fal`, approving the anchor does **not** improve later scenes — there is no
-   reference set to join, so each key is an independent roll against the same prompt.
-4. **Then walk lesson 1 in `prototype/lesson-renderer.html`** — six frames will show the real
-   scene and ten will still be gradients. That is the side-by-side that answers open question 1,
-   and it needs to be answered *in writing* before the other four keys are generated. The dev
-   mirror means the current `assets/scenes/office-desk-cluster.png` is already in place for this.
-5. **`ANTHROPIC_API_KEY` in `web/.env.local`** is still needed for *lesson* generation (M2).
-   `GEMINI_API_KEY` is set (image generation needs billing); `FAL_KEY` is set. Next.js reads env
-   at boot — restart after any change.
+   Wait for `ready`. `/cms/scenes` shows a green banner when it is up and the exact command when it
+   is not. No key, no quota, nothing to enable.
+3. `ANTHROPIC_API_KEY` is still absent and only `/cms/new` (lesson generation, M2) needs it.
+   `GEMINI_API_KEY` and `FAL_KEY` are set. Next.js reads env at boot — restart after any change.
+
+## What the user asked for next, in their words
+
+> "we also have to work on the home page for this and finalize the cms also make this live"
+
+That is three pieces of work, and the third has a hard prerequisite the first two do not.
+
+### 1 · Homepage + `/lessons` catalogue
+
+The immediate gap, and the one that makes the site feel real. `/lessons` **404s from a link the
+reader already shows**, and `/` is still the setup page. `listPublicLessons()` exists and returns
+title, module, volume, arc, frame count and published date. Move the setup page to `/setup`.
+
+### 2 · Finish the CMS
+
+`/cms/new` is the last 404. `draftLesson` is written; it needs the Anthropic key and a form.
+
+### 3 · Going live — READ THIS BEFORE DEPLOYING
+
+**The CMS has no authentication.** `assertCmsOpen()` refuses to serve it from a production build
+unless `CMS_ENABLED=true`, and that guard is the only thing standing between a deployed site and a
+stranger being able to publish lessons, generate images against your keys, and reassign artwork.
+
+> **Deploy with `CMS_ENABLED` unset.** The public site and the reader work without it. Do NOT set it
+> to `true` on a public deployment until M3 auth and an admin role check exist — at which point
+> `assertCmsOpen()` should be deleted rather than kept, because leaving it looks like authorization
+> while checking nothing about who is asking.
+
+Other deployment facts:
+
+| | |
+|---|---|
+| **No git remote** | Local-only repo. Vercel needs one. This is the mechanical blocker |
+| Env vars on the host | The two Supabase keys. `GEMINI_API_KEY`/`FAL_KEY` only if generating in prod, which you should not |
+| **Scene generation cannot run on Vercel** | SD 1.5 needs the local GPU. Authoring stays local; the deployed site only ever reads approved artwork from Storage. That is by design, not a limitation to fix |
+| Storage is not in Postgres backups | M8 R6.3, still open. The 4 scenes and 28 cutouts are the irreplaceable assets |
 
 ## Blocked on the user
 
-1. The two RLS verification queries above.
-2. **Nothing blocks scene artwork any more.** Local SD 1.5 is free and needs no account. Gemini
-   billing is now an *upgrade* — the only route to reference locking — rather than a blocker.
-3. **The generated-scene-vs-gradient decision** — see "Open questions". One Generate click away
-   once billing is on. Worth noting the order this now falls in: the decision about whether
-   generated scenes are worth having at all comes *after* paying for the first one.
+1. The two RLS verification queries above — **still never run**, and they are the highest-value
+   untested thing in the schema now that a lesson is genuinely public.
+2. A git remote, for deploying.
+3. Nothing blocks artwork or authoring.
 
 ---
 
 ## Next steps, in order
 
-1. **Generate the anchor → answer open question 1 in writing.**
-2. **Port the renderer into React** inside `web/`, reusing the CSS from
-   `prototype/lesson-renderer.html`.
-3. **`/cms/new` and `/cms/lessons/[id]`** — still 404. `draftLesson` and `getCmsFrames` already
-   exist behind them, and `/cms/lessons/[id]/scenes` now exists beside them.
-4. **Auth (M3 onboarding)** — required to see any data in the app as a signed-in user, and
-   what lets `assertCmsOpen()` be deleted in favour of a real role check.
+1. **`/lessons` catalogue + real homepage**, setup page moved to `/setup`.
+2. **`/cms/new`**, which needs `ANTHROPIC_API_KEY`.
+3. **Auth (M3)** — the gate on deploying the CMS, and what lets `assertCmsOpen()` be deleted.
+4. **Deploy** — git remote → Vercel, `CMS_ENABLED` unset until 3 is done.
 5. Then M2 at volume, M6. **Not before** two or three lessons have been authored by hand.
 
 Build order from `spec/README.md`: `M1 → M7 → M6 → M2 → M9 → M5 → M3 → M4`, M8 throughout.
@@ -474,6 +550,23 @@ Build order from `spec/README.md`: `M1 → M7 → M6 → M2 → M9 → M5 → M3
 - **`limit: 0` in a 429 is not rate limiting.** It means the model is not on your tier at all.
   Conflating the two sends you off to wait for a reset that will never help. The code branches on
   it: `limit: 0` advances to the next model in the chain, any other 429 stops and reports.
+- **A gate read from `useState` inside a callback is not a gate.** The reader's first version
+  checked "has this quiz been answered?" against captured state, so rapid input evaluated several
+  presses against one stale snapshot: two Backs moved one frame, and 22 quick arrow presses sailed
+  straight past a quiz that must block. All progression now lives in a **reducer**, so each input is
+  evaluated against the state React actually holds. Verified with 40 rapid presses. If you add
+  another gate — a required interaction, a minimum dwell — put it in the reducer, not in a callback.
+- **`background` shorthand + longhand is a real bug, not a lint nit.** React warns about mixing
+  them, and the warning was pointing at the same defect that made scenes tile: the shorthand resets
+  `background-size` to `auto` and `background-repeat` to `repeat`. A gradient IS a background-image,
+  so nothing ever needs the shorthand. The React reader avoids it entirely.
+- **Two overlays can both be "current".** The completion screen rendered on top of the final
+  `lookahead` frame — two cards, both illegible — because `done` did not suppress the frame's own
+  overlays. Any new full-stage layer needs to say what it hides.
+- **The prototype and the app read artwork from different places.** `prototype/` reads
+  `assets/cutouts-trimmed/` and `assets/scenes/` off disk; the app reads Supabase Storage. **The
+  prototype looking right proves nothing about the app** — 28 unwired cutouts were invisible in
+  exactly that gap. Check the artwork strip on `/cms`, which reports what Storage actually has.
 - **A `head: true` Supabase count cannot detect a missing table.** A HEAD request has no
   response body, so PostgREST's 404 arrives with nothing to read and supabase-js reports **no
   error at all** — a probe written that way returns "the table is there" against a database
