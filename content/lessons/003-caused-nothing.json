@@ -1,0 +1,136 @@
+{
+  "_comment": [
+    "HAND-AUTHORED. Volume I · Seeing Reality · Lesson 3.",
+    "",
+    "Lessons 1 and 2 are about evidence you gathered badly. This one is about",
+    "evidence that is completely accurate and still supports the wrong action —",
+    "the retention split is real, and shipping on it does nothing.",
+    "",
+    "arc_type two_paths: the turn is a choice between shipping and running a",
+    "holdout, and the lesson is what the holdout tells them.",
+    "",
+    "Scenes restricted to the five keys with approved artwork — no image cost."
+  ],
+
+  "lesson": {
+    "module_id": 1,
+    "number": 3,
+    "title": "The Feature That Caused Nothing",
+    "premise_protagonist": "maya",
+    "premise_situation": "Maya finds that teams using Boards retain three times better, pushes Boards onto everyone, and learns from a holdout that the feature never caused the retention — the kind of team that retains anyway is the kind that finds Boards",
+    "arc_type": "two_paths",
+    "difficulty": "L200",
+    "status": "draft"
+  },
+
+  "frames": [
+    { "ordinal": 1, "kind": "title",
+      "payload": { "kicker": "Volume I · Seeing Reality · Lesson 3",
+                   "title": "The Feature That Caused Nothing",
+                   "duration": "5 min" },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] },
+
+    { "ordinal": 2, "kind": "panel", "scene": "office-openplan", "meter": 5,
+      "narration": "The retention chart splits clean down the middle. Teams that use Boards stay. Teams that never open it leave.",
+      "cast": [{ "member": "maya", "mood": "happy", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Three times the retention. That's the biggest number I've ever found." }] },
+
+    { "ordinal": 3, "kind": "device", "scene": "office-desk-cluster", "meter": 4,
+      "narration": "The split is real. Nobody has miscounted anything.",
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" }],
+      "payload": { "title": "90-day retention by Boards usage",
+                   "rows": [["Uses Boards weekly", "71%"],
+                            ["Never opened Boards", "24%"],
+                            ["Accounts measured", "8,940"],
+                            ["Randomly assigned", "no"]] } },
+
+    { "ordinal": 4, "kind": "panel", "scene": "meeting-room", "meter": 3,
+      "cast": [{ "member": "maya", "mood": "happy", "position": "mid" },
+               { "member": "sam", "mood": "happy", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "So we push Boards into onboarding and retention goes up." },
+                  { "speaker": "sam", "kind": "speech", "text": "I can sell that number tomorrow." }] },
+
+    { "ordinal": 5, "kind": "panel", "scene": "meeting-room", "meter": -2,
+      "cast": [{ "member": "dev", "mood": "think", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "dev", "kind": "speech", "text": "Or the teams that were always going to stay are the ones who go looking for Boards." }] },
+
+    { "ordinal": 6, "kind": "principle", "scene": "office-desk-cluster", "meter": -4,
+      "payload": { "title": "Users chose the feature; you did not assign it",
+                   "body": [
+                     "Nobody split these accounts into two groups. The users sorted themselves — and whatever made a team organised enough to adopt Boards in week one is the same thing that makes them still be there in week twelve.",
+                     "The number is accurate and the action it suggests is unsupported. That gap is the whole lesson: correct data plus a self-selected group tells you who these people are, not what the feature did to them."
+                   ],
+                   "citation": "Selection effect · correlation is not causation" } },
+
+    { "ordinal": 7, "kind": "panel", "scene": "office-desk-cluster", "meter": -3,
+      "cast": [{ "member": "priya", "mood": "neutral", "position": "left" },
+               { "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "Two ways forward. Ship it to everyone, or hold a slice back and find out." }] },
+
+    { "ordinal": 8, "kind": "framework", "scene": "whiteboard", "meter": -1,
+      "payload": { "name": "Cause or Company", "version": "1.0",
+                   "rungs": [
+                     { "label": "Who put them in the group?",
+                       "detail": "If the user did, you have a description of a type of person. If you did, at random, you have a result." },
+                     { "label": "Name one thing that could cause both",
+                       "detail": "Team size, budget, how organised they already are. If you can name it in ten seconds, the correlation is probably it." },
+                     { "label": "What would the sceptical version cost to run?",
+                       "detail": "A holdout is usually cheaper than the roadmap you were about to spend on the wrong thing." }
+                   ] } },
+
+    { "ordinal": 9, "kind": "panel", "scene": "office-openplan", "meter": 2,
+      "narration": "They hold back a tenth of new accounts at random. No Boards in onboarding, no prompt, nothing.",
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "dev", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Six weeks. Then we look once." }] },
+
+    { "ordinal": 10, "kind": "device", "scene": "office-desk-cluster", "meter": -5,
+      "narration": "Boards in onboarding tripled adoption. It moved retention by less than a point.",
+      "cast": [{ "member": "maya", "mood": "shock", "position": "mid" }],
+      "payload": { "title": "Holdout, six weeks",
+                   "rows": [["Boards adoption — treated", "63%"],
+                            ["Boards adoption — held back", "19%"],
+                            ["90-day retention — treated", "38.1%"],
+                            ["90-day retention — held back", "37.6%"]] } },
+
+    { "ordinal": 11, "kind": "panel", "scene": "office-empty-evening", "meter": -6,
+      "narration": "Adoption moved. Retention did not. The feature was a symptom of a good account, never a cause of one.",
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "I nearly spent two quarters on this." }] },
+
+    { "ordinal": 12, "kind": "quiz", "scene": "office-desk-cluster", "meter": 4,
+      "payload": { "question": "Boards users retained at 71% against 24%. Why did shipping Boards not move retention?",
+                   "options": [
+                     { "key": "A", "label": "The onboarding change failed to drive adoption", "correct": false,
+                       "feedback": "Adoption went from 19% to 63% — the change worked. That is what makes this result useful: the feature spread and retention still did not follow." },
+                     { "key": "B", "label": "Teams who adopt Boards were already the ones who would stay", "correct": true,
+                       "feedback": "Right. The users sorted themselves, so the split described a kind of team rather than an effect. Assigning Boards at random removed the sorting, and the gap went with it." },
+                     { "key": "C", "label": "The 8,940 accounts were too few to detect the effect", "correct": false,
+                       "feedback": "Nearly nine thousand accounts is ample for a gap that size. A bigger sample measures a self-selected split more precisely; it does not turn it into a cause." }
+                   ] } },
+
+    { "ordinal": 13, "kind": "panel", "scene": "meeting-room", "meter": 7,
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" },
+               { "member": "priya", "mood": "happy", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "The holdout cost us six weeks and saved us two quarters." },
+                  { "speaker": "priya", "kind": "speech", "text": "Keep it. Make it the habit." }] },
+
+    { "ordinal": 14, "kind": "lookahead", "meter": 9,
+      "payload": { "text": "A group the users sorted themselves into describes them; it does not prove what you did to them. Next: when three angry emails should change the roadmap, and when they should not." },
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }] }
+  ],
+
+  "revision_cards": [
+    { "front": "Why can't a usage-versus-retention split justify shipping the feature?",
+      "back": "The users put themselves in the groups. Whatever made them adopt early may be what makes them retain, so the split describes a type of user, not an effect of the feature." },
+    { "front": "Cause or Company — the three checks",
+      "back": "1. Who put them in the group — you at random, or themselves? 2. Name one thing that could cause both. 3. What would a holdout cost, against the roadmap you were about to commit?" }
+  ],
+
+  "meta": {
+    "concepts_introduced": ["selection-effect", "correlation-vs-causation", "holdout-test", "adoption-vs-outcome"],
+    "frameworks_used": ["Cause or Company v1.0"],
+    "situation_summary": "PM finds a 3x retention split by feature usage, runs a holdout instead of shipping on it, and finds the feature drove adoption but not retention"
+  }
+}

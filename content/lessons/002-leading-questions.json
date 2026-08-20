@@ -1,0 +1,135 @@
+{
+  "_comment": [
+    "HAND-AUTHORED. Volume I · Seeing Reality · Lesson 2.",
+    "",
+    "Sits deliberately next to lesson 1. Lesson 1 is about who you ASKED — a sample",
+    "that excluded the people it was about. This one is about WHAT you asked: a",
+    "sample can be perfect and the question still guarantees the answer.",
+    "",
+    "Distinct concepts, distinct framework and distinct revision cards from lesson 1.",
+    "Scenes are restricted to the five keys that already have approved artwork, so",
+    "this lesson costs no image generation."
+  ],
+
+  "lesson": {
+    "module_id": 1,
+    "number": 2,
+    "title": "You Asked Until You Heard Yes",
+    "premise_protagonist": "maya",
+    "premise_situation": "Maya books six interviews to confirm that teams want a shared inbox, asks every one of them whether it would help, gets six yeses, and learns that a question nobody can answer no to has told her nothing",
+    "arc_type": "investigation",
+    "difficulty": "L100",
+    "status": "draft"
+  },
+
+  "frames": [
+    { "ordinal": 1, "kind": "title",
+      "payload": { "kicker": "Volume I · Seeing Reality · Lesson 2",
+                   "title": "You Asked Until You Heard Yes",
+                   "duration": "5 min" },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] },
+
+    { "ordinal": 2, "kind": "panel", "scene": "office-openplan", "meter": 4,
+      "narration": "Maya has a hunch: teams want a shared inbox. She books six interviews to confirm it.",
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Six calls and I'll have my answer." }] },
+
+    { "ordinal": 3, "kind": "panel", "scene": "office-desk-cluster", "meter": 3,
+      "cast": [{ "member": "priya", "mood": "neutral", "position": "left" },
+               { "member": "maya", "mood": "happy", "position": "mid" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "What are you actually asking them?" },
+                  { "speaker": "maya", "kind": "speech", "text": "Whether a shared inbox would help their team." }] },
+
+    { "ordinal": 4, "kind": "device", "scene": "office-desk-cluster", "meter": -1,
+      "narration": "Six interviews. Six yeses. Maya starts writing the summary before the last call has finished.",
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" }],
+      "payload": { "title": "Interview tally",
+                   "rows": [["Interviews run", "6"],
+                            ["Said it would help", "6"],
+                            ["Said it would not", "0"],
+                            ["Asked what they'd give up for it", "0"]] } },
+
+    { "ordinal": 5, "kind": "panel", "scene": "meeting-room", "meter": -4,
+      "cast": [{ "member": "maya", "mood": "happy", "position": "mid" },
+               { "member": "priya", "mood": "think", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Six out of six. Nobody said no." },
+                  { "speaker": "priya", "kind": "speech", "text": "That's the part that should worry you." }] },
+
+    { "ordinal": 6, "kind": "panel", "scene": "meeting-room", "meter": -7,
+      "cast": [{ "member": "dev", "mood": "frustrated", "position": "left" },
+               { "member": "maya", "mood": "worried", "position": "right" }],
+      "bubbles": [{ "speaker": "dev", "kind": "speech", "text": "You asked if it would help. Everything helps, if it's free." }] },
+
+    { "ordinal": 7, "kind": "principle", "scene": "office-desk-cluster", "meter": -8,
+      "payload": { "title": "A question that can only be answered yes has told you nothing",
+                   "body": [
+                     "\"Would this help?\" costs the person answering it precisely nothing. They are not choosing it over anything, not paying for it, and not living with it. Agreement is the cheapest thing a user can give you, so it is the least informative.",
+                     "Maya's sample was fine. All six were the right people. The failure was upstream of the sample: the question had one available answer, so six interviews produced one data point repeated six times."
+                   ],
+                   "citation": "Confirmation bias · leading questions" } },
+
+    { "ordinal": 8, "kind": "panel", "scene": "office-empty-evening", "meter": -6,
+      "narration": "She rereads her notes. Every question named the feature first. Not one asked what it would replace.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "I wasn't testing the idea. I was introducing it." }] },
+
+    { "ordinal": 9, "kind": "framework", "scene": "whiteboard", "meter": -3,
+      "payload": { "name": "The Leading Question Test", "version": "1.0",
+                   "rungs": [
+                     { "label": "Could they have said no?",
+                       "detail": "If no is not a realistic answer to your question, you are not measuring demand. You are measuring politeness." },
+                     { "label": "What does yes cost them?",
+                       "detail": "Money, time, a workflow they already have, a tool they already pay for. A yes that costs nothing predicts nothing." },
+                     { "label": "Did you name the solution first?",
+                       "detail": "Ask about the last time the problem happened. If you say the feature's name, you have handed them the answer." }
+                   ] } },
+
+    { "ordinal": 10, "kind": "panel", "scene": "office-desk-cluster", "meter": -1,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "dev", "mood": "neutral", "position": "left" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Let me ask it the other way round." }] },
+
+    { "ordinal": 11, "kind": "device", "scene": "office-desk-cluster", "meter": 3,
+      "narration": "Same six teams. New question: what would you stop paying for to get this?",
+      "cast": [{ "member": "maya", "mood": "shock", "position": "mid" }],
+      "payload": { "title": "Interview tally — second pass",
+                   "rows": [["Interviews run", "6"],
+                            ["Would drop a paid tool for it", "1"],
+                            ["Already solved it in a spreadsheet", "4"],
+                            ["Wanted it, would not swap anything", "5"]] } },
+
+    { "ordinal": 12, "kind": "quiz", "scene": "office-desk-cluster", "meter": 5,
+      "payload": { "question": "Six of six said the shared inbox would help. What did that actually establish?",
+                   "options": [
+                     { "key": "A", "label": "Strong demand — six out of six is unanimous", "correct": false,
+                       "feedback": "Unanimity is the warning sign, not the evidence. A question with no cost attached gets agreement from almost everyone, so 6/6 and 60/60 would tell you the same nothing." },
+                     { "key": "B", "label": "That the idea is not objectionable", "correct": true,
+                       "feedback": "Right — and that is all. They agreed it would help, which is free to say. The second pass is what found the signal: four had already solved it themselves." },
+                     { "key": "C", "label": "Nothing, because six interviews is too small a sample", "correct": false,
+                       "feedback": "Sample size was not the problem. Six well-chosen interviews can settle a question — but not this question. Six hundred leading questions would still be one data point." }
+                   ] } },
+
+    { "ordinal": 13, "kind": "panel", "scene": "meeting-room", "meter": 8,
+      "cast": [{ "member": "priya", "mood": "happy", "position": "left" },
+               { "member": "maya", "mood": "proud", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Four of them built it in a spreadsheet already." },
+                  { "speaker": "priya", "kind": "speech", "text": "That's worth more than six yeses." }] },
+
+    { "ordinal": 14, "kind": "lookahead", "meter": 9,
+      "payload": { "text": "Agreement is free, so it is worthless. Ask what a yes would cost them. Next: what to do when the number moves and you cannot tell what moved it." },
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }] }
+  ],
+
+  "revision_cards": [
+    { "front": "Why is \"would this help?\" a broken research question?",
+      "back": "Saying yes costs the user nothing — no money, no workflow, no trade-off — so almost everyone agrees. You measure politeness, not demand." },
+    { "front": "The Leading Question Test — the three checks",
+      "back": "1. Could they realistically have said no? 2. What does a yes cost them? 3. Did you name the solution before they named the problem?" }
+  ],
+
+  "meta": {
+    "concepts_introduced": ["leading-questions", "confirmation-bias", "willingness-to-trade", "interview-design"],
+    "frameworks_used": ["The Leading Question Test v1.0"],
+    "situation_summary": "PM asks six teams whether a feature would help, gets six yeses, and learns that a costless question produces agreement rather than evidence"
+  }
+}

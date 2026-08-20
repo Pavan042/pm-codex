@@ -1,0 +1,118 @@
+{
+  "_comment": [
+    "HAND-AUTHORED golden fixture for the churn-review lesson. Fields match db/01-schema.sql and the output contract in spec/M2-generation-engine.md R3.1.",
+    "Exercises all 7 frame kinds. Validates with tools/validate_lesson.py."
+  ],
+
+  "lesson": {
+    "module_id": null,
+    "number": 2,
+    "title": "The Dashboard That Lied",
+    "premise_protagonist": "sam",
+    "premise_situation": "Sam trusts a dashboard of active users, ships the top request, and never notices the population that left until a churn review shows the sample excluded them.",
+    "arc_type": "investigation",
+    "difficulty": "L200",
+    "status": "draft"
+  },
+
+  "frames": [
+    { "ordinal": 1, "kind": "title",
+      "payload": { "kicker": "Volume II · Products Before Metrics · Lesson 2",
+                   "title": "The Dashboard That Lied",
+                   "duration": "4 min" },
+      "cast": [{ "member": "sam", "mood": "neutral", "position": "mid" }] },
+
+    { "ordinal": 2, "kind": "panel", "scene": "office-openplan", "meter": 5,
+      "narration": "Sam has been a PM for two years. Churn is up, and the weekly dashboard says the product is fine.",
+      "cast": [{ "member": "sam", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "thought", "text": "The numbers look fine." }] },
+
+    { "ordinal": 3, "kind": "panel", "scene": "office-desk-cluster", "meter": 2,
+      "cast": [{ "member": "sam", "mood": "think", "position": "mid" },
+               { "member": "maya", "mood": "neutral", "position": "left" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Which users answered the survey?" },
+                  { "speaker": "sam", "kind": "speech", "text": "Everyone who matters." }] },
+
+    { "ordinal": 4, "kind": "device", "scene": "office-desk-cluster", "meter": -2,
+      "narration": "Four hundred responses. One request louder than the rest. The churn column is empty.",
+      "cast": [{ "member": "maya", "mood": "shock", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Churn is blank. We only counted the active ones." }],
+      "payload": { "screen": "churn-review",
+                   "title": "Weekly active",
+                   "rows": [["Signed up", "1,204"],
+                            ["Active 7d", "312"],
+                            ["Churned", "?"]] } },
+
+    { "ordinal": 5, "kind": "panel", "scene": "meeting-room", "meter": -5,
+      "narration": "The people who had left could not answer a survey inside a product they had stopped opening.",
+      "cast": [{ "member": "sam", "mood": "worried", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "We never asked them why." }] },
+
+    { "ordinal": 6, "kind": "panel", "scene": "office-empty-evening", "meter": -8,
+      "cast": [{ "member": "sam", "mood": "think", "position": "left" },
+               { "member": "maya", "mood": "think", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "A survey of survivors misses the missing." }] },
+
+    { "ordinal": 7, "kind": "principle", "scene": "office-desk-cluster", "meter": -6,
+      "payload": { "title": "You cannot learn why people leave from the people who stayed",
+                   "body": [
+                     "Every study has a door. An active-user dashboard only sees the people still opening the product, so a churn review built that way excludes, by construction, every person it is about.",
+                     "The 412 answers were not wrong. They answered a different question: what would make an already-satisfied user slightly more satisfied."
+                   ],
+                   "citation": "Survivorship bias" } },
+
+    { "ordinal": 8, "kind": "framework", "scene": "whiteboard", "meter": -3,
+      "payload": { "name": "The Sample Gap", "version": "1.0", "kind": "ladder",
+                   "rungs": [
+                     { "label": "Who could have answered this?",
+                       "detail": "Name the population the question is actually about — not the one you have access to." },
+                     { "label": "Who actually answered?",
+                       "detail": "Describe the sample honestly, including how they were reached. The method is part of the sample." },
+                     { "label": "Who is missing, and would they disagree?",
+                       "detail": "If the missing group would have answered differently, what you have is not evidence." }
+                   ] } },
+
+    { "ordinal": 9, "kind": "quiz", "scene": "office-desk-cluster", "meter": 4,
+      "payload": { "question": "Why did the churn review miss the departed users?",
+                   "options": [
+                     { "key": "A", "label": "They never logged the event", "correct": false,
+                       "feedback": "They logged it — no one read that column. The data was there; the sample was the problem." },
+                     { "key": "B", "label": "The sample only included active users", "correct": true,
+                       "feedback": "Right. Survivors cannot tell you about the leavers, so the population the review was about was structurally absent." },
+                     { "key": "C", "label": "The product was broken", "correct": false,
+                       "feedback": "The product was fine. The question was asked of the wrong people, which is a sampling failure, not a product failure." }
+                   ] } },
+
+    { "ordinal": 10, "kind": "panel", "scene": "office-desk-cluster", "meter": 0,
+      "narration": "Sam re-runs the funnel on everyone who ever signed up. The churn column fills in.",
+      "cast": [{ "member": "sam", "mood": "proud", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "Now I see the whole picture." }] },
+
+    { "ordinal": 11, "kind": "panel", "scene": "meeting-room", "meter": 4,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "left" },
+               { "member": "sam", "mood": "happy", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Ship for the people who left too." }] },
+
+    { "ordinal": 12, "kind": "panel", "scene": "office-openplan", "meter": 8,
+      "narration": "They read every cancelled account. Not one mentioned the top request.",
+      "cast": [{ "member": "sam", "mood": "happy", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "The leavers had the real signal." }] },
+
+    { "ordinal": 13, "kind": "lookahead", "meter": 8,
+      "payload": { "text": "A sample that excludes the people you are studying is not evidence. Next: how many cancelled accounts is enough to change a roadmap." },
+      "cast": [{ "member": "sam", "mood": "think", "position": "mid" }] }
+  ],
+
+  "revision_cards": [
+    { "front": "Why can't an active-user dashboard explain churn?",
+      "back": "Everyone it sees is still using the product. The population you're studying has already left — excluded by construction, not by chance." },
+    { "front": "The Sample Gap — the three questions",
+      "back": "1. Who could have answered? 2. Who actually answered? 3. Who is missing, and would they disagree? If the missing group would answer differently, it isn't evidence." }
+  ],
+
+  "meta": {
+    "concepts_introduced": ["survivorship-bias", "sampling-frame", "churn-research", "evidence-vs-anecdote"],
+    "frameworks_used": ["The Sample Gap v1.0"],
+    "situation_summary": "PM trusts an active-user dashboard, ships the top request, learns the sample excluded everyone who left"
+  }
+}

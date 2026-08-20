@@ -17,13 +17,13 @@
  *      output that satisfies no schema at all.
  */
 import 'server-only';
-import Anthropic from '@anthropic-ai/sdk';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { ARC_TYPES, FRAME_KINDS, MOODS, POSITIONS } from '@/lib/types';
 import { validateLesson, ValidationError, type DraftLesson, type Vocabulary } from '@/lib/validate';
 import { BUBBLE_MAX, CARDS_EXACT, FRAMES_MAX, FRAMES_MIN, NARRATION_MAX } from '@/lib/validate';
 
-const MODEL = 'claude-opus-5';
+/** Gemini text model for lesson drafting. Env-overridable — ids move. */
+const MODEL = process.env.GEMINI_LESSON_MODEL ?? 'gemini-3.6-flash';
 
 export type Roster = {
   cast: { key: string; name: string; role: string | null; bio: string | null }[];
@@ -173,14 +173,153 @@ Write like a colleague telling you what happened, not like a textbook. Concrete 
 Do not write text into any picture. Signs, labels, dashboards and whiteboards are drawn blank, and the app renders any words on top.`;
 }
 
-function userPrompt(brief: string, extra?: string): string {
+/**
+ * What "effort" buys, now that the provider is Gemini.
+ *
+ * The Anthropic path had a first-class `output_config.effort` knob and this was
+ * passed straight to it. Gemini has no equivalent, and for a while after the
+ * swap the CMS still offered three options that changed NOTHING — a control
+ * that lies is worse than one that is missing, because the reviewer draws
+ * conclusions from it.
+ *
+ * So effort is expressed as the thing it was really being used for: how long a
+ * lesson to write. The floor and ceiling stay inside the validator's
+ * FRAMES_MIN/FRAMES_MAX, so no setting can ask for a lesson that would then be
+ * rejected.
+ */
+const EFFORT_FRAMES: Record<'low' | 'medium' | 'high', number> = {
+  low: 12,
+  medium: 14,
+  high: 16,
+};
+
+function userPrompt(brief: string, effort: 'low' | 'medium' | 'high', extra?: string): string {
+  const target = EFFORT_FRAMES[effort] ?? EFFORT_FRAMES.high;
   return `Write a lesson from this premise.
 
 <premise>
 ${brief}
 </premise>
 ${extra ? `\n${extra}\n` : ''}
+Aim for about ${target} frames — this one is a ${
+    effort === 'low' ? 'short' : effort === 'medium' ? 'standard' : 'full-length'
+  } lesson. Stay within ${FRAMES_MIN}-${FRAMES_MAX} either way.
+
 Cast the protagonist from the roster. Choose the arc type that fits the premise rather than defaulting to failure_recovery.`;
+}
+
+/**
+ * Gemini text provider for lesson drafting.
+ *
+ * Plain fetch, no SDK — the same choice as lib/images/gemini.ts: a single POST
+ * does not justify a dependency. Gemini returns the JSON lesson inline in the
+ * response body, so there is no model-supplied URL to fetch and no SSRF surface.
+ */
+const GEMINI_LESSON_HOST = 'generativelanguage.googleapis.com';
+const GEMINI_LESSON_BASE = `https://${GEMINI_LESSON_HOST}/v1beta`;
+const GEMINI_LESSON_TIMEOUT_MS = 180_000;
+
+function geminiApiKey(): string {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) {
+    throw new Error(
+      'GEMINI_API_KEY is not set. Lesson drafting is the one part of this site that calls a model — ' +
+        'add the key to web/.env.local and restart the dev server (Next.js reads env at boot).',
+    );
+  }
+  return key;
+}
+
+/**
+ * Gemini's responseSchema rejects `additionalProperties`, so it is dropped.
+ *
+ * THIS IS A REAL WEAKENING, not a formatting detail: the schema no longer
+ * forbids extra keys, so the model may return properties nobody asked for. What
+ * makes it survivable is that the schema was never the last line of defence —
+ * `validateLesson()` runs on the parsed object afterwards, reads its vocabulary
+ * from the live database, and rejects anything it does not recognise. The
+ * closed frame vocabulary is enforced there (M8 R3.2), not here.
+ *
+ * If the provider ever gains support for it, put it back: two checks are better
+ * than one, and this one costs nothing.
+ */
+function stripUnsupported(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(stripUnsupported);
+  if (node && typeof node === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(node)) {
+      if (k === 'additionalProperties') continue;
+      out[k] = stripUnsupported(v);
+    }
+    return out;
+  }
+  return node;
+}
+
+async function generateWithGemini(
+  system: string,
+  prompt: string,
+  schema: unknown,
+): Promise<{
+  text: string;
+  usageMetadata: {
+    promptTokenCount?: number;
+    candidatesTokenCount?: number;
+    cachedContentTokenCount?: number;
+  };
+}> {
+  const key = geminiApiKey();
+  const res = await fetch(
+    `${GEMINI_LESSON_BASE}/models/${encodeURIComponent(MODEL)}:generateContent`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: stripUnsupported(schema),
+          maxOutputTokens: 16000,
+        },
+      }),
+      signal: AbortSignal.timeout(GEMINI_LESSON_TIMEOUT_MS),
+      cache: 'no-store',
+    },
+  );
+
+  if (!res.ok) {
+    throw new Error(
+      `Gemini lesson generation failed (HTTP ${res.status}). ${(await res.text()).slice(0, 600)}`,
+    );
+  }
+
+  const body = (await res.json()) as {
+    candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
+    promptFeedback?: { blockReason?: string };
+    usageMetadata?: {
+      promptTokenCount?: number;
+      candidatesTokenCount?: number;
+      cachedContentTokenCount?: number;
+    };
+  };
+
+  if (body.promptFeedback?.blockReason) {
+    throw new Error(
+      `The prompt was blocked by the provider's safety filter (${body.promptFeedback.blockReason}). ` +
+        'Rephrase the premise and try again.',
+    );
+  }
+
+  const text = (body.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('').trim();
+  if (!text) {
+    const why = body.candidates?.[0]?.finishReason;
+    throw new Error(
+      `Gemini returned no lesson JSON${why ? ` (finishReason: ${why})` : ''}. Try a clearer premise.`,
+    );
+  }
+
+  return { text, usageMetadata: body.usageMetadata ?? {} };
 }
 
 export type GenerateResult = {
@@ -198,15 +337,7 @@ export type GenerateResult = {
  * raised: a silent second attempt at a refused request just burns money.
  */
 export async function generateLesson(brief: string, opts?: { effort?: 'low' | 'medium' | 'high' }): Promise<GenerateResult> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) {
-    throw new Error(
-      'ANTHROPIC_API_KEY is not set. Generation is the one part of this site that calls a model — ' +
-        'add the key to web/.env.local and restart the dev server (Next.js reads env at boot).',
-    );
-  }
-
-  const client = new Anthropic({ apiKey });
+  geminiApiKey(); // fail fast with a friendly error before any other work
   const roster = await loadRoster();
   if (!roster.cast.length) throw new Error('No cast members in the database — nothing to cast a lesson with.');
   if (!roster.scenes.length) throw new Error('No scenes in the database — nothing to set a lesson in.');
@@ -218,45 +349,24 @@ export async function generateLesson(brief: string, opts?: { effort?: 'low' | 'm
 
   const schema = buildSchema(roster);
   const system = systemPrompt(roster);
+  const effort = opts?.effort ?? 'high';
   const usage = { input: 0, output: 0, cacheRead: 0 };
   let carryOver: string | undefined;
 
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const response = await client.messages.create({
-      model: MODEL,
-      max_tokens: 16000,
-      output_config: {
-        effort: opts?.effort ?? 'high',
-        format: { type: 'json_schema', schema },
-      },
-      // The roster and the rules never vary, so they cache. Only the premise
-      // below the breakpoint changes between lessons.
-      system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
-      messages: [{ role: 'user', content: userPrompt(brief, carryOver) }],
-    });
+    const { text, usageMetadata } = await generateWithGemini(
+      system,
+      userPrompt(brief, effort, carryOver),
+      schema,
+    );
 
-    usage.input += response.usage.input_tokens ?? 0;
-    usage.output += response.usage.output_tokens ?? 0;
-    usage.cacheRead += response.usage.cache_read_input_tokens ?? 0;
-
-    // Check before reading content — a refusal returns 200 with no usable body,
-    // and indexing content[0] on one throws something unhelpful.
-    if (response.stop_reason === 'refusal') {
-      throw new Error(
-        'The model declined this premise. Rephrase it, or pick a different subject. ' +
-          (response.stop_details?.explanation ?? ''),
-      );
-    }
-    if (response.stop_reason === 'max_tokens') {
-      throw new Error('The response was cut off before it finished. Try a shorter, more focused premise.');
-    }
-
-    const text = response.content.find((b) => b.type === 'text');
-    if (!text || text.type !== 'text') throw new Error('The model returned no text to parse.');
+    usage.input += usageMetadata.promptTokenCount ?? 0;
+    usage.output += usageMetadata.candidatesTokenCount ?? 0;
+    usage.cacheRead += usageMetadata.cachedContentTokenCount ?? 0;
 
     let parsed: unknown;
     try {
-      parsed = JSON.parse(text.text);
+      parsed = JSON.parse(text);
     } catch {
       throw new Error('The model returned something that is not valid JSON.');
     }

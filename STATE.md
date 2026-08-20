@@ -92,6 +92,54 @@ invented scene key is rejected and no file is written), resolves cast and scene 
 subselects rather than baking in ids, and replaces frames wholesale on re-run while leaving
 `status` / `visibility` / `published_at` untouched — so regenerating can never unpublish.
 
+### Lessons 2, 3 and 4 — authored, validated, SQL generated, NOT YET RUN
+
+Three new lessons for **Volume I · Seeing Reality**, hand-authored. `db/08-insert-lessons-002-004.sql`
+is generated and waiting to be run.
+
+| # | Title | Concept | Depth | Arc |
+|---|---|---|---|---|
+| 2 | You Asked Until You Heard Yes | Leading questions | L100 | `investigation` |
+| 3 | The Feature That Caused Nothing | Selection effect | L200 | `two_paths` |
+| 4 | Three Angry Emails | Base rate neglect | L200 | `dilemma` |
+
+14 frames each, all seven frame kinds, Maya as protagonist throughout — which the roster asks for
+(`cast_members.bio` calls her "the protagonist, carries most lessons"; Sam is the *commercial*
+counterpart who brings the request, not a PM lead).
+
+**They deliberately use only the five scene keys that already have artwork**
+(`office-openplan`, `office-desk-cluster`, `meeting-room`, `office-empty-evening`, `whiteboard`), so
+all three cost **zero image generation**. That is the lazy-scene economics working as designed: the
+library filled up once for lesson 1 and three more lessons drew on it for free.
+
+Each has its own framework, its own concepts and its own revision cards — checked, not assumed:
+
+- L2 *The Leading Question Test v1.0* — could they have said no; what does yes cost; did you name the solution first
+- L3 *Cause or Company v1.0* — who put them in the group; name one thing that could cause both; what would a holdout cost
+- L4 *Denominator First v1.0* — how many out of how many; how bad for those affected; who are they and are they load-bearing
+
+Lesson 4's turn is deliberately **not** "ignore the loud minority". The denominator says 0.07% and
+that reasoning is correct — and the three accounts still matter, because they carry 31% of revenue.
+A lesson whose moral is "always check the denominator" teaches a reflex; this one teaches that volume
+and severity are different questions.
+
+### `content/lessons/002-churn-review.json` is REJECTED — do not insert it
+
+It passes `validate_lesson.py`, and it is not publishable. **This is the single most useful thing to
+know about the generation pipeline: passing validation is not the same as being any good.**
+
+| Problem | Detail |
+|---|---|
+| It is lesson 1 re-skinned | `concepts_introduced` **identical** to lesson 1, `frameworks_used` identical, revision card 2 **word-for-word identical**, same premise beat for beat with Sam substituted for Maya. Two tiles, one lesson — and because search indexes concepts, both would match the same queries |
+| Three numbers for one fact | Narration says "Four hundred responses", the device shows `Active 7d 312`, the principle says "The 412 answers" |
+| Two undeclared payload keys | `payload.screen` on the device frame and `kind: "ladder"` on the framework. **Neither validator knows either key** — this is the stripped `additionalProperties` showing up in real output |
+| Miscast protagonist | Sam is the commercial counterpart per the roster, not a PM running a churn review |
+| A false comment | Its `_comment` claims "HAND-AUTHORED golden fixture" |
+
+Left on disk rather than deleted — it is untracked, so deleting it is unrecoverable, and it is a
+useful specimen of what a plausible-but-derivative draft looks like. It is **not** referenced by any
+SQL file.
+
 ### Renderer — working prototype
 `prototype/lesson-renderer.html` — open it directly, click or arrow-key through.
 M5 R3.3 end to end with zero app infrastructure. Loads `prototype/fixture.js`
@@ -346,9 +394,32 @@ lesson site, and `/cms` for authoring.
 | `/lessons` | The volume-ordered sub-view. Card grid + volume / story-shape filter rail |
 | `/setup` | The old setup/health page, moved here |
 
-**Not built yet:**
-1. `/cms/new` — the brief → draft form, linked from the CMS nav, and now the **only** 404 in the
-   app. `draftLesson` already exists behind it and needs `ANTHROPIC_API_KEY`.
+**Every route in the app now exists. There are no 404s left.**
+
+### `/cms/new` — built, and the drafting model is now GEMINI, not Claude
+
+`/cms/new` (`page.tsx` + `new-lesson-form.tsx`) is the brief → draft form. A client component, for
+the same reason as the scene generate form: drafting takes tens of seconds and a plain form that
+sits there with no pending state is indistinguishable from a broken one.
+
+**`lib/generate.ts` was switched from Claude Opus to Gemini.** `ANTHROPIC_API_KEY` was never
+obtained and `GEMINI_API_KEY` was already set and working for text, so this was the difference
+between M2 existing and M2 being blocked indefinitely. `MODEL` is
+`process.env.GEMINI_LESSON_MODEL ?? 'gemini-3.6-flash'`, called with plain `fetch` like
+`lib/images/gemini.ts`.
+
+> **This is a decision about lesson quality, and lesson writing is the product.** Revisit it the
+> moment an Anthropic key exists. `@anthropic-ai/sdk` is still in `package.json` and now unused —
+> left there deliberately, because restoring the old path is otherwise a dependency install as well
+> as a revert.
+
+Three things the swap broke, all now fixed:
+
+| Was | Fix |
+|---|---|
+| **The Effort control did nothing.** Anthropic had a first-class `output_config.effort`; Gemini has no equivalent, so the setting was read, threaded through `draftLesson`, passed into `generateLesson` — and dropped. The form still promised "fewer frames" / "full ~16-frame lesson" | Effort is now `EFFORT_FRAMES` (12 / 14 / 16) injected into the user prompt, clamped inside the validator's `FRAMES_MIN`/`FRAMES_MAX`. The labels state the numbers, so the claim is checkable |
+| **The "Vol N ·" prefix never rendered** in the module dropdown. `volumes` is a to-ONE embed and PostgREST returns an **object**, but the code read `vols[0]` — always undefined, so every module looked unplaced. Silent, because the cast to `[]` kept TypeScript quiet | Reads it as an object, matching `lib/lessons.ts` and `lib/cms.ts`. Verified: the dropdown now shows `Vol 1 · Seeing Reality` |
+| **`additionalProperties` is stripped** from the schema — Gemini rejects the key — so the model may return properties nobody asked for | Cannot be fixed at the provider, so it is documented at the site. `validateLesson()` is the real gate and always was: it reads its vocabulary from the live DB and enforces the closed frame vocabulary (M8 R3.2). **This weakening is not theoretical** — see the rejected lesson below, which came back with two undeclared keys |
 
 ### The public site — homepage and catalogue, done 2026-08-10
 
@@ -561,10 +632,13 @@ Other deployment facts:
 
 ## Blocked on the user
 
-1. **Run the regenerated `db/07-insert-lesson-001.sql`** in the Supabase SQL Editor. It now carries
-   `difficulty` and `concepts`, which the homepage's depth filter and concept search read. Safe to
-   re-run; frames are replaced wholesale and status/visibility/published_at are untouched, so it
-   cannot unpublish lesson 1.
+1. **Run two SQL files** in the Supabase SQL Editor, in this order. Both are safe to re-run and
+   neither can unpublish anything.
+   - `db/07-insert-lesson-001.sql` — regenerated, now carries `difficulty` and `concepts`, which the
+     homepage's depth filter and concept search read.
+   - `db/08-insert-lessons-002-004.sql` — lessons 2, 3 and 4. They land as **`draft` + `members`**,
+     so running it changes nothing a visitor can see. Publishing is two more clicks per lesson on
+     `/cms` (Publish, then Public) — deliberately, per migration 002.
 2. The two RLS verification queries above — **still never run**, and they are the highest-value
    untested thing in the schema now that a lesson is genuinely public.
 3. A git remote, for deploying.

@@ -53,3 +53,6 @@ desktop.ini
 #   assets/scenes/       same reasoning once photographs land
 #   content/lessons/     hand-authored curriculum
 #   db/                  schema and seeds
+
+# Agent tooling scratch state — not project source.
+.superbrain/
