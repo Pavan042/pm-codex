@@ -47,7 +47,7 @@
     { "ordinal": 4, "kind": "panel", "scene": "meeting-room", "meter": 3,
       "cast": [{ "member": "maya", "mood": "happy", "position": "mid" },
                { "member": "sam", "mood": "happy", "position": "right" }],
-      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "So we push Boards into onboarding and retention goes up." },
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "So we add Boards to onboarding and retention goes up." },
                   { "speaker": "sam", "kind": "speech", "text": "I can sell that number tomorrow." }] },
 
     { "ordinal": 5, "kind": "panel", "scene": "meeting-room", "meter": -2,
@@ -117,7 +117,7 @@
                   { "speaker": "priya", "kind": "speech", "text": "Keep it. Make it the habit." }] },
 
     { "ordinal": 14, "kind": "lookahead", "meter": 9,
-      "payload": { "text": "A group the users sorted themselves into describes them; it does not prove what you did to them. Next: when three angry emails should change the roadmap, and when they should not." },
+      "payload": { "text": "When users sort themselves into a group, that group describes them — it does not prove what you did to them. Next: when three angry emails should change the roadmap, and when they should not." },
       "cast": [{ "member": "maya", "mood": "think", "position": "mid" }] }
   ],
 

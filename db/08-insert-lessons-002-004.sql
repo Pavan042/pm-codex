@@ -18,6 +18,12 @@
 --
 -- All three use only the five scene keys that already have approved artwork, so
 -- they cost no image generation.
+--
+-- NOTE ON THE SQL EDITOR WARNING: this file contains four `delete from
+-- lesson_frames` statements, each scoped to one lesson, which is how frames are
+-- replaced on regeneration. Supabase will warn about "destructive operations"
+-- and that warning is expected. It must NOT warn that the query creates a table
+-- — there is no DDL here at all. See the trap note in STATE.md.
 
 
 -- ======================================================================
@@ -234,7 +240,7 @@ insert into lesson_frames (lesson_id, ordinal, kind, scene_id, narration, bubble
    4),
   ((select id from lessons where module_id = 1 and number = 3), 4, 'panel', (select id from scenes where key = 'meeting-room'),
    null,
-   '[{"speaker":"maya","kind":"speech","text":"So we push Boards into onboarding and retention goes up."},{"speaker":"sam","kind":"speech","text":"I can sell that number tomorrow."}]'::jsonb,
+   '[{"speaker":"maya","kind":"speech","text":"So we add Boards to onboarding and retention goes up."},{"speaker":"sam","kind":"speech","text":"I can sell that number tomorrow."}]'::jsonb,
    '{}'::jsonb,
    3),
   ((select id from lessons where module_id = 1 and number = 3), 5, 'panel', (select id from scenes where key = 'meeting-room'),
@@ -285,7 +291,7 @@ insert into lesson_frames (lesson_id, ordinal, kind, scene_id, narration, bubble
   ((select id from lessons where module_id = 1 and number = 3), 14, 'lookahead', null,
    null,
    '[]'::jsonb,
-   '{"text":"A group the users sorted themselves into describes them; it does not prove what you did to them. Next: when three angry emails should change the roadmap, and when they should not."}'::jsonb,
+   '{"text":"When users sort themselves into a group, that group describes them — it does not prove what you did to them. Next: when three angry emails should change the roadmap, and when they should not."}'::jsonb,
    9);
 
 -- 3 · who is on screen. A real table, not jsonb, because "where does Maya

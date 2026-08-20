@@ -738,6 +738,24 @@ Build order from `spec/README.md`: `M1 → M7 → M6 → M2 → M9 → M5 → M3
   `to authenticated`. Verify seed data in the SQL editor (runs as `postgres`, bypasses RLS),
   which is why it disagrees with the app.
 - **Env changes need a dev-server restart.** Next.js reads them at boot.
+- **Lesson PROSE can trip the Supabase SQL Editor's issue detector, and the warning is a lie.**
+  Lesson 3 had a speech bubble reading *"So we push Boards into onboarding and retention goes up."*
+  Inside a generated `insert`, the literal string `into onboarding` reads to Supabase's static
+  analyser as `INSERT INTO onboarding` — so the editor reported **"This query creates a table without
+  enabling Row Level Security … clients may be able to access `onboarding`"** on a file containing
+  **zero DDL**. Two rounds of "that isn't my SQL, cancel it" were spent before the cause was found,
+  because every check of the *file* was correct: no `create table`, no `drop`, nothing but inserts
+  into three existing tables.
+  - The tell: dump every `into <word>` in the generated SQL and look for a target that is not
+    `lessons`, `lesson_frames` or `frame_cast`. Anything that looks like a plausible table name is a
+    false positive waiting to happen. `into a` / `into two` are harmless; `into onboarding` and
+    `into describes` are not.
+  - The fix is in the **JSON**, never the SQL — reword the line and regenerate. Lesson 3's two
+    offending sentences now read "add Boards **to** onboarding" and "When users sort themselves into
+    a group, that group describes them".
+  - Do not click **Run without RLS** to get past it. The warning is wrong, but that button is how a
+    table ends up world-readable, and the answer to a bogus warning is never to disable the control
+    it names.
 - **Supabase SQL Editor warns "destructive"** on any `DROP`. Our migrations use
   `drop policy if exists` before each `create` because Postgres has no
   `create policy if not exists`. Safe; safe to re-run.
