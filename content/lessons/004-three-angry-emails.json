@@ -11,7 +11,10 @@
     "arc_type dilemma: both readings of the evidence are defensible, and the",
     "protagonist has to hold both.",
     "",
-    "Scenes restricted to the five keys with approved artwork — no image cost."
+    "Scenes deliberately introduce NEW keys alongside reused ones. The library has to",
+    "grow per lesson: four lessons sharing five rooms put 22 frames in one of them.",
+    "A new key renders as its gradient until artwork is generated and approved,",
+    "which is a first-class fallback rather than a broken state."
   ],
 
   "lesson": {
@@ -37,7 +40,7 @@
       "cast": [{ "member": "maya", "mood": "worried", "position": "mid" }],
       "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Three in a week. Something is badly wrong." }] },
 
-    { "ordinal": 3, "kind": "panel", "scene": "meeting-room", "meter": 1,
+    { "ordinal": 3, "kind": "panel", "scene": "corridor-chat", "meter": 1,
       "cast": [{ "member": "sam", "mood": "frustrated", "position": "left" },
                { "member": "maya", "mood": "worried", "position": "mid" }],
       "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "Three customers in seven days. I need this on the roadmap this week." }] },
@@ -71,7 +74,7 @@
       "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Nought point nought seven percent. It's noise." },
                   { "speaker": "sam", "kind": "speech", "text": "Tell that to the three." }] },
 
-    { "ordinal": 8, "kind": "panel", "scene": "meeting-room", "meter": -5,
+    { "ordinal": 8, "kind": "panel", "scene": "one-to-one", "meter": -5,
       "cast": [{ "member": "priya", "mood": "think", "position": "left" },
                { "member": "maya", "mood": "neutral", "position": "mid" }],
       "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "You answered how many. You haven't answered who, or how bad." }] },
@@ -85,7 +88,7 @@
                             ["Export runs per week", "600+"],
                             ["Renewal date", "within 90 days"]] } },
 
-    { "ordinal": 10, "kind": "framework", "scene": "whiteboard", "meter": -3,
+    { "ordinal": 10, "kind": "framework", "scene": "whiteboard-wall", "meter": -3,
       "payload": { "name": "Denominator First", "version": "1.0",
                    "rungs": [
                      { "label": "How many, out of how many?",
@@ -112,7 +115,7 @@
                        "feedback": "Right action, wrong reason, and the reason is what you will reuse. \"Three in a week\" would have justified this at any volume. Acting on the numerator alone works until the week it does not." }
                    ] } },
 
-    { "ordinal": 13, "kind": "panel", "scene": "meeting-room", "meter": 8,
+    { "ordinal": 13, "kind": "panel", "scene": "canteen", "meter": 8,
       "cast": [{ "member": "maya", "mood": "proud", "position": "mid" },
                { "member": "sam", "mood": "happy", "position": "left" }],
       "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "We fix it. Not because there were three, because of which three." },

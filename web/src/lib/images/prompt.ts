@@ -172,6 +172,100 @@ ink, no pens, no erasers. It is an empty flat rectangle of colour and nothing
 else.
 
 Draw no people of any kind.`,
+
+  // ---- Round two: authored for lessons 2-4, 2026-08-21. ----
+  // The library has to GROW per lesson or every lesson looks like the last one.
+  // Four lessons sharing five keys put 22 frames in one room, which is what these
+  // are for. All four reuse the anchor's material vocabulary — warm-grey walls,
+  // pale grey-green flooring, light wood — because they are the same building.
+  //
+  // `call-multi` is deliberately NOT here. Its seed brief asks for a grid of call
+  // participants, which collides head-on with the no-people rule, and a framed
+  // rectangle of UI is exactly what made `whiteboard` fail three times: this LoRA
+  // reads a blank panel as a screen and fills it with invented text.
+
+  'one-to-one': `A small side room set for two, seen straight on. Two simple low chairs
+angled slightly towards each other, a small low side table between them, a
+closed door on the far wall, one narrow shelf with a plant. Warm-grey walls,
+pale grey-green flooring, light wood on the table and door. Soft even
+daylight from a window high on the left, outside the frame. Quiet and
+unremarkable — a room for a conversation nobody wants an audience for.
+
+The chairs and table sit to the right of centre and their far edges stay
+above the horizon line. Keep the left band and the centre band clear and
+quiet from the middle of the frame to the bottom edge: unbroken floor below,
+plain wall above, nothing standing in either.
+
+Draw no people of any kind. Every surface is blank.`,
+
+  'corridor-chat': `An office corridor seen along its length, opening into a wider breakout edge
+on the right. Plain walls, a run of low storage against the right wall, one
+closed door set flush in the left wall, a tall narrow window at the far end.
+Warm-grey walls, pale grey-green flooring, light wood on the door and
+storage. Soft even daylight from the window at the far end, which is small
+and distant. Ordinary and slightly anonymous — the place a decision gets
+changed on the way to somewhere else.
+
+The corridor recedes into the upper half of the frame and the storage run
+stays above the horizon line. The lower half is open floor, unbroken and
+quiet across the full width, with nothing standing in the left, centre or
+right band. Keep the floor clear of the doorway itself.
+
+Draw no people of any kind. Every surface is blank.`,
+
+  'home-desk': `A simple desk at home against a plain wall, seen from a short distance. One
+small desk with a bare wooden top, one plain chair pushed in, a closed slim
+laptop turned away from the viewer with its lid down, a mug, a low stack of
+two books, one small plant. A window high on the left, outside the frame.
+Warm off-white walls, pale wood flooring, light wood desk top. Domestic and
+calm rather than styled — smaller and softer than the office keys.
+
+The desk sits to the right of centre and its far edge stays above the
+horizon line. Keep the left band and the centre band clear and quiet from
+the middle of the frame to the bottom edge: unbroken floor below, plain wall
+above, nothing standing in either.
+
+Draw no people of any kind. The laptop is closed and every surface is
+blank.`,
+
+  'canteen': `An empty office canteen, seen across the room. Two or three long tables with
+plain light wood tops and simple benches, a serving counter along the far
+wall, tall windows above the counter. Warm-grey walls, pale grey-green
+flooring, light wood tables. Soft even daylight from the tall windows.
+Everyday and a little institutional — bright, hard-surfaced, unglamorous.
+
+THE ROOM IS EMPTY. No diners, no queue, no staff, no trays, no plates, no
+food on any surface.
+
+Every table sits entirely above the horizon line, receding into the upper
+half of the frame. The lower half is open floor: unbroken, quiet and clear
+across the full width, with nothing standing in the left, centre or right
+band and nothing lying on it.
+
+Draw no people of any kind. Every surface is blank.`,
+
+  // Same hazard as `whiteboard`, and the same mitigation: establish the ROOM
+  // first and let the boards arrive second. Leading with the board is what
+  // produced a device mockup with no room at all — see STATE.md.
+  'whiteboard-wall': `A plain workshop room interior with a visible wall and floor, seen straight
+on. Along the upper part of the far wall runs a continuous run of two large
+blank boards, thin frames, edge to edge. One simple chair at the far right
+edge of the frame, low and small. Warm-grey walls, pale grey-green flooring,
+light wood chair legs. Soft even daylight from a window high on the left,
+outside the frame.
+
+The board run occupies the upper half of the frame and its lower edge sits
+above the horizon line. The lower half of the frame is plain, empty floor
+across the full width. Keep the left band and the centre band quiet from the
+middle of the frame to the bottom edge.
+
+Every board surface is absolutely blank. No writing, no handwriting, no
+marker strokes, no letters, no numbers, no diagrams, no arrows, no boxes, no
+grids, no lines, no sticky notes, no magnets, no smudges, no ghosting or
+half-erased ink, no pens, no erasers. They are empty flat rectangles of
+colour and nothing else. They are boards on a wall, not screens or monitors.
+
+Draw no people of any kind.`,
 };
 
 /** Which tag slot means what. `db/03-seed-scenes.sql` documents the vocabulary. */

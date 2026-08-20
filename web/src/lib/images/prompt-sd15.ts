@@ -188,6 +188,54 @@ export const SD15_SUBJECTS: Record<string, string> = {
     'an empty office meeting room, a large clean empty whiteboard mounted on the far wall, ' +
     'nothing written on it, warm grey walls, pale grey-green floor, soft daylight, ' +
     'one small chair at the far right, wide empty floor across the foreground',
+
+  // ---- Round two, for lessons 2-4. ----
+  //
+  // TWO THINGS DIFFER FROM THE FIVE ABOVE, both learned while writing these.
+  //
+  // 1. THE FLOOR CLAUSE COMES EARLY. Every existing subject ends with "wide empty
+  //    floor across the foreground", and `estimateSd15Tokens` puts all five at
+  //    98-103 against CLIP's 77. That is NOT silently truncated here —
+  //    `encode_long_prompt` in tools/sd15/server.py chunks into 75-token windows
+  //    specifically to avoid diffusers' drop-the-tail behaviour. But its own
+  //    docstring says adherence degrades past two chunks, and the tail of the
+  //    second chunk is the weakest position in the prompt. The clause that decides
+  //    whether a composite works does not belong there.
+  // 2. They are trimmed to roughly the proven length rather than longer, so each
+  //    one stays inside two chunks with room to spare.
+  //
+  // `empty` / `nobody` lead wherever the seed brief implies people, because the
+  // brief's own words are the model's prior and the prior is what has to lose.
+  'one-to-one':
+    'an empty small office side room, wide empty floor across the foreground, ' +
+    'two low chairs and a small side table beyond the middle of the room, ' +
+    'closed door on the far wall, warm grey walls, pale grey-green floor, soft daylight',
+
+  'corridor-chat':
+    'an empty office corridor receding into the distance, wide empty floor across the foreground, ' +
+    'low storage along the right wall, a tall narrow window at the far end, ' +
+    'warm grey walls, pale grey-green floor, soft daylight',
+
+  'home-desk':
+    'a small empty home study, wide empty floor across the foreground, ' +
+    'one desk beyond the middle of the room with a closed laptop and a mug, one chair, ' +
+    'warm off-white walls, pale wood floor, soft window daylight',
+
+  // The brief says "more people, more noise". That phrasing cannot go anywhere
+  // near the prompt — this is the one key whose seed description actively fights
+  // the constraint, so the subject negates it twice before saying anything else.
+  canteen:
+    'a completely empty office canteen, nobody inside, wide empty floor across the foreground, ' +
+    'long plain tables and benches far away in the upper half, serving counter on the far wall, ' +
+    'tall windows, warm grey walls, pale grey-green floor, bright daylight',
+
+  // Inherits every lesson from `whiteboard` above: room first, `whiteboard` rather
+  // than `board` so it cannot be read as a screen, and the artefact enumeration
+  // pushed into the negative prompt where it actually suppresses.
+  'whiteboard-wall':
+    'an empty office workshop room, wide empty floor across the foreground, ' +
+    'a long clean empty whiteboard on the far wall, nothing written on it, ' +
+    'warm grey walls, pale grey-green floor, soft daylight',
 };
 
 /**
@@ -211,6 +259,21 @@ const SD15_NEGATIVE_EXTRA: Record<string, string> = {
     'smudges, half-erased ink, pens, markers, erasers, drawings on the board',
   'meeting-room': 'laptops, papers, notebooks, cups, interface, windows, icons, charts, slides, screen glow',
   'office-desk-cluster': 'glowing screens, visible desktop interface, papers everywhere',
+
+  // Round two. `whiteboard-wall` inherits the whiteboard list verbatim — it is the
+  // same hazard on a wider wall — and the food/queue terms are the canteen's
+  // equivalent: the seed brief's own "more people, more noise" is the prior to beat.
+  'whiteboard-wall':
+    'monitor, computer, screen, display, phone, smartphone, tablet, laptop, device mockup, ' +
+    'ui, user interface, dashboard, website, app, chat bubbles, icons, buttons, ' +
+    'marker strokes, diagrams, arrows, boxes, grids, sticky notes, post-it notes, magnets, ' +
+    'smudges, half-erased ink, pens, markers, erasers, drawings on the board',
+  canteen:
+    'people, crowd, queue, diners, staff, trays, plates, bowls, cutlery, food, meals, ' +
+    'drinks, menu board, signage, text on the wall',
+  'corridor-chat': 'people, crowd, doorway blocked, clutter, signage, text on the walls, exit signs',
+  'one-to-one': 'people, laptops, papers, screens, clutter, text on the walls',
+  'home-desk': 'people, open laptop, glowing screen, visible interface, clutter, posters with text',
 };
 
 /**

@@ -7,8 +7,10 @@
     "sample can be perfect and the question still guarantees the answer.",
     "",
     "Distinct concepts, distinct framework and distinct revision cards from lesson 1.",
-    "Scenes are restricted to the five keys that already have approved artwork, so",
-    "this lesson costs no image generation."
+    "Scenes deliberately introduce NEW keys alongside reused ones. The library has to",
+    "grow per lesson: four lessons sharing five rooms put 22 frames in one of them.",
+    "A new key renders as its gradient until artwork is generated and approved,",
+    "which is a first-class fallback rather than a broken state."
   ],
 
   "lesson": {
@@ -34,7 +36,7 @@
       "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }],
       "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Six calls and I'll have my answer." }] },
 
-    { "ordinal": 3, "kind": "panel", "scene": "office-desk-cluster", "meter": 3,
+    { "ordinal": 3, "kind": "panel", "scene": "one-to-one", "meter": 3,
       "cast": [{ "member": "priya", "mood": "neutral", "position": "left" },
                { "member": "maya", "mood": "happy", "position": "mid" }],
       "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "What are you actually asking them?" },
@@ -68,12 +70,12 @@
                    ],
                    "citation": "Confirmation bias · leading questions" } },
 
-    { "ordinal": 8, "kind": "panel", "scene": "office-empty-evening", "meter": -6,
+    { "ordinal": 8, "kind": "panel", "scene": "home-desk", "meter": -6,
       "narration": "She rereads her notes. Every question named the feature first. Not one asked what it would replace.",
       "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
       "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "I wasn't testing the idea. I was introducing it." }] },
 
-    { "ordinal": 9, "kind": "framework", "scene": "whiteboard", "meter": -3,
+    { "ordinal": 9, "kind": "framework", "scene": "whiteboard-wall", "meter": -3,
       "payload": { "name": "The Leading Question Test", "version": "1.0",
                    "rungs": [
                      { "label": "Could they have said no?",

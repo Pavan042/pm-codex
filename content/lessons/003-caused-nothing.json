@@ -9,7 +9,10 @@
     "arc_type two_paths: the turn is a choice between shipping and running a",
     "holdout, and the lesson is what the holdout tells them.",
     "",
-    "Scenes restricted to the five keys with approved artwork — no image cost."
+    "Scenes deliberately introduce NEW keys alongside reused ones. The library has to",
+    "grow per lesson: four lessons sharing five rooms put 22 frames in one of them.",
+    "A new key renders as its gradient until artwork is generated and approved,",
+    "which is a first-class fallback rather than a broken state."
   ],
 
   "lesson": {
@@ -63,12 +66,12 @@
                    ],
                    "citation": "Selection effect · correlation is not causation" } },
 
-    { "ordinal": 7, "kind": "panel", "scene": "office-desk-cluster", "meter": -3,
+    { "ordinal": 7, "kind": "panel", "scene": "one-to-one", "meter": -3,
       "cast": [{ "member": "priya", "mood": "neutral", "position": "left" },
                { "member": "maya", "mood": "think", "position": "mid" }],
       "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "Two ways forward. Ship it to everyone, or hold a slice back and find out." }] },
 
-    { "ordinal": 8, "kind": "framework", "scene": "whiteboard", "meter": -1,
+    { "ordinal": 8, "kind": "framework", "scene": "whiteboard-wall", "meter": -1,
       "payload": { "name": "Cause or Company", "version": "1.0",
                    "rungs": [
                      { "label": "Who put them in the group?",
@@ -94,7 +97,7 @@
                             ["90-day retention — treated", "38.1%"],
                             ["90-day retention — held back", "37.6%"]] } },
 
-    { "ordinal": 11, "kind": "panel", "scene": "office-empty-evening", "meter": -6,
+    { "ordinal": 11, "kind": "panel", "scene": "home-desk", "meter": -6,
       "narration": "Adoption moved. Retention did not. The feature was a symptom of a good account, never a cause of one.",
       "cast": [{ "member": "maya", "mood": "worried", "position": "mid" }],
       "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "I nearly spent two quarters on this." }] },
