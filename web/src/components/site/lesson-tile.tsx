@@ -52,7 +52,13 @@ export function LessonTile({ lesson }: { lesson: PublicLesson }) {
   return (
     <Link
       href={`/lessons/${lesson.id}`}
-      title={lesson.premise ?? lesson.title}
+      // NO `title` attribute. It was set to the premise, to give the terse tile
+      // a hover tooltip — and a title overrides the link's accessible NAME, so
+      // every tile announced itself to a screen reader as a full sentence of
+      // premise instead of the lesson's title. A tooltip is invisible to
+      // keyboard and touch anyway, so it was costing the name and buying almost
+      // nothing. The premise is on the card and the hero; the tile is for
+      // scanning.
       // min-h is not belt-and-braces: at two columns on a 375px screen the
       // 16:9 box is 87px tall and the badge row, a two-line title and the
       // module line need ~130. The tile is overflow-hidden, so the excess was

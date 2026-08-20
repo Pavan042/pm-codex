@@ -174,7 +174,13 @@ export function LessonBrowser({
             />
           </div>
 
-          {topics.length > 0 && (
+          {/* A group with one entry is hidden, not shown with a count of 1.
+              With a single lesson published the rail otherwise read "All
+              lessons 1 · Seeing Reality 1 · Foundations 1" — three controls
+              that all return the same lesson, which describes the library's
+              size rather than offering a way through it. The groups reappear on
+              their own as lessons spread across topics and depths. */}
+          {(topics.length > 1 || topic != null) && (
             <FacetGroup title="Topic">
               {topics.map((f) => (
                 <Pill
@@ -189,7 +195,10 @@ export function LessonBrowser({
             </FacetGroup>
           )}
 
-          {depths.length > 0 && (
+          {/* `|| x != null` so an ACTIVE filter never loses its own control: a
+              search that narrows to one topic would otherwise hide the group
+              while the filter stays applied, leaving no way to unset it. */}
+          {(depths.length > 1 || depth != null) && (
             <FacetGroup title="Depth">
               {depths.map((f) => (
                 <Pill
