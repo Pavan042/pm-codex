@@ -132,13 +132,49 @@ know about the generation pipeline: passing validation is not the same as being 
 |---|---|
 | It is lesson 1 re-skinned | `concepts_introduced` **identical** to lesson 1, `frameworks_used` identical, revision card 2 **word-for-word identical**, same premise beat for beat with Sam substituted for Maya. Two tiles, one lesson — and because search indexes concepts, both would match the same queries |
 | Three numbers for one fact | Narration says "Four hundred responses", the device shows `Active 7d 312`, the principle says "The 412 answers" |
-| Two undeclared payload keys | `payload.screen` on the device frame and `kind: "ladder"` on the framework. **Neither validator knows either key** — this is the stripped `additionalProperties` showing up in real output |
+| Two undeclared payload keys | `payload.screen` on the device frame and `kind: "ladder"` on the framework. **This is NOT evidence about the generation pipeline** — see the correction below |
 | Miscast protagonist | Sam is the commercial counterpart per the roster, not a PM running a churn review |
 | A false comment | Its `_comment` claims "HAND-AUTHORED golden fixture" |
 
-Left on disk rather than deleted — it is untracked, so deleting it is unrecoverable, and it is a
-useful specimen of what a plausible-but-derivative draft looks like. It is **not** referenced by any
-SQL file.
+Committed as a specimen of what a plausible-but-derivative draft looks like. It is **not** referenced
+by any SQL file.
+
+**Correction — the two undeclared keys are lesson 1's, not Gemini's.** `001-survivorship-bias.json`
+carries the same pair, hand-authored, long before any model was involved: `screen` on frame 5 and
+`kind` on frame 13. `002-churn-review.json` inherited them from the fixture it was modelled on. So
+they say nothing about the generation pipeline, and the earlier claim in the commit message for
+`5cb1d73` that they were "the stripped `additionalProperties` showing up in real output" is wrong.
+The other four grounds for rejecting that lesson stand.
+
+Worth knowing about the pair either way: `screen` **is** declared in `FramePayload` in
+`lib/types.ts` and is read by nothing — a dead field. Framework `kind` is not in the type at all.
+Lessons 2-4 use neither, so they are cleaner here than the golden fixture is.
+
+### What lessons 2-4 were checked against
+
+There is no benchmark document in this repo. Lesson 1 is the stated golden example, so the bar is
+lesson 1 plus the criteria used to reject `002-churn-review`. Measured, not asserted:
+
+| Check | Result |
+|---|---|
+| `validate_lesson.py` | All three PASS |
+| Cross-lesson duplication of concepts / frameworks / revision cards | **None.** Every pair is distinct; the script that catches `001`↔`002-churn-review` flags nothing among 2-4 |
+| Undeclared payload keys | **Zero** — cleaner than lesson 1, which has two |
+| Internal arithmetic | Verified: 71/24 = 2.96 ("three times"), 19→63 = 3.3x ("tripled"), 38.1−37.6 = 0.5 ("less than a point"), 3/4182 = 0.072% ("0.07%") |
+| Frame kinds / count | All 7 kinds, 14 frames each, inside 12-20 |
+| Bubble + narration limits | Max bubble 83 (same as lesson 1), max narration 127 against a 200 cap |
+| Image cost | **Zero** — five already-drawn scene keys only |
+
+**Where they are heavier than lesson 1, and it is not a defect.** Card text runs 25-50% longer on
+every dimension — worst is lesson 4 at +62 chars on a principle paragraph, +46 on a rung detail, +62
+on quiz feedback. This is **not** a clipping risk: `.codex-reader .card` is `overflow-y: auto` and
+the comment at that rule says a card must never clip its own content. It does mean more scrolling on
+a short stage, which is a pacing cost on a lesson meant to be read in a sitting. Lesson 4 is the one
+to tighten first if it reads long.
+
+> **The renderer test has NOT been run on any of the three.** STATE.md calls that the test that
+> matters, and it is gated on `db/08` being run — a bubble across a face or a figure on a bright
+> window is only visible in the real renderer. Every check above is structural.
 
 ### Renderer — working prototype
 `prototype/lesson-renderer.html` — open it directly, click or arrow-key through.
