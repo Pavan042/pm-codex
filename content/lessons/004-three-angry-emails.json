@@ -60,7 +60,7 @@
     { "ordinal": 6, "kind": "principle", "scene": "office-desk-cluster", "meter": -4,
       "payload": { "title": "A count with no denominator is a feeling",
                    "body": [
-                     "Three is not a quantity until you know what it is three out of. Three from a hundred is an emergency; three from four thousand is Tuesday. The number in your inbox is the numerator, and the numerator alone can be made to justify anything.",
+                     "Three is not a quantity until you know what it is three out of. Three from a hundred is an emergency. Three from four thousand is Tuesday. The number in your inbox is the numerator, and the numerator alone can be made to justify anything.",
                      "This is why complaints feel like trends. They arrive one at a time, in sequence, each one vivid — and the four thousand people for whom the flow worked send nothing at all."
                    ],
                    "citation": "Base rate neglect" } },
@@ -107,7 +107,7 @@
                      { "key": "A", "label": "Deprioritise it — the rate proves it is not a real problem", "correct": false,
                        "feedback": "The rate is correct and the conclusion overreaches. A rate answers how widespread, and nothing else. These three accounts carry 31% of revenue and renew inside 90 days." },
                      { "key": "B", "label": "The rate settles how widespread it is, not how much it matters", "correct": true,
-                       "feedback": "Right. Volume and severity are separate questions. The denominator stopped a panic; the concentration is what made it urgent anyway — for a reason the percentage cannot express." },
+                       "feedback": "Right. Volume and severity are separate questions. The denominator stopped a panic, and the concentration is what made it urgent anyway — for a reason the percentage cannot express." },
                      { "key": "C", "label": "Ship the fix — three complaints in a week is a clear trend", "correct": false,
                        "feedback": "Right action, wrong reason, and the reason is what you will reuse. \"Three in a week\" would have justified this at any volume. Acting on the numerator alone works until the week it does not." }
                    ] } },
@@ -125,7 +125,7 @@
 
   "revision_cards": [
     { "front": "What does a complaint count tell you on its own?",
-      "back": "Almost nothing. Three out of a hundred is an emergency; three out of four thousand is Tuesday. Get the rate before the opinion — but a rate only answers how widespread." },
+      "back": "Almost nothing. Three out of a hundred is an emergency, three out of four thousand is Tuesday. Get the rate before the opinion — but a rate only answers how widespread." },
     { "front": "Denominator First — the three checks",
       "back": "1. How many, out of how many? 2. How bad is it for those affected — severity is invisible to a rate. 3. Who are they, and are they load-bearing? Concentration beats volume." }
   ],

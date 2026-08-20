@@ -94,8 +94,18 @@ subselects rather than baking in ids, and replaces frames wholesale on re-run wh
 
 ### Lessons 2, 3 and 4 — authored, validated, SQL generated, NOT YET RUN
 
-Three new lessons for **Volume I · Seeing Reality**, hand-authored. `db/08-insert-lessons-002-004.sql`
-is generated and waiting to be run.
+Three new lessons for **Volume I · Seeing Reality**, hand-authored. `db/08-insert-lesson-002.sql`,
+`db/09-insert-lesson-003.sql` and `db/10-insert-lesson-004.sql` are generated and waiting to be run.
+
+**One file per lesson, deliberately — they were briefly concatenated into one and that failed.**
+A single 38 KB / 501-line paste into the Supabase SQL Editor came back
+`ERROR: 42P01: relation "two" does not exist`, which is a fragment of lesson 3's principle text
+("Nobody split these accounts **into two** groups") being parsed as SQL. The file was provably
+intact — quote state balanced, and the only bare `into` targets were `lessons`, `lesson_frames` and
+`frame_cast` — so Postgres had received a *truncated* copy, not that file. Either the paste clipped
+or the editor ran a selection rather than the buffer. At ~12 KB and 155 lines each these paste
+whole, and because each is one `begin`/`commit` a partial paste now fails loudly instead of
+half-applying.
 
 | # | Title | Concept | Depth | Arc |
 |---|---|---|---|---|
@@ -173,7 +183,7 @@ a short stage, which is a pacing cost on a lesson meant to be read in a sitting.
 to tighten first if it reads long.
 
 > **The renderer test has NOT been run on any of the three.** STATE.md calls that the test that
-> matters, and it is gated on `db/08` being run — a bubble across a face or a figure on a bright
+> matters, and it is gated on `db/08`-`db/10` being run — a bubble across a face or a figure on a bright
 > window is only visible in the real renderer. Every check above is structural.
 
 ### Renderer — working prototype
@@ -672,7 +682,8 @@ Other deployment facts:
    neither can unpublish anything.
    - `db/07-insert-lesson-001.sql` — regenerated, now carries `difficulty` and `concepts`, which the
      homepage's depth filter and concept search read.
-   - `db/08-insert-lessons-002-004.sql` — lessons 2, 3 and 4. They land as **`draft` + `members`**,
+   - `db/08-insert-lesson-002.sql`, `db/09-insert-lesson-003.sql`, `db/10-insert-lesson-004.sql` —
+     one paste each, NOT concatenated (see above). They land as **`draft` + `members`**,
      so running it changes nothing a visitor can see. Publishing is two more clicks per lesson on
      `/cms` (Publish, then Public) — deliberately, per migration 002.
 2. The two RLS verification queries above — **still never run**, and they are the highest-value
@@ -738,26 +749,33 @@ Build order from `spec/README.md`: `M1 → M7 → M6 → M2 → M9 → M5 → M3
   `to authenticated`. Verify seed data in the SQL editor (runs as `postgres`, bypasses RLS),
   which is why it disagrees with the app.
 - **Env changes need a dev-server restart.** Next.js reads them at boot.
-- **Lesson PROSE trips the Supabase SQL Editor's issue detector, and the warning is a hallucination.**
-  Pasting `db/08` reports **"This query creates a table without enabling Row Level Security … clients
-  may be able to access `onboarding`"** on a file containing **zero DDL**. Lesson 3's story is about
-  putting a feature into a signup flow, so the word `onboarding` appears four times in narration, a
-  bubble and a quiz option — and the detector asserts a table by that name.
-  - **It is triggered by the WORD, not by SQL syntax.** The first diagnosis here was that the literal
-    string `into onboarding` was being read as `INSERT INTO onboarding`; that was wrong. Rewording to
-    "add Boards **to** onboarding" and removing an `into describes` did not stop the warning. The
-    detector appears to be LLM-based rather than a parser, which is why no amount of auditing the SQL
-    finds anything.
-  - **How to be certain the file is clean**, since the warning cannot be trusted: list every
-    statement-initial keyword. `grep -nE "^[a-z]" db/08-*.sql` on this file yields only `begin`,
-    `commit`, `insert`, `values`, `delete`, `select`, `on` — 21 statements, no `create`/`alter`/`drop`.
-  - **"Run and enable RLS" is the safe button.** It can only act on a table the query creates, and
-    the query creates none, so both buttons run identical SQL. Never **Run without RLS** — the
-    warning is wrong, but the answer to a bogus warning is never to disable the control it names.
-  - **Do not rewrite lesson content to satisfy it.** "Onboarding" is ordinary PM vocabulary and will
-    recur in many lessons; contorting the curriculum around a linter's hallucination is the wrong
-    trade. The expected-and-correct warning on these files is "destructive operations", which fires
-    on the scoped `delete from lesson_frames` statements.
+- **A SEMICOLON IN LESSON PROSE BREAKS THE INSERT. This is the real one, and `validate_lesson.py`
+  now rejects it.** Lesson 3 shipped a principle titled *"Users chose the feature; you did not
+  assign it"*. The generated SQL was **valid** — two quotes on the line, the semicolon inside the
+  literal, quote state balanced across the file — and Supabase answered
+  `ERROR: 42P01: relation "two" does not exist`. The editor cuts a statement at a semicolon
+  **without respecting string literals**, so everything after it was parsed as SQL, and it reached
+  *"...accounts into two groups..."*.
+  - **The diagnosis took two wrong turns. Do not repeat them.** First theory: `into onboarding` was
+    being read as `INSERT INTO onboarding`. Rewording it changed nothing. Second theory: the bare
+    word `onboarding` was tripping an LLM-based detector. Also wrong. Both failed for the same
+    reason — they assumed the *warning* named the fault. The fault was punctuation, and Postgres,
+    not the linter, is what finally said so.
+  - **The tell that would have found it in one step:** lessons 2 and 4 ran, lesson 3 did not. A
+    per-lesson failure means per-lesson *content*, not a paste problem and not an editor problem.
+    One file per lesson so the database tells you which lesson is wrong.
+  - **Enforced now.** `validate_lesson.py` walks every authored string in `lesson`, `frames` and
+    `revision_cards` and errors on any `;`. It caught two more immediately — lesson 4's revision
+    card and the rejected `002-churn-review` — so this was never a one-off. An em dash, a comma or a
+    full stop reads the same and costs nothing.
+  - **Separately, the "creates a table without enabling RLS ... `onboarding`" warning is advisory and
+    wrong.** These files contain zero DDL. Prove it rather than trusting the warning:
+    `grep -oE "^[a-z_]+" db/08-*.sql | sort -u` yields only `begin commit delete insert on select
+    values`. **"Run and enable RLS" is the safe button** — it can only act on a table the query
+    creates, and there is none. Never **Run without RLS**: the answer to a bogus warning is never to
+    disable the control it names.
+  - **Do not rewrite lesson vocabulary to satisfy that warning.** "Onboarding" is ordinary PM
+    language. Semicolons are the thing to remove.
 - **Supabase SQL Editor warns "destructive"** on any `DROP`. Our migrations use
   `drop policy if exists` before each `create` because Postgres has no
   `create policy if not exists`. Safe; safe to re-run.

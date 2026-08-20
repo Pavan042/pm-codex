@@ -154,6 +154,35 @@ def validate(path):
         if k == "lookahead" and not p.get("text"):
             E(f"frame {o}: lookahead needs text")
 
+    # ---- no semicolons in authored prose ----
+    # Not a style rule. Every string here ends up inside a single-quoted literal
+    # in the SQL that lesson_to_sql.py emits, and the Supabase SQL Editor cuts a
+    # statement at a semicolon WITHOUT respecting string literals. A semicolon in
+    # a sentence therefore splits the insert, and whatever follows is parsed as
+    # SQL — lesson 3 shipped "Users chose the feature; you did not assign it" and
+    # the editor answered `ERROR: 42P01: relation "two" does not exist`, having
+    # reached "...accounts into two groups..." as bare SQL.
+    #
+    # The SQL is valid; it is the editor that is wrong. But the editor is how
+    # every lesson reaches the database, so this is a hard error. An em dash, a
+    # comma or a full stop reads the same and costs nothing.
+    def prose(node, path="") :
+        """Every authored string that will be embedded in the generated SQL."""
+        if isinstance(node, str):
+            yield path, node
+        elif isinstance(node, dict):
+            for k, v in node.items():
+                yield from prose(v, f"{path}.{k}" if path else k)
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                yield from prose(v, f"{path}[{i}]")
+
+    for scope in ("frames", "revision_cards", "lesson"):
+        for path, text in prose(doc.get(scope), scope):
+            if ";" in text:
+                E(f"semicolon in {path}: {text[:60]!r}… — it splits the INSERT in "
+                  f"the Supabase SQL Editor. Use an em dash, comma or full stop")
+
     cards = doc.get("revision_cards", [])
     if len(cards) != CARDS_EXACT:
         E(f"{len(cards)} revision cards; ARCHITECTURE says exactly {CARDS_EXACT}")

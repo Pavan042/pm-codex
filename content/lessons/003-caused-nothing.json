@@ -56,9 +56,9 @@
       "bubbles": [{ "speaker": "dev", "kind": "speech", "text": "Or the teams that were always going to stay are the ones who go looking for Boards." }] },
 
     { "ordinal": 6, "kind": "principle", "scene": "office-desk-cluster", "meter": -4,
-      "payload": { "title": "Users chose the feature; you did not assign it",
+      "payload": { "title": "Users chose the feature — you did not assign it",
                    "body": [
-                     "Nobody split these accounts into two groups. The users sorted themselves — and whatever made a team organised enough to adopt Boards in week one is the same thing that makes them still be there in week twelve.",
+                     "Nobody assigned these accounts to a group. The users sorted themselves — and whatever made a team organised enough to adopt Boards in week one is the same thing that makes them still be there in week twelve.",
                      "The number is accurate and the action it suggests is unsupported. That gap is the whole lesson: correct data plus a self-selected group tells you who these people are, not what the feature did to them."
                    ],
                    "citation": "Selection effect · correlation is not causation" } },
@@ -107,7 +107,7 @@
                      { "key": "B", "label": "Teams who adopt Boards were already the ones who would stay", "correct": true,
                        "feedback": "Right. The users sorted themselves, so the split described a kind of team rather than an effect. Assigning Boards at random removed the sorting, and the gap went with it." },
                      { "key": "C", "label": "The 8,940 accounts were too few to detect the effect", "correct": false,
-                       "feedback": "Nearly nine thousand accounts is ample for a gap that size. A bigger sample measures a self-selected split more precisely; it does not turn it into a cause." }
+                       "feedback": "Nearly nine thousand accounts is ample for a gap that size. A bigger sample measures a self-selected split more precisely — it does not make the split a cause." }
                    ] } },
 
     { "ordinal": 13, "kind": "panel", "scene": "meeting-room", "meter": 7,
