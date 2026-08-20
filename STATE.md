@@ -92,20 +92,44 @@ invented scene key is rejected and no file is written), resolves cast and scene 
 subselects rather than baking in ids, and replaces frames wholesale on re-run while leaving
 `status` / `visibility` / `published_at` untouched — so regenerating can never unpublish.
 
-### Lessons 2, 3 and 4 — authored, validated, SQL generated, NOT YET RUN
+### Lessons 2, 3 and 4 — AUTHORED, VALIDATED AND IN THE DATABASE
 
-Three new lessons for **Volume I · Seeing Reality**, hand-authored. `db/08-insert-lesson-002.sql`,
-`db/09-insert-lesson-003.sql` and `db/10-insert-lesson-004.sql` are generated and waiting to be run.
+Three new lessons for **Volume I · Seeing Reality**, hand-authored. All four lessons are now loaded,
+verified on `/cms` at 16 · 14 · 14 · 14 frames.
 
-**One file per lesson, deliberately — they were briefly concatenated into one and that failed.**
-A single 38 KB / 501-line paste into the Supabase SQL Editor came back
-`ERROR: 42P01: relation "two" does not exist`, which is a fragment of lesson 3's principle text
-("Nobody split these accounts **into two** groups") being parsed as SQL. The file was provably
-intact — quote state balanced, and the only bare `into` targets were `lessons`, `lesson_frames` and
-`frame_cast` — so Postgres had received a *truncated* copy, not that file. Either the paste clipped
-or the editor ran a selection rather than the buffer. At ~12 KB and 155 lines each these paste
-whole, and because each is one `begin`/`commit` a partial paste now fails loudly instead of
-half-applying.
+**Lessons no longer go in as pasted SQL. `web/scripts/insert-lesson.mjs` loads them through the API:**
+
+```bash
+cd web && node --env-file=.env.local scripts/insert-lesson.mjs ../content/lessons/*.json
+```
+
+Idempotent, takes any number of files, and prints what it read back rather than what it wrote. It
+keeps `lesson_to_sql.py`'s semantics exactly: the lesson row upserts on `(module_id, number)`,
+`status` / `visibility` / `published_at` are set on INSERT ONLY, and frames are replaced wholesale.
+Proven on a live row — re-running it over lesson 1 reported *"kept published + public"*.
+
+**Why it exists: the SQL Editor could not load lesson 3 at all, and the cause was the prose.**
+The editor cuts statements without respecting string literals, so ordinary punctuation inside a
+sentence splits the INSERT and the tail is parsed as SQL. Lesson 3 gave
+`ERROR: 42P01: relation "two" does not exist` from *"...split these accounts into two groups"*; after
+that sentence was reworded it gave `relation "a" does not exist` from *"...sort themselves into a
+group"*. The file was valid every time — quote state balanced, `lessons`/`lesson_frames`/`frame_cast`
+the only real `into` targets, same character set as the three files that loaded fine.
+
+Three diagnoses were wrong before the fourth was right, and the pattern in the mistakes is the
+lesson: **each one assumed the error message named the fault.** It never did.
+
+1. `into onboarding` parsed as `INSERT INTO onboarding`. Rewording changed nothing.
+2. An LLM-based linter reacting to the bare word `onboarding`. Also wrong.
+3. Semicolons in prose splitting the statement. Real, and `validate_lesson.py` now rejects them —
+   it caught two more the same day — but fixing them only moved the error to the next bare noun.
+4. The approach was wrong. Prose does not belong in a text box that tokenises it.
+
+The tell that should have ended it at step one: **lessons 2 and 4 loaded and lesson 3 did not.** A
+per-lesson failure means per-lesson content. One file per lesson so the database names the culprit.
+
+`db/07`-`db/10` are kept as the readable artefact — the thing to hand someone who wants to see what
+will happen before it happens — but the script is how lessons land.
 
 | # | Title | Concept | Depth | Arc |
 |---|---|---|---|---|
@@ -678,14 +702,17 @@ Other deployment facts:
 
 ## Blocked on the user
 
-1. **Run two SQL files** in the Supabase SQL Editor, in this order. Both are safe to re-run and
-   neither can unpublish anything.
+1. ~~Run the lesson SQL files.~~ **Done — and superseded.** Lessons now load with
+   `web/scripts/insert-lesson.mjs`, which needs nothing from you. All four are in the database.
+   What IS still yours: on `/cms`, publish lessons 2-4 — **Publish**, then **Public**, per lesson.
+   They are deliberately `draft` + `members` until someone does that.
+
+   <details><summary>the old SQL-paste instructions</summary>
    - `db/07-insert-lesson-001.sql` — regenerated, now carries `difficulty` and `concepts`, which the
      homepage's depth filter and concept search read.
    - `db/08-insert-lesson-002.sql`, `db/09-insert-lesson-003.sql`, `db/10-insert-lesson-004.sql` —
-     one paste each, NOT concatenated (see above). They land as **`draft` + `members`**,
-     so running it changes nothing a visitor can see. Publishing is two more clicks per lesson on
-     `/cms` (Publish, then Public) — deliberately, per migration 002.
+     one paste each, NOT concatenated. They land as `draft` + `members`.
+   </details>
 2. The two RLS verification queries above — **still never run**, and they are the highest-value
    untested thing in the schema now that a lesson is genuinely public.
 3. A git remote, for deploying.
