@@ -535,6 +535,21 @@ stranger being able to publish lessons, generate images against your keys, and r
 > `assertCmsOpen()` should be deleted rather than kept, because leaving it looks like authorization
 > while checking nothing about who is asking.
 
+**The production build has now been run, and the CMS guard is verified — 2026-08-20.** Both were
+untested until today; `npm run build` had never been run in this project at all.
+
+| Check | Result |
+|---|---|
+| `npm run build` | **Passes.** Compiled in 15.2s, TypeScript clean |
+| Route rendering | **Every route is dynamic (`ƒ`)** — nothing prerenders, which is why `assertCmsOpen()` does not throw during the build even though it throws at request time |
+| `next start`, `CMS_ENABLED` unset | `/` `/lessons` `/lessons/1` `/setup` → **200**. `/cms` `/cms/scenes` → **500**, and the log carries `assertCmsOpen()`'s own message, so it is the guard firing and not an unrelated fault |
+| Public pages under production | Homepage rendered the featured lesson, `/lessons/1` rendered `.codex-reader` |
+| Secrets | `.env*` is gitignored; the only tracked env file is `web/.env.example` and it holds placeholders. **Safe to push to a remote** |
+
+So the deployment story in this section is no longer theory: the guard does hold in a real production
+build, and the public site works without it. That was the single riskiest untested assumption about
+going live.
+
 Other deployment facts:
 
 | | |
