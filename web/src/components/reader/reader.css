@@ -165,6 +165,16 @@
 /* ---- bubbles ---- */
 .codex-reader .bubble {
   position: absolute;
+  /* NEVER leave `bottom` unset. This rule had no `bottom` at all, so a bubble
+     the layout pass had not yet positioned fell to its static position — the TOP
+     of the .cast box, which is `height: 100%` of the stage. The symptom is a
+     speech bubble hovering a long way above the speaker's head, and it lasts
+     until the cutout's signed URL loads.
+
+     The value is FIG_PCT + BUBBLE_GAP, i.e. where a figure of exactly REF_H
+     would put it, so the pre-layout paint is already within a few percent of
+     the final position for every character in the roster. */
+  bottom: 68.5%;
   width: max-content;
   max-width: min(330px, 42vw);
   background: #fff;

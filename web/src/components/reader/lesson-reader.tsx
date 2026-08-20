@@ -100,6 +100,17 @@ type Props = {
   /** Where "all lessons" goes — differs between the site and the CMS preview. */
   homeHref?: string;
   homeLabel?: string;
+  /**
+   * Prefix for a SIBLING lesson link, e.g. `/lessons` gives `/lessons/2`.
+   *
+   * Separate from `homeHref` on purpose. These were one prop, and it worked for
+   * the learner route only because `/lessons` happens to be both the catalogue
+   * and the parent of `/lessons/2`. The CMS has no such luck: sibling links need
+   * `/cms/lessons/2` while its index is `/cms`, so a single prop made "Back to
+   * CMS" point at `/cms/lessons`, which is not a route. Defaults to `homeHref`,
+   * which keeps the learner route's behaviour.
+   */
+  lessonHrefBase?: string;
   /** CMS preview: show the frame kind, scene key and meter under the stage. */
   showFrameNote?: boolean;
 };
@@ -111,8 +122,10 @@ export function LessonReader({
   next = null,
   homeHref = '/lessons',
   homeLabel = 'All lessons',
+  lessonHrefBase,
   showFrameNote = false,
 }: Props) {
+  const siblingBase = lessonHrefBase ?? homeHref;
   const frames = lesson.frames;
   // `done` is state rather than an extra frame: the lesson's last frame is a
   // `lookahead`, which is authored content, while the completion screen is chrome.
@@ -148,10 +161,17 @@ export function LessonReader({
     for (const w of wraps) {
       const img = w.querySelector('img');
       const bub = w.querySelector<HTMLElement>('.bubble');
-      if (!bub || !img || !img.naturalHeight) continue;
+      if (!bub || !img) continue;
       // Anchored to the speaker's RENDERED height. A fixed `top` puts the tail in
       // empty space above a short character or across a tall one's face.
-      const hPct = (img.naturalHeight / REF_H) * FIG_PCT;
+      //
+      // `|| REF_H` matters more than it looks. This used to `continue` when
+      // naturalHeight was 0 — which is every frame until its signed URL loads —
+      // and a bubble that is never positioned falls to its static position at the
+      // TOP of the full-height .cast box, i.e. floating far above the speaker.
+      // Assuming the reference height instead puts it within a few percent
+      // immediately, and onLoad refines it the moment the real height is known.
+      const hPct = ((img.naturalHeight || REF_H) / REF_H) * FIG_PCT;
       bub.style.bottom = `${hPct + BUBBLE_GAP}%`;
       setPush(bub, w.dataset.pos ?? 'mid', 0);
     }
@@ -451,7 +471,7 @@ export function LessonReader({
                 <div className="mt-6 flex flex-wrap gap-2">
                   {next ? (
                     <Link
-                      href={`${homeHref}/${next.id}`}
+                      href={`${siblingBase}/${next.id}`}
                       className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-deep"
                       onClick={(e) => e.stopPropagation()}
                     >

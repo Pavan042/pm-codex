@@ -88,7 +88,8 @@ export default async function LessonReviewPage({ params }: Props) {
         scenes={assets.scenes}
         cast={assets.cast}
         next={neighbours.next}
-        homeHref="/cms/lessons"
+        homeHref="/cms"
+        lessonHrefBase="/cms/lessons"
         homeLabel="Back to CMS"
         showFrameNote
       />
