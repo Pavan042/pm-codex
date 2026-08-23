@@ -46,6 +46,7 @@ export async function generateScene(_prev: SceneActionState, form: FormData): Pr
   const lora = String(form.get('lora') ?? '').trim() || null;
   const loraScaleRaw = Number(form.get('lora_scale'));
   const loraScale = Number.isFinite(loraScaleRaw) && loraScaleRaw > 0 ? loraScaleRaw : undefined;
+  const speedLora = String(form.get('speed_lora') ?? '').trim() || null;
 
   try {
     const result = await generateSceneImage({
@@ -56,6 +57,7 @@ export async function generateScene(_prev: SceneActionState, form: FormData): Pr
       provider,
       lora,
       loraScale,
+      speedLora,
       seed,
       parentId,
     });
@@ -143,9 +145,10 @@ export async function generateMissing(_prev: SceneActionState, form: FormData): 
   const tier = (String(form.get('tier') ?? 'draft') as Tier);
   const provider = (String(form.get('provider') ?? 'local') as Provider);
   const lora = String(form.get('lora') ?? '').trim() || null;
+  const speedLora = String(form.get('speed_lora') ?? '').trim() || null;
 
   try {
-    const results = await generateMissingForLesson(lessonId, tier, provider, lora);
+    const results = await generateMissingForLesson(lessonId, tier, provider, lora, speedLora);
     if (!results.length) {
       return {
         ok: true,

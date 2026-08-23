@@ -11,7 +11,7 @@ import {
   listSceneRevisions,
   signPreviews,
 } from '@/lib/images/scenes';
-import { localSdHealth } from '@/lib/images/localsd';
+import { SD15_DEFAULT_SPEED_LORA, localSdHealth } from '@/lib/images/localsd';
 import type { AssetRevision, RevisionStatus } from '@/lib/images/types';
 import { approveAction, rejectAction } from '../actions';
 import { GenerateForm } from './generate-form';
@@ -259,6 +259,8 @@ export default async function ScenePage({ params }: Props) {
           sd15Prefix={SD15_STYLE_PREFIX}
           sd15Negative={assembleSd15Negative(scene.key)}
           loras={localHealth.up ? localHealth.loras : []}
+          recipes={localHealth.up ? localHealth.recipes : []}
+          defaultSpeedLora={SD15_DEFAULT_SPEED_LORA}
           parentId={latest?.id ?? null}
           stylePrefix={SCENE_STYLE_PREFIX}
           constraints={SCENE_CONSTRAINTS}

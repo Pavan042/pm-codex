@@ -108,17 +108,117 @@ loaded" have different fixes.
 ### Strength is the main dial
 
 `SD15_LORA_SCALE` in `web/src/lib/images/prompt-sd15.ts`, overridable per
-generation in the CMS. **It is not tuned.** Observed on `office-desk-cluster`:
+generation in the CMS. **Now measured** — it was an untested guess for most of
+this file's life. Observed on `office-desk-cluster` at 28 steps, guidance 9.5:
 
 | Scale | Result |
 |---|---|
 | 0.8 | Style exactly right. But isometric floating island, people at the desks, lime palette, pseudo-text |
 | 0.6 | People/green/text gone, camera near eye level. But weaker flat-vector conviction and, with the old prompt, a void backdrop instead of a room |
-| 0.7 | Current default. **Untested** — a midpoint chosen because the two failures point opposite ways |
+| 0.7 | The old default — an untested midpoint, chosen because the two failures point opposite ways |
+
+Then re-measured on `whiteboard` and `office-openplan` at a fixed seed, 8 steps,
+**guidance 1.5** (`tools/sd15/tune-out/`):
+
+| Scale | Result |
+|---|---|
+| 0.7 | Flat enough, but the room comes back **empty** — no whiteboard, no desks |
+| 1.0 | Whiteboard, desks, chairs, plants, and flatter fills than 0.7. **Current default** |
+
+Those two tables do not contradict each other so much as belong to different
+regimes. The 0.8 failures — isometric, populated, lime — are the LoRA's own priors
+escaping while it loses a fight to the photographic text prior at guidance 9.5. At
+guidance 1.5 the LoRA is not fighting the text, so it can run at full strength
+without those priors taking over. **A scale that was dangerous at high guidance is
+the best one at low guidance.**
 
 A LoRA brings its own compositional priors, and for flat-design office art those
 priors are *isometric* and *populated* — both of which fight this project's
-requirements directly. That is what the reordered negative prompt is for.
+requirements directly. That is what the reordered negative prompt is for, which is
+also why the guidance ≤ 1 recipes are not used (see below).
+
+## Few-step generation — Hyper-SD
+
+Six ByteDance Hyper-SD LoRAs, 269 MB each, fetched by `fetch_loras.py`. They
+distil SD 1.5 down to 1–12 steps from the 28-step baseline. **Better provenance
+than the two style LoRAs above** — first-party ByteDance uploads under a stated
+licence, rather than Civitai mirrors whose licence terms are unverified. Confirm
+that licence before shipping published art either way.
+
+Name a speed LoRA and the server derives the scheduler, step count and guidance
+from its `RECIPES` table, so nothing hand-tunes three fields per request:
+
+| Speed LoRA | Scheduler | Steps | Guidance | Measured |
+|---|---|---|---|---|
+| *(none)* | DPM++ 2M | 28 | 9.5 | **~173s** |
+| `Hyper-SD15-1step` | TCD, `eta=1.0` | 1 | 0 | 37s |
+| `Hyper-SD15-2steps` | DDIM trailing | 2 | 0 | 45s |
+| `Hyper-SD15-4steps` | DDIM trailing | 4 | 0 | 61s |
+| `Hyper-SD15-8steps` | DDIM trailing | 8 | 0 | **94s — the default** |
+| `Hyper-SD15-8steps-CFG` | DDIM trailing | 8 | 7.5 | 96s |
+| `Hyper-SD15-12steps-CFG` | DDIM trailing | 12 | 7.5 | 130s |
+
+Trailing timestep spacing is not optional — the model card says so in capitals.
+Timings are 768x432 on the 1050 Ti and scale ~`30s + 8.3s/step`; that ~30s fixed
+floor is unexplained and `enable_attention_slicing()` is the suspect.
+
+### The CFG trap, and why the numbers above are not what the app sends
+
+**`guidance_scale <= 1` disables classifier-free guidance, and with CFG off the
+negative prompt does nothing at all.** Not "less" — nothing. diffusers never runs
+the unconditional pass that a negative prompt steers away from. That is ~55 tokens
+of prohibitions (no people, no pseudo-text, no isometric floor, no blown-out
+window behind a figure) silently ceasing to apply, and it is invisible: the image
+looks fine until the day it comes back with three seated strangers in it. The
+server reports `negative_prompt_applied: false` for exactly this reason.
+
+So four of the six documented recipes above would ship with a dead negative
+prompt. **The app overrides them to guidance 1.5** — `SD15_FEWSTEP_GUIDANCE`, the
+cheapest value that still clears the server's `guidance > 1.0` test. Measured on
+two keys at a fixed seed, the flat style survives 1.5 and the negative prompt
+comes back to life.
+
+The obvious alternative is the `-CFG` variants, which hold guidance 5–8 by
+design. They lose, for a reason that took a while to see:
+
+### The inverted finding: high guidance is what was breaking the style
+
+The 9.5 baseline was chosen to push *harder* toward "flat vector illustration",
+on the theory that the photographic prior needed overpowering. It does the
+opposite. Guidance amplifies the **whole text direction**, and SD 1.5's prior for
+"office meeting room" is a photograph — so raising it amplifies the photograph and
+drowns the style LoRA, which on this diffusers version only ever loaded its UNet
+half anyway. Measured at a fixed seed: guidance 9.5 gives dark photographic rooms;
+guidance 0–1.5 gives the flat vector rooms this project has been asking for since
+the beginning. **The negative prompt was never what held the style together — the
+style LoRA was, and high guidance was fighting it.**
+
+Which is why the 8-step LoRA at guidance 1.5 beats the 28-step baseline on *both*
+axes at once, rather than trading quality for speed as expected: ~95s against
+~173s, and the flat fills the baseline never produced at all.
+
+### Matching the cast, not matching taste
+
+The backgrounds have to sit under the vector cutouts in `assets/cutouts-trimmed/`,
+so the target is `assets/cast-prompts.md` — "clean uniform 3px dark outline, simple
+flat colour fill, no gradients". `tune_style.py` sweeps prefix wording × LoRA scale
+× guidance; `composite_check.py` then pastes real cutouts onto the candidates at
+the renderer's own geometry, because judging a background on its own is one step
+removed from the question that matters.
+
+Two things that sweep got wrong on the first pass, both worth knowing:
+
+- **A dark wall is an asset, not a defect.** The sweep was written asserting that
+  dark rooms would make the pale figures look pasted on. Compositing showed the
+  opposite — the dark wall separates them cleanly, and the *bright empty* rooms
+  are the ones where the cast floats in a void. `scene-fallbacks.ts` already knew
+  this; its gradients are deliberately "lifted well off black" for the same
+  reason.
+- **The palette words cannot be trimmed, even though they do nothing visible.**
+  "muted desaturated palette, soft pale colours, bright and light" never changed
+  the wall colour in any row from guidance 0 to 2.5, so they looked like ~11 free
+  tokens. Removing them made the palette *more* saturated and emptied the rooms.
+  Whatever they do, it is not what they say.
 
 ## The 4 GB accommodations
 

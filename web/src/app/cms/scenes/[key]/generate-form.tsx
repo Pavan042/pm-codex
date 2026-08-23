@@ -13,6 +13,8 @@
  */
 import { useActionState } from 'react';
 import { generateScene, type SceneActionState } from '../actions';
+import { SpeedField } from '../speed-field';
+import type { SpeedRecipe } from '@/lib/images/localsd';
 
 const EMPTY: SceneActionState = { ok: true, message: '' };
 
@@ -25,6 +27,8 @@ export function GenerateForm({
   sd15Negative,
   sd15Prefix,
   loras,
+  recipes,
+  defaultSpeedLora,
   parentId,
   stylePrefix,
   constraints,
@@ -39,6 +43,13 @@ export function GenerateForm({
   sd15Prefix: string;
   /** Discovered from the local server. Empty when it is not running. */
   loras: string[];
+  /**
+   * The few-step recipe table, served by the SD server so this dropdown does not
+   * keep a second copy of the step counts that can drift from the ones that run.
+   */
+  recipes: SpeedRecipe[];
+  /** Which speed option is preselected. The project default, not necessarily none. */
+  defaultSpeedLora: string;
   parentId: string | null;
   stylePrefix: string;
   constraints: string;
@@ -106,11 +117,12 @@ export function GenerateForm({
             defaultValue="local"
             className="mt-1.5 block rounded-md border border-edge bg-stage/60 px-3 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
           >
-            <option value="local">Local SD 1.5 — free, ~40s</option>
+            <option value="local">Local SD 1.5 — free, 95–172s</option>
             <option value="fal">fal · Z-Image-Turbo — ~$0.003</option>
             <option value="gemini">Gemini — references, needs billing</option>
           </select>
         </div>
+        <SpeedField id="speed_lora" recipes={recipes} defaultValue={defaultSpeedLora} />
         <div>
           <label htmlFor="lora" className="eyebrow">
             Style LoRA <span className="normal-case tracking-normal opacity-60">(local only)</span>
@@ -140,7 +152,7 @@ export function GenerateForm({
             step="0.05"
             min="0.1"
             max="1.5"
-            defaultValue="0.7"
+            defaultValue="1.0"
             className="mt-1.5 block w-24 rounded-md border border-edge bg-stage/60 px-3 py-1.5 font-mono text-sm text-ink focus:border-accent focus:outline-none"
           />
         </div>

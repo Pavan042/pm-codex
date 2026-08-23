@@ -43,23 +43,61 @@ import type { SceneRow } from './types';
  * not apply here).
  */
 /**
- * ~28 tokens, and the budget is the design constraint — not a target to grow into.
+ * ~46 tokens. It used to be ~28, and growing it was the biggest single quality win
+ * in this file — which is the OPPOSITE of what the comment here used to predict,
+ * so the reasoning is worth keeping straight rather than quietly replacing.
  *
- * An earlier version of this was ~60 tokens after the camera clauses moved here.
- * Prefix + subject then came to ~110, which chunks past CLIP's 77 and degrades
- * per-key detail: the `whiteboard` scene came back with **no whiteboard in it**,
- * because the one noun that key exists for had been pushed into the weak second
- * chunk. Every token spent here is a token the subject does not get.
+ * The old note read: "prefix + subject came to ~110, which chunks past CLIP's 77
+ * and degrades per-key detail: the `whiteboard` scene came back with no
+ * whiteboard in it, because the one noun that key exists for had been pushed into
+ * the weak second chunk. Every token spent here is a token the subject does not
+ * get." Reasonable, and it had the causation backwards.
  *
- * So: style, camera, and the wall/floor seam, in the fewest words that work.
- * Style tokens first — they set the register. `eye level` earns its place because
- * a flat-design LoRA's own prior is an isometric floating island with no floor a
- * bottom-anchored cutout could stand on. `wall and floor` earns its place because
- * "empty room" alone produced a void: furniture on a flat backdrop with no seam,
- * which is worse than clutter, since a contact shadow needs a plane to fall on.
+ * MEASURED AT A FIXED SEED ON TWO KEYS (tools/sd15/tune-out/, rows A, C-E, H, K):
+ *
+ *   old ~28-token prefix   an EMPTY ROOM. No whiteboard, no desks.
+ *   this ~46-token prefix  whiteboard, desks, chairs, plants — at both LoRA
+ *                          scales, on `whiteboard` and `office-openplan`.
+ *
+ * The empty rooms were never a chunking problem. They were the style LoRA's own
+ * "bare flat backdrop" prior winning by default, and what beats it is MORE
+ * explicit style vocabulary rather than less. `no gradients, no shading` in
+ * particular does work the negative prompt cannot do alone, because for most of
+ * this file's life the negative prompt was inert (see SD15_FEWSTEP_GUIDANCE).
+ *
+ * That does not make the budget free. Prefix + a ~40-token subject is ~86 and
+ * genuinely does chunk. It means chunking costs less here than the LoRA's prior
+ * does — a trade specific to running a style LoRA at scale 1.0. Do not
+ * generalise it to a run without one.
+ *
+ * WHY THESE WORDS. Lifted from `assets/cast-prompts.md`, which locks the cast
+ * style, on the reasoning that reusing the vocabulary the FIGURES were drawn with
+ * is likelier to land in the same world than inventing new words for the rooms:
+ * "clean uniform 3px dark outline. Simple flat colour fill, no gradients, no
+ * shading beyond one soft tone for form."
+ *
+ * `eye level` earns its place because a flat-design LoRA's own prior is an
+ * isometric floating island with no floor a bottom-anchored cutout could stand
+ * on. `wall and floor` earns its place because "empty room" alone produced a
+ * void: furniture on a flat backdrop with no seam, which is worse than clutter,
+ * since a contact shadow needs a plane to fall on.
+ *
+ * DO NOT TRIM THE PALETTE WORDS, and the reason is counter-intuitive enough to be
+ * worth the lines. "muted desaturated palette, soft pale colours, bright and
+ * light" is ~11 tokens that visibly do NOT do what they say: every row from
+ * guidance 0 to 2.5 returned the same dark saturated teal wall regardless. So they
+ * looked like free tokens to reclaim, and row L tested exactly that — this prefix
+ * minus those three clauses, which fits one CLIP chunk instead of two.
+ *
+ * Row L lost on both keys, and lost in the direction that makes least sense: the
+ * palette came back MORE saturated (near-black ceilings, saturated yellow
+ * pseudo-graphics) and the rooms went empty again. Whatever these tokens are
+ * doing, it is not setting the palette, and removing them costs more than the
+ * chunk boundary they buy.
  */
 export const SD15_STYLE_PREFIX =
-  'flat vector illustration, flat design, flat colour fill, thin outlines, muted palette, ' +
+  'flat vector illustration, clean uniform dark outlines, simple flat colour fill, ' +
+  'no gradients, no shading, muted desaturated palette, soft pale colours, bright and light, ' +
   'straight-on eye level view, wall and floor visible, empty room';
 
 /**
@@ -102,26 +140,33 @@ export const SD15_NEGATIVE =
   'deep teal, rust orange, light blue, saturated colours, busy, detailed, ornate';
 
 /**
- * Default LoRA strength. **NOT SETTLED** — this is a starting point, not a tuned
- * value, and the number is the main dial to turn when a scene comes out wrong.
+ * Default style-LoRA strength. **Now measured, where it used to be a guess.**
  *
- * Measured on `office-desk-cluster` with flat-illustration.safetensors:
+ * The previous value was 0.7, chosen as an untested midpoint between two failures
+ * in opposite directions, with the honest note "it is a guess, and the honest
+ * next step is to try it". This is that step. On `whiteboard` and
+ * `office-openplan` at a fixed seed, with the 8-step speed LoRA and guidance 1.5
+ * (tools/sd15/tune-out/):
  *
- *   0.8  Style exactly right — properly flat vector. But the LoRA's own
- *        compositional priors won: isometric floating island, people seated at
- *        the desks, saturated lime palette, pseudo-text on a banner.
- *   0.6  People gone, green gone, text gone, camera close to eye level. But the
- *        flat-vector conviction weakened toward a semi-3D product render, and
- *        with "completely empty room" it produced furniture on a void backdrop
- *        with no wall or floor.
- *   0.7  Untested midpoint. Set as the default on the reasoning that the two
- *        observed failures are in opposite directions, which is what a midpoint
- *        is for — but it is a guess, and the honest next step is to try it.
+ *   0.7  Style flat enough, but the room comes back EMPTY — no whiteboard, no
+ *        desks. The scene's own nouns lose to the LoRA's "bare flat backdrop"
+ *        prior.
+ *   1.0  Whiteboard, desks, chairs, plants, and flatter fills than 0.7. Both
+ *        keys, both prefixes tested.
  *
- * The 0.6 run also drove the prefix change above (asking for the room
- * positively), so 0.7 is not a straight interpolation of those two results.
+ * The old measurements at 0.6/0.8 are not contradicted so much as superseded:
+ * they were taken at 28 steps and guidance 9.5, where the failures they describe
+ * (isometric islands, seated people, lime palette, pseudo-text) were the LoRA's
+ * priors escaping a fight it was losing to the photographic prior anyway. At
+ * guidance 1.5 the LoRA is not fighting the text, so it can be run at full
+ * strength without those priors taking over — which is why a number that was
+ * dangerous before is now the best one.
+ *
+ * Still the main dial when a scene comes out wrong; the direction of travel has
+ * just reversed. Down from 1.0 for more scene detail, not up from 0.7 for more
+ * style.
  */
-export const SD15_LORA_SCALE = 0.7;
+export const SD15_LORA_SCALE = 1.0;
 
 /**
  * Condensed subjects for lesson 1's five keys.
@@ -365,10 +410,48 @@ export const SD15_HEIGHT = 432;
 /**
  * Guidance scale — how hard the sampler is pushed toward the prompt.
  *
+ * **This is the 28-step baseline's value. The few-step path uses
+ * SD15_FEWSTEP_GUIDANCE below, which is very different and for a measured reason.**
+ *
  * 7.5 is the diffusers default and it lost: the first attempt ignored the flat
  * vector instruction entirely in favour of the model's photographic prior. 9.5
  * pushes harder. Going much above ~12 on SD 1.5 produces the blown-out,
  * over-saturated look, which would fight the muted palette this style needs, so
  * this is close to the usable ceiling rather than a value to keep raising.
+ *
+ * WHAT THAT REASONING MISSED, found later at a fixed seed
+ * (tools/sd15/bench-out/results.md): raising guidance does not push toward "flat
+ * vector illustration" specifically, it pushes toward the text direction as a
+ * whole — and SD 1.5's prior for "office meeting room" is a photograph. At 9.5
+ * the photographic prior wins and the style LoRA loses. The flat look this
+ * project wants arrives when guidance comes DOWN, not up. Kept at 9.5 only
+ * because the 28-step path has never been measured at anything else and a change
+ * here would be a guess.
  */
 export const SD15_GUIDANCE = 9.5;
+
+/**
+ * Guidance for the few-step path, and a deliberate override of the speed LoRA's
+ * own recipe. The most load-bearing number in this file.
+ *
+ * Hyper-SD's non-CFG LoRAs document `guidance_scale=0`, and tools/sd15/server.py
+ * encodes that in its RECIPES table. 0 works — it produces genuinely flat rooms —
+ * but it switches classifier-free guidance off, and **with CFG off SD15_NEGATIVE
+ * does nothing at all.** That is ~55 tokens of prohibitions silently ceasing to
+ * apply: no people, no pseudo-text, no isometric floor, no blown-out window
+ * behind a figure. The server reports it, but reporting an inert negative prompt
+ * is not the same as having one.
+ *
+ * 1.5 is the cheapest guidance that is still CFG-on. The server's test is
+ * `guidance > 1.0`, so 1.5 clears it by the smallest margin that leaves room for
+ * float noise — and measured on `whiteboard` and `office-openplan` at a fixed
+ * seed, the flat style survives it while the negative prompt comes back to life.
+ * 2.5 was also tested and lost: the room got darker and emptier as the
+ * photographic prior started to reassert.
+ *
+ * So the usable window is narrow and this sits deliberately at its bottom edge.
+ * If a future scene needs more prompt adherence, the thing to change is the
+ * subject or the style-LoRA scale — not this. Raising it walks back toward the
+ * photographs.
+ */
+export const SD15_FEWSTEP_GUIDANCE = 1.5;

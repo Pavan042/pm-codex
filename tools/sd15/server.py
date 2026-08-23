@@ -20,6 +20,13 @@ right model here rather than anything newer:
   no safety checker     it is a second model in VRAM, and every prompt here is
                         an empty office. Kept off deliberately, not by accident.
 
+TWO KINDS OF LoRA, IN TWO SLOTS. A *style* LoRA changes what the image looks
+like; a *speed* LoRA (ByteDance's Hyper-SD) changes how many steps it takes to
+get there. They stack, so both are loaded as separate named adapters and
+combined with `set_adapters`. See RECIPES below — the server, not the caller,
+decides scheduler/steps/guidance for a given speed LoRA, because each one needs
+a different trio and making the CMS carry that would guarantee drift.
+
 Run it:
     tools\\sd15\\.venv\\Scripts\\python.exe tools\\sd15\\server.py
 
@@ -55,9 +62,26 @@ HOST = "127.0.0.1"
 # The token budget that shapes web/src/lib/images/prompt-sd15.ts.
 CLIP_LIMIT = 77
 
+# Filename prefix that marks a step-distillation LoRA rather than a style one.
+# Both live in the same directory; the prefix is what sorts them into the two
+# slots, so installing either is still a file copy plus a restart.
+SPEED_PREFIX = "Hyper-SD15-"
+
+# Speed LoRAs are applied at full strength. The Hyper-SD model card calls plain
+# `fuse_lora()` with no scale argument for the SD 1.5 examples — unlike its
+# FLUX/SD3 sections, which use 0.125 — so 1.0 is the documented value. Turning
+# this down does not make the image "less fast", it makes the distillation
+# partially applied, which is a worse image at the same step count.
+SPEED_SCALE = 1.0
+
 try:
     import torch
-    from diffusers import StableDiffusionPipeline, DPMSolverMultistepScheduler
+    from diffusers import (
+        DDIMScheduler,
+        DPMSolverMultistepScheduler,
+        StableDiffusionPipeline,
+        TCDScheduler,
+    )
     from fastapi import FastAPI
     from fastapi.responses import JSONResponse
     from pydantic import BaseModel
@@ -71,6 +95,80 @@ except ImportError as exc:  # pragma: no cover - setup guidance, not logic
     )
 
 
+# ---------------------------------------------------------------------------
+# Recipes: what each speed LoRA needs in order to work at all.
+# ---------------------------------------------------------------------------
+#
+# A step-distillation LoRA is not a quality dial. Each one is trained for a
+# specific scheduler, a specific step count and a specific guidance scale, and
+# running it outside those is not "slightly off" — a 4-step LoRA at 28 steps
+# with guidance 9.5 is a smeared mess. So the server owns the trio and the
+# caller names a file. web/src/lib/images/localsd.ts sends no steps/guidance at
+# all unless a human is deliberately overriding.
+#
+# THE GUIDANCE COLUMN IS THE ONE THAT MATTERS FOR THIS PROJECT. Guidance <= 1
+# switches classifier-free guidance off, and with CFG off a NEGATIVE PROMPT DOES
+# NOTHING WHATSOEVER. SD15_NEGATIVE in web/src/lib/images/prompt-sd15.ts is ~55
+# tokens of "no people, no text, no isometric" and it is the main thing keeping
+# these rooms usable. So the four guidance=0 variants are here to be measured,
+# not to ship; the two CFG-preserved ones are the candidates. `generate()`
+# refuses to let that happen silently — see the inert-negative warning.
+#
+# `timestep_spacing="trailing"` on DDIM is not optional. The model card says
+# "Ensure ddim scheduler timestep spacing set as trailing !!!" and it is the
+# difference between working and washed out.
+RECIPES: dict[str | None, dict] = {
+    # No speed LoRA: exactly the behaviour this server had before few-step LoRAs
+    # existed, so the default path cannot regress.
+    #
+    # DPM++ 2M replaces the stock scheduler because it converges in ~25 steps
+    # where the default PNDM wants 50 — on this card, 30 seconds versus a minute.
+    #
+    # Guidance 9.5 rather than the diffusers default of 7.5: at 7.5 the first
+    # attempt ignored the flat-vector instruction entirely in favour of the
+    # model's photographic prior. Much above ~12 on SD 1.5 gives the blown-out
+    # oversaturated look, which fights the muted palette, so 9.5 is near the
+    # usable ceiling rather than a value to keep raising.
+    None: {"scheduler": "dpm++2m", "steps": 28, "guidance": 9.5, "eta": 0.0},
+    # The unified LoRA. The card documents TCDScheduler with eta=1.0 and notes
+    # "Lower eta results in more detail for multi-steps inference", so eta is
+    # worth turning if 1 step is too soft. Nominally supports 1-8 steps.
+    "Hyper-SD15-1step-lora.safetensors": {
+        "scheduler": "tcd", "steps": 1, "guidance": 0.0, "eta": 1.0,
+    },
+    # N-step LoRAs: DDIM + trailing, steps matched to the filename, guidance 0.
+    "Hyper-SD15-2steps-lora.safetensors": {
+        "scheduler": "ddim-trailing", "steps": 2, "guidance": 0.0, "eta": 0.0,
+    },
+    "Hyper-SD15-4steps-lora.safetensors": {
+        "scheduler": "ddim-trailing", "steps": 4, "guidance": 0.0, "eta": 0.0,
+    },
+    "Hyper-SD15-8steps-lora.safetensors": {
+        "scheduler": "ddim-trailing", "steps": 8, "guidance": 0.0, "eta": 0.0,
+    },
+    # THE TWO CFG-PRESERVED VARIANTS, and the only ones that can ship here.
+    #
+    # GUIDANCE 7.5 IS A STARTING POINT, NOT A DOCUMENTED VALUE. ByteDance ships
+    # no code example for the SD 1.5 CFG LoRAs — the model card gives only "5~8
+    # guidance scales" and a recommendation to make the 8-step CFG LoRA "a
+    # standard configuration". 7.5 sits at the top of that band because this
+    # project's non-distilled baseline wanted 9.5, i.e. it needs guidance on the
+    # high side to beat the photographic prior. Expect to tune it; the scheduler
+    # is also a guess, inherited from the N-step rows.
+    "Hyper-SD15-8steps-CFG-lora.safetensors": {
+        "scheduler": "ddim-trailing", "steps": 8, "guidance": 7.5, "eta": 0.0,
+    },
+    "Hyper-SD15-12steps-CFG-lora.safetensors": {
+        "scheduler": "ddim-trailing", "steps": 12, "guidance": 7.5, "eta": 0.0,
+    },
+}
+
+# For a Hyper-SD15-* file with no row above — a new release dropped into the
+# directory. Deliberately conservative and flagged, rather than guessed at
+# silently.
+UNKNOWN_SPEED_RECIPE = {"scheduler": "ddim-trailing", "steps": 8, "guidance": 0.0, "eta": 0.0}
+
+
 def log(msg: str) -> None:
     print(f"[sd15] {msg}", flush=True)
 
@@ -80,8 +178,10 @@ class GenerateRequest(BaseModel):
     negative_prompt: str = ""
     width: int = 768
     height: int = 432
-    steps: int = 28
-    guidance: float = 7.5
+    # None means "use the recipe". The CMS leaves these unset so that choosing a
+    # speed LoRA is a single decision rather than three that have to agree.
+    steps: int | None = None
+    guidance: float | None = None
     seed: int | None = None
     # Filename inside tools/sd15/loras/, or None for base SD 1.5.
     lora: str | None = None
@@ -89,65 +189,103 @@ class GenerateRequest(BaseModel):
     # model's photographic prior wins again, above ~1.2 the style eats the
     # content and rooms stop being rooms.
     lora_scale: float = 0.8
+    # A Hyper-SD step-distillation LoRA, or None for the full 28-step path.
+    speed_lora: str | None = None
 
 
 pipe = None
 device = "cuda" if torch.cuda.is_available() else "cpu"
-# Which LoRA is currently applied, so a repeat request does not reload it.
-# Swapping costs a second or two; reloading it every image would be wasteful.
+# Which LoRAs are currently applied, so a repeat request does not reload them.
+# Swapping costs a second or two; reloading every image would be wasteful.
 active_lora: str | None = None
+active_speed: str | None = None
+# The pipeline's scheduler config AS SHIPPED, kept because every swap builds
+# from it. Building DDIM from a DPM++ config instead would carry solver-specific
+# keys across and rely on from_config quietly dropping them.
+base_scheduler_config = None
+scheduler_cache: dict[str, object] = {}
+active_scheduler: str | None = None
 
 
 def available_loras() -> list[str]:
+    """Style LoRAs — everything in the directory that is not a speed LoRA."""
     if not LORA_DIR.is_dir():
         return []
-    return sorted(p.name for p in LORA_DIR.glob("*.safetensors"))
+    return sorted(p.name for p in LORA_DIR.glob("*.safetensors") if not p.name.startswith(SPEED_PREFIX))
 
 
-def apply_lora(name: str | None, scale: float) -> str | None:
+def available_speed_loras() -> list[str]:
+    """Step-distillation LoRAs, ordered by step count rather than alphabetically."""
+    if not LORA_DIR.is_dir():
+        return []
+    found = [p.name for p in LORA_DIR.glob("*.safetensors") if p.name.startswith(SPEED_PREFIX)]
+    # "12steps" sorts before "2steps" as a string, which would put the slowest
+    # option second in the CMS dropdown. Order by the recipe's step count.
+    return sorted(found, key=lambda n: (recipe_for(n)["steps"], n))
+
+
+def recipe_for(speed: str | None) -> dict:
+    return RECIPES.get(speed, UNKNOWN_SPEED_RECIPE) if speed else RECIPES[None]
+
+
+def use_scheduler(kind: str) -> None:
     """
-    Swap to a LoRA, or back to base. Returns a warning string, or None.
+    Swap the sampler, building each one once from the original config.
+
+    Instances are cached and reused: diffusers calls `set_timesteps` at the start
+    of every run, so a scheduler carries no state worth discarding between
+    requests.
+    """
+    global active_scheduler
+    if kind == active_scheduler:
+        return
+
+    if kind not in scheduler_cache:
+        if kind == "dpm++2m":
+            scheduler_cache[kind] = DPMSolverMultistepScheduler.from_config(base_scheduler_config)
+        elif kind == "ddim-trailing":
+            scheduler_cache[kind] = DDIMScheduler.from_config(
+                base_scheduler_config, timestep_spacing="trailing"
+            )
+        elif kind == "tcd":
+            scheduler_cache[kind] = TCDScheduler.from_config(base_scheduler_config)
+        else:
+            raise ValueError(f"unknown scheduler {kind!r}")
+
+    pipe.scheduler = scheduler_cache[kind]
+    active_scheduler = kind
+    log(f"scheduler={kind}")
+
+
+def _load_one_lora(name: str, adapter: str) -> tuple[bool, str | None]:
+    """
+    Load one LoRA file under a given adapter name.
+
+    Returns `(loaded, warning)`. THESE TWO ARE INDEPENDENT, and conflating them is
+    a bug this function has already had once: the UNet-only fallback below is a
+    PARTIAL SUCCESS — it returns a warning *and* a live adapter. A caller that
+    reads "warning" as "nothing loaded" will leave the adapter registered but
+    never weight it, so the LoRA silently applies at the wrong scale while the
+    response claims it was not applied at all.
 
     Kohya-format files (which is what most published LoRAs are) are converted by
     diffusers on load, so `lora_unet_...` keys work without preprocessing.
     """
-    global active_lora
-
-    if name == active_lora and name is not None:
-        # Already loaded; only the weight may have changed, which is cheap.
-        try:
-            pipe.set_adapters(["style"], adapter_weights=[scale])
-        except Exception as exc:  # noqa: BLE001
-            return f"could not re-weight LoRA: {exc}"
-        return None
-
-    if active_lora is not None:
-        try:
-            pipe.unload_lora_weights()
-        except Exception as exc:  # noqa: BLE001
-            log(f"warning: unload failed: {exc}")
-        active_lora = None
-
-    if name is None:
-        return None
-
     path = LORA_DIR / name
     if not path.is_file():
-        return f"LoRA {name!r} not found in {LORA_DIR}; generated on base SD 1.5 instead"
+        return False, f"LoRA {name!r} not found in {LORA_DIR}"
 
     # 1. As published.
     try:
-        pipe.load_lora_weights(str(LORA_DIR), weight_name=name, adapter_name="style")
-        pipe.set_adapters(["style"], adapter_weights=[scale])
-        active_lora = name
-        log(f"lora={name} scale={scale}")
-        return None
+        pipe.load_lora_weights(str(LORA_DIR), weight_name=name, adapter_name=adapter)
+        log(f"{adapter}={name}")
+        return True, None
     except Exception as exc:  # noqa: BLE001
         first_error = f"{type(exc).__name__}: {exc}"
         # A load that fails part-way leaves the adapter name registered, and the
         # retry below would then fail with a misleading "already in use".
         try:
-            pipe.unload_lora_weights()
+            pipe.delete_adapters([adapter])
         except Exception:  # noqa: BLE001
             pass
 
@@ -164,33 +302,100 @@ def apply_lora(name: str | None, scale: float) -> str | None:
         unet_only = {k: v for k, v in state.items() if not k.startswith("lora_te")}
         dropped = len(state) - len(unet_only)
         if not unet_only:
-            return f"could not load LoRA {name!r} ({first_error}); it has no UNet weights at all"
+            return False, f"could not load LoRA {name!r} ({first_error}); it has no UNet weights at all"
 
-        pipe.load_lora_weights(unet_only, adapter_name="style")
-        pipe.set_adapters(["style"], adapter_weights=[scale])
-        active_lora = name
-        log(f"lora={name} scale={scale} (unet-only, dropped {dropped} text-encoder tensors)")
-        return (
+        pipe.load_lora_weights(unet_only, adapter_name=adapter)
+        log(f"{adapter}={name} (unet-only, dropped {dropped} text-encoder tensors)")
+        # True: the adapter IS live and must be weighted by the caller.
+        return True, (
             f"{name} would not load as published ({first_error}); applied its UNet weights only, "
-            f"dropping {dropped} text-encoder tensors. The style will be slightly weaker than intended."
+            f"dropping {dropped} text-encoder tensors. The effect will be slightly weaker than intended."
         )
     except Exception as exc:  # noqa: BLE001
         try:
-            pipe.unload_lora_weights()
+            pipe.delete_adapters([adapter])
         except Exception:  # noqa: BLE001
             pass
-        active_lora = None
-        # Reported rather than fatal: an image on base SD 1.5 is worth more than
-        # a failed request, as long as the response says which one you got.
-        return (
+        return False, (
             f"could not load LoRA {name!r} as published ({first_error}) or UNet-only "
-            f"({type(exc).__name__}: {exc}); generated on base SD 1.5 instead"
+            f"({type(exc).__name__}: {exc})"
         )
+
+
+def apply_loras(style: str | None, style_scale: float, speed: str | None) -> list[str]:
+    """
+    Put the requested pair of LoRAs in place. Returns warnings, possibly empty.
+
+    A failed STYLE LoRA is reported and generation continues on base SD 1.5 — an
+    image with the wrong look is worth more than no image, as long as the
+    response says which one you got. A failed SPEED LoRA is different in kind and
+    the caller must treat it as fatal: 4 steps at guidance 0 without the
+    distillation applied is not a worse picture, it is noise. `generate()`
+    enforces that by comparing `active_speed` against what was asked for.
+    """
+    global active_lora, active_speed
+    warnings: list[str] = []
+
+    if (style, speed) != (active_lora, active_speed):
+        # `unload_lora_weights()` drops EVERY adapter, so a change to either slot
+        # means reloading both. peft's `delete_adapters` could remove just one,
+        # but it interacts awkwardly with the UNet-only fallback above, and a
+        # reload is a second or two against a multi-second generation. Predictable
+        # beats clever here.
+        if active_lora is not None or active_speed is not None:
+            try:
+                pipe.unload_lora_weights()
+            except Exception as exc:  # noqa: BLE001
+                log(f"warning: unload failed: {exc}")
+            active_lora = active_speed = None
+
+        # Speed first, so its adapter index is stable across style changes.
+        if speed is not None:
+            loaded, warning = _load_one_lora(speed, "speed")
+            if warning:
+                warnings.append(warning)
+            if loaded:
+                active_speed = speed
+
+        if style is not None:
+            loaded, warning = _load_one_lora(style, "style")
+            if loaded:
+                active_lora = style
+                if warning:
+                    warnings.append(warning)
+            elif warning:
+                warnings.append(f"{warning} Generated without the style LoRA.")
+
+    # Re-weighted every request, because the scale can change without the files
+    # changing — and that case is cheap.
+    names: list[str] = []
+    weights: list[float] = []
+    if active_speed is not None:
+        names.append("speed")
+        weights.append(SPEED_SCALE)
+    if active_lora is not None:
+        names.append("style")
+        weights.append(style_scale)
+
+    if names:
+        try:
+            pipe.set_adapters(names, adapter_weights=weights)
+        except Exception as exc:  # noqa: BLE001
+            warnings.append(f"could not weight adapters {names}: {type(exc).__name__}: {exc}")
+
+    if active_speed is not None and active_lora is not None:
+        # Worth saying once per swap rather than assuming: the style LoRA here
+        # loads UNet-only, and stacking a UNet-only adapter with a fully-loaded
+        # distillation adapter is not a combination either upstream project
+        # tests.
+        log("note: stacking a style LoRA with a speed LoRA — combination is untested upstream")
+
+    return warnings
 
 
 def load_pipeline():
     """Load once, at startup, so the first request is not 60 seconds slower."""
-    global pipe
+    global pipe, base_scheduler_config
     log(f"torch {torch.__version__}, device={device}")
     if device == "cuda":
         log(f"gpu={torch.cuda.get_device_name(0)} vram={torch.cuda.get_device_properties(0).total_memory / 1e9:.1f}GB")
@@ -210,17 +415,20 @@ def load_pipeline():
         requires_safety_checker=False,
     )
 
-    # DPM++ 2M converges in ~25 steps where the default PNDM wants 50. On this
-    # card that is the difference between 30 seconds and a minute per image.
-    p.scheduler = DPMSolverMultistepScheduler.from_config(p.scheduler.config)
-
     p = p.to(device)
     if device == "cuda":
         p.enable_attention_slicing()
-        p.enable_vae_slicing()
+        # On the vae rather than the pipeline: the pipeline-level
+        # `enable_vae_slicing()` is deprecated in diffusers 0.39 and removed in
+        # 0.40, and this venv is one minor version away from that.
+        p.vae.enable_slicing()
+
+    pipe = p
+    # Captured before any swap, and the source every scheduler is built from.
+    base_scheduler_config = p.scheduler.config
+    use_scheduler(RECIPES[None]["scheduler"])
 
     log(f"ready in {time.time() - started:.1f}s")
-    pipe = p
 
 
 def encode_long_prompt(prompt: str, negative: str):
@@ -271,8 +479,31 @@ def encode_long_prompt(prompt: str, negative: str):
 app = FastAPI(title="Codex SD 1.5")
 
 
+def recipe_table() -> list[dict]:
+    """
+    What the CMS needs to build its speed-LoRA dropdown without duplicating
+    RECIPES in TypeScript — including `keeps_negative`, which is the only fact a
+    reviewer actually has to understand before picking one.
+    """
+    table = []
+    for name in available_speed_loras():
+        r = recipe_for(name)
+        table.append(
+            {
+                "file": name,
+                "scheduler": r["scheduler"],
+                "steps": r["steps"],
+                "guidance": r["guidance"],
+                "keeps_negative": r["guidance"] > 1.0,
+                "known": name in RECIPES,
+            }
+        )
+    return table
+
+
 @app.get("/health")
 def health():
+    base = recipe_for(None)
     return {
         "ok": pipe is not None,
         "model": MODEL_ID,
@@ -283,6 +514,15 @@ def health():
         # tools/sd15/loras/ and restarting is the whole install procedure.
         "loras": available_loras(),
         "active_lora": active_lora,
+        # Same again for step-distillation LoRAs, plus the recipe each implies.
+        "speed_loras": available_speed_loras(),
+        "active_speed_lora": active_speed,
+        "recipes": recipe_table(),
+        "baseline": {
+            "scheduler": base["scheduler"],
+            "steps": base["steps"],
+            "guidance": base["guidance"],
+        },
     }
 
 
@@ -299,23 +539,100 @@ def generate(req: GenerateRequest):
             status_code=422,
         )
 
+    if req.speed_lora and req.speed_lora not in available_speed_loras():
+        return JSONResponse(
+            {
+                "error": (
+                    f"speed LoRA {req.speed_lora!r} is not installed. Run "
+                    "tools\\sd15\\fetch_loras.py and restart this server — they are discovered "
+                    "at startup, not per request."
+                )
+            },
+            status_code=422,
+        )
+
+    warnings: list[str] = []
+    recipe = recipe_for(req.speed_lora)
+    if req.speed_lora and req.speed_lora not in RECIPES:
+        warnings.append(
+            f"No recipe is known for {req.speed_lora!r}, so it ran on the generic few-step "
+            f"settings ({UNKNOWN_SPEED_RECIPE['steps']} steps, guidance "
+            f"{UNKNOWN_SPEED_RECIPE['guidance']}, {UNKNOWN_SPEED_RECIPE['scheduler']}). Add a row "
+            "to RECIPES in tools/sd15/server.py once its documented settings are known."
+        )
+
+    # An explicit value still wins — that is how the bench sweeps a variant off
+    # its nominal step count — but nothing sends these by default.
+    steps = req.steps if req.steps is not None else recipe["steps"]
+    guidance = req.guidance if req.guidance is not None else recipe["guidance"]
+
+    lora_warnings = apply_loras(req.lora, req.lora_scale, req.speed_lora)
+    warnings.extend(lora_warnings)
+
+    # Fatal, unlike a style LoRA that would not load. Without the distillation
+    # applied, this recipe's step count and guidance produce noise rather than a
+    # worse picture, and returning that as a successful image would be a lie.
+    if req.speed_lora and active_speed != req.speed_lora:
+        return JSONResponse(
+            {
+                "error": (
+                    f"the speed LoRA {req.speed_lora!r} could not be applied, and "
+                    f"{steps} steps at guidance {guidance} without it produces noise rather than "
+                    f"an image. Refusing to generate. Detail: {' '.join(lora_warnings) or 'unknown'}"
+                )
+            },
+            status_code=500,
+        )
+
+    try:
+        use_scheduler(recipe["scheduler"])
+    except ValueError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=500)
+
+    # THE INERT NEGATIVE PROMPT, said out loud. diffusers runs classifier-free
+    # guidance only when guidance_scale > 1; below that the negative embeddings
+    # are never subtracted from anything. Every prohibition in SD15_NEGATIVE
+    # simply stops applying, and the symptom — people and pseudo-text back in the
+    # rooms — looks like a bad model rather than a disabled mechanism. Same class
+    # of invisible failure as a silently truncated prompt, and it gets the same
+    # treatment.
+    cfg_on = guidance > 1.0
+    if not cfg_on and req.negative_prompt.strip():
+        warnings.append(
+            f"guidance is {guidance}, which turns classifier-free guidance OFF — so THE NEGATIVE "
+            "PROMPT HAD NO EFFECT AT ALL. Nothing suppressed people, text, or isometric framing in "
+            "this image. That is inherent to this LoRA, not a bug: use one of the -CFG- variants if "
+            "the negative prompt matters."
+        )
+
     seed = req.seed if req.seed is not None else int(torch.randint(0, 2**31 - 1, (1,)).item())
     generator = torch.Generator(device=device).manual_seed(seed)
 
-    lora_warning = apply_lora(req.lora, req.lora_scale)
-
     started = time.time()
-    log(f"generating {req.width}x{req.height} steps={req.steps} seed={seed} guidance={req.guidance}")
+    log(
+        f"generating {req.width}x{req.height} steps={steps} seed={seed} guidance={guidance} "
+        f"speed={active_speed or 'none'} style={active_lora or 'none'}"
+    )
 
     try:
-        prompt_embeds, negative_embeds = encode_long_prompt(req.prompt, req.negative_prompt)
+        # With CFG off the negative is encoded but never used, and padding the
+        # positive to match a long negative's chunk count would pad it with empty
+        # windows for nothing. Encode against an empty negative instead, and pass
+        # none, so "unused" is explicit rather than relying on diffusers to
+        # ignore it.
+        prompt_embeds, negative_embeds = encode_long_prompt(
+            req.prompt, req.negative_prompt if cfg_on else ""
+        )
         result = pipe(
             prompt_embeds=prompt_embeds,
-            negative_prompt_embeds=negative_embeds,
+            negative_prompt_embeds=negative_embeds if cfg_on else None,
             width=req.width,
             height=req.height,
-            num_inference_steps=req.steps,
-            guidance_scale=req.guidance,
+            num_inference_steps=steps,
+            guidance_scale=guidance,
+            # Only consumed by schedulers whose `step` accepts it (DDIM, TCD);
+            # diffusers drops it for the rest, so it is safe to always pass.
+            eta=recipe["eta"],
             generator=generator,
         )
     except torch.cuda.OutOfMemoryError:
@@ -347,7 +664,17 @@ def generate(req: GenerateRequest):
         # LoRA that silently failed to load must not be recorded as applied.
         "lora": active_lora,
         "lora_scale": req.lora_scale if active_lora else None,
-        "warning": lora_warning,
+        "speed_lora": active_speed,
+        # What actually ran, so a revision records the real settings rather than
+        # whatever the caller guessed.
+        "scheduler": active_scheduler,
+        "steps": steps,
+        "guidance": guidance,
+        "negative_prompt_applied": cfg_on,
+        # Kept as a single string for backwards compatibility with the CMS, which
+        # reads `warning`; the list is there for anything that wants the detail.
+        "warning": " ".join(warnings) if warnings else None,
+        "warnings": warnings,
         "width": image.width,
         "height": image.height,
         "seconds": round(elapsed, 1),
@@ -356,7 +683,9 @@ def generate(req: GenerateRequest):
 
 if __name__ == "__main__":
     load_pipeline()
-    found = available_loras()
-    log(f"loras available: {', '.join(found) if found else '(none — base SD 1.5 only)'}")
+    styles = available_loras()
+    speeds = available_speed_loras()
+    log(f"style loras: {', '.join(styles) if styles else '(none — base SD 1.5 only)'}")
+    log(f"speed loras: {', '.join(speeds) if speeds else '(none — 28-step path only)'}")
     log(f"listening on http://{HOST}:{PORT}")
     uvicorn.run(app, host=HOST, port=PORT, log_level="warning")

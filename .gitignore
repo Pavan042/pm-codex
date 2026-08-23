@@ -29,6 +29,16 @@ venv/
 # in git. The server discovers whatever is present at startup.
 tools/sd15/loras/
 
+# ---- experiment output ----
+# Contact sheets and candidate PNGs from the style/speed sweeps. Tens of MB, and
+# regenerable: tune_style.py at a fixed seed reproduces them. The CONCLUSIONS are
+# committed — they live in the comments on SD15_STYLE_PREFIX, SD15_LORA_SCALE and
+# SD15_FEWSTEP_GUIDANCE in web/src/lib/images/prompt-sd15.ts, which is where
+# someone changing those numbers will actually look.
+tools/sd15/bench-out/
+tools/sd15/tune-out/
+tools/sdxl-probe/out/
+
 # ---- generated ----
 # Rebuilt from content/lessons/*.json by tools/build_fixture.py
 prototype/fixture.js

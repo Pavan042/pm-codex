@@ -28,6 +28,7 @@ import { SD15_MODEL_LABEL, generateImageLocalSd } from './localsd';
 import { SUBJECT_MAX, assemblePrompt } from './prompt';
 import {
   CLIP_TOKEN_LIMIT,
+  SD15_FEWSTEP_GUIDANCE,
   SD15_GUIDANCE,
   SD15_HEIGHT,
   SD15_LORA_SCALE,
@@ -327,6 +328,13 @@ export async function generateMissingForLesson(
   tier: Tier,
   provider: Provider = 'local',
   lora: string | null = null,
+  /**
+   * A Hyper-SD few-step LoRA, or null for the 28-step baseline. This is the path
+   * where it matters most: at ~173s per image a twelve-scene lesson is 35
+   * minutes, and the whole point of threading it through here is that the batch
+   * gets the speedup without anyone configuring twelve scenes one at a time.
+   */
+  speedLora: string | null = null,
 ): Promise<BatchResult[]> {
   const needs = (await listLessonSceneNeeds()).find((l) => l.lessonId === lessonId);
   if (!needs) throw new Error(`No lesson ${lessonId}.`);
@@ -369,6 +377,7 @@ export async function generateMissingForLesson(
         tier,
         provider,
         lora,
+        speedLora,
       });
       results.push({
         key: need.key,
@@ -624,6 +633,13 @@ export async function generateSceneImage(opts: {
   /** Local provider only: LoRA filename, or null for base SD 1.5. */
   lora?: string | null;
   loraScale?: number;
+  /**
+   * Local provider only: a Hyper-SD few-step LoRA filename, or null for the
+   * 28-step baseline. Naming one is the whole configuration — the server derives
+   * scheduler, steps and guidance from it, so there are no three fields here that
+   * have to be kept in agreement.
+   */
+  speedLora?: string | null;
   seed?: string;
   parentId?: string | null;
 }): Promise<GenerateSceneResult> {
@@ -701,15 +717,30 @@ export async function generateSceneImage(opts: {
   const unavailable: string[] = [];
 
   if (provider === 'local') {
+    const speedLora = opts.speedLora ?? null;
     const result = await generateImageLocalSd({
       prompt,
       negativePrompt: assembleSd15Negative(scene.key),
       width: SD15_WIDTH,
       height: SD15_HEIGHT,
-      guidance: SD15_GUIDANCE,
+      // TWO DIFFERENT GUIDANCE VALUES, and which one applies depends on the path.
+      //
+      // This used to send nothing at all when a speed LoRA was named, so the
+      // server's recipe applied — and the recipe for the 8-step LoRA this project
+      // now defaults to is guidance 0. That is the model author's documented
+      // value and it works, but guidance 0 switches classifier-free guidance off,
+      // and with CFG off THE NEGATIVE PROMPT IS DISCARDED ENTIRELY. Shipping that
+      // as the default would have silently dropped ~55 tokens of prohibitions —
+      // no people, no pseudo-text, no isometric floor — on every scene.
+      //
+      // So the few-step path overrides the recipe with the smallest CFG-on value
+      // instead. See SD15_FEWSTEP_GUIDANCE for the measurement behind 1.5, and
+      // note it does NOT apply to the 28-step baseline, which stays at 9.5.
+      guidance: speedLora ? SD15_FEWSTEP_GUIDANCE : SD15_GUIDANCE,
       seed,
       lora: opts.lora ?? null,
       loraScale: opts.loraScale ?? SD15_LORA_SCALE,
+      speedLora,
     });
     image = {
       bytes: result.bytes,
@@ -723,14 +754,32 @@ export async function generateSceneImage(opts: {
     };
     warnings.push(
       `Generated locally in ${result.seconds}s at ${result.width}x${result.height} on ` +
-        `${result.lora ? `${result.lora} @ ${result.loraScale}` : 'base SD 1.5 (no style LoRA)'} — free, and no ` +
+        `${result.lora ? `${result.lora} @ ${result.loraScale}` : 'base SD 1.5 (no style LoRA)'} — ` +
+        `${result.scheduler}, ${result.steps} steps, guidance ${result.guidance}` +
+        `${result.speedLora ? ` via ${result.speedLora}` : ''} — free, and no ` +
         'reference images, so the prompt is the only thing holding the style together. ' +
         'SD 1.5 also reads a 77-token prompt, so this used the condensed vocabulary in ' +
         'prompt-sd15.ts rather than the authored subject in full.',
     );
+
+    // THE FAILURE THIS EXISTS TO CATCH: at guidance <= 1 diffusers discards the
+    // negative prompt entirely, so every prohibition in SD15_NEGATIVE — no
+    // people, no pseudo-text, no isometric floor — silently stops applying. The
+    // image still arrives and still looks like a room, which is exactly why it
+    // needs saying out loud rather than being left to be noticed.
+    if (!result.negativePromptApplied) {
+      warnings.push(
+        `The negative prompt had NO EFFECT on this image. ${result.speedLora ?? 'This recipe'} runs at ` +
+          `guidance ${result.guidance}, which turns classifier-free guidance off, and with it off the ` +
+          'negative prompt is discarded before it reaches the model. Check specifically for people, ' +
+          'writing on walls or whiteboards, and an isometric camera — those are held back by the ' +
+          'negative prompt and nothing else. Use one of the -CFG- speed LoRAs to keep it.',
+      );
+    }
+
     // A LoRA that failed to load is the difference between "the style is wrong"
     // and "the style model never ran", and those have opposite next actions.
-    if (result.warning) warnings.push(`LoRA problem: ${result.warning}`);
+    for (const w of result.warnings) warnings.push(`LoRA problem: ${w}`);
 
     // Overflow is silent at every layer below this, so it gets said out loud.
     const tokens = estimateSd15Tokens(prompt);

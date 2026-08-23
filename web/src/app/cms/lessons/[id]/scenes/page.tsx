@@ -11,7 +11,7 @@ import {
   revisionsTableReady,
   signPreviews,
 } from '@/lib/images/scenes';
-import { localSdHealth } from '@/lib/images/localsd';
+import { SD15_DEFAULT_SPEED_LORA, localSdHealth } from '@/lib/images/localsd';
 import { BatchGenerate } from './batch-generate';
 
 type Props = { params: Promise<{ id: string }> };
@@ -98,6 +98,8 @@ export default async function LessonScenesPage({ params }: Props) {
         <BatchGenerate
           lessonId={lessonId}
           loras={localHealth.up ? localHealth.loras : []}
+          recipes={localHealth.up ? localHealth.recipes : []}
+          defaultSpeedLora={SD15_DEFAULT_SPEED_LORA}
           missingCount={missing.filter((k) => k.ready).length}
           blocked={
             !ready

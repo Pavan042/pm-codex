@@ -9,6 +9,8 @@
  */
 import { useActionState } from 'react';
 import { generateMissing, type SceneActionState } from '@/app/cms/scenes/actions';
+import { SpeedField } from '@/app/cms/scenes/speed-field';
+import type { SpeedRecipe } from '@/lib/images/localsd';
 
 const EMPTY: SceneActionState = { ok: true, message: '' };
 
@@ -17,11 +19,15 @@ export function BatchGenerate({
   missingCount,
   blocked,
   loras,
+  recipes,
+  defaultSpeedLora,
 }: {
   lessonId: number;
   missingCount: number;
   blocked: string | null;
   loras: string[];
+  recipes: SpeedRecipe[];
+  defaultSpeedLora: string;
 }) {
   const [state, action, pending] = useActionState(generateMissing, EMPTY);
 
@@ -39,11 +45,12 @@ export function BatchGenerate({
             defaultValue="local"
             className="mt-1.5 block rounded-md border border-edge bg-stage/60 px-3 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
           >
-            <option value="local">Local SD 1.5 — free, ~40s each</option>
+            <option value="local">Local SD 1.5 — free, 95–172s each</option>
             <option value="fal">fal · Z-Image-Turbo — ~$0.003 each</option>
             <option value="gemini">Gemini — references, needs billing</option>
           </select>
         </div>
+        <SpeedField id="batch-speed" recipes={recipes} defaultValue={defaultSpeedLora} />
         <div>
           <label htmlFor="batch-lora" className="eyebrow">
             Style LoRA <span className="normal-case tracking-normal opacity-60">(local only)</span>

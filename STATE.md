@@ -269,7 +269,7 @@ the CMS; `local` is the default.
 
 | Provider | Cost | References? | Prompt budget | Notes |
 |---|---|---|---|---|
-| **`local`** SD 1.5 | **Free** | No | **77 tokens** | This machine's GPU. ~40s/image at 768x432 |
+| **`local`** SD 1.5 | **Free** | No | **77 tokens** | This machine's GPU. **~95s/image** at 768x432 on the 8-step Hyper-SD default, ~173s on the 28-step baseline |
 | `fal` Z-Image-Turbo | ~$0.003/image | No | Long prose | Modern quality, native 16:9, prepaid balance |
 | `gemini` Nano Banana | Needs billing | **Yes** | Long prose | The only one where M7 R4.3 reference locking works |
 
@@ -285,6 +285,21 @@ generated scene better than the gradient at all"; weaker for building the librar
 The GPU is a **GTX 1050 Ti, 4 GB VRAM**, on 8 GB of system RAM. SD 1.5 (0.9B params, 1.7 GB in
 fp16) is the last image model that fits there — Z-Image-Turbo is 6B and wants ~16 GB, so
 "download the open-source model" was never viable for the model actually being discussed.
+
+**SDXL does not fit either, and the binding constraint is system RAM rather than the 4 GB of
+VRAM everyone reaches for first.** Worth recording so it does not get rediscovered:
+`enable_sequential_cpu_offload()` genuinely does work around 4 GB of VRAM — it streams submodules
+to the GPU one at a time — but it relocates the model into *system* RAM, and SDXL in fp16 is
+~6.9 GB (UNet 5.0, two text encoders 1.65, VAE 0.16) against **8.52 GB total, 2.15 GB free when
+measured**. The weights would page to disk on every denoise step. So SDXL Lightning is out on this
+machine no matter how few steps it needs, and the number to watch when that changes is free RAM,
+not VRAM.
+
+**The few-step technique itself was still available, from the same authors.** ByteDance ship
+Hyper-SD as SD 1.5 LoRAs, and those are now the default: 8 steps instead of 28, ~95s instead of
+~173s, and — unexpectedly — *better* style rather than worse, because the guidance drop that
+few-step sampling requires turned out to be what the flat-vector look needed all along. See
+`tools/sd15/README.md` for the measurements and the CFG/negative-prompt trap that constrains them.
 
 Everything about this provider follows from those 4 GB and SD 1.5's age:
 
