@@ -1090,6 +1090,62 @@ checking one.
 
 Verified on lessons 1 and 4 at 375px and desktop: no clipping, no overlap, no console errors.
 
+### The lesson pipeline is built, and blocked on a 20-requests-per-DAY quota
+
+Built 2026-08-26 for the "20+ lessons" goal. Three pieces:
+
+| File | What it does |
+|---|---|
+| `content/briefs/volume-1.json` | 22 briefs, two per module, for Volume I modules 2-12 (all empty). Each names the **concept and the turn**, because a brief that names only a topic produces a lesson with no moment in it |
+| `web/src/app/api/cms/draft-lesson/route.ts` | One lesson per POST. Exists so the batch reuses `generate.ts` — the prompt, the DB-derived schema and the validator — rather than keeping a second copy that would drift |
+| `web/scripts/batch-lessons.mjs` | Sequential driver, `--limit` / `--only`, plus a **duplicate pass** over card titles and lesson titles, because passing validation is not the same as being any good |
+
+**It does not work yet, and the reason is quota, not code.**
+
+> **The Gemini free tier allows 20 `generateContent` requests per DAY, and the
+> limit is shared across models.** `gemini-3.6-flash` and `gemini-flash-latest`
+> both report `limit: 20`; `gemini-pro-latest` reports **`limit: 0`**, the same
+> "not on your tier at all" signal the image models gave. Only
+> `gemini-flash-lite-latest` had quota left, and it is too weak — it returns a
+> structurally sound lesson with **zero card frames**, failing the same way on the
+> retry.
+
+So 22 lessons cannot be drafted in a day on the free tier even if every one
+succeeded first time, and each may take two attempts. **This needs billing on the
+`GEMINI_API_KEY` project, or an `ANTHROPIC_API_KEY`** — and STATE.md already says
+lesson writing is the product and to revisit the model choice the moment an
+Anthropic key exists. This is that moment.
+
+#### Four bugs found on the way, all fixed, none of them about briefs
+
+The first three all produced the *same* misleading symptom — the validator
+reporting `a lesson is 12-20 frames; got 1`, which reads like a bad brief and
+never was one.
+
+1. **`payload` was an object with no declared properties.** It was
+   `{ type: 'object', additionalProperties: true }`, and `additionalProperties`
+   is stripped before sending because Gemini rejects it — so what went over the
+   wire was an object type with nowhere to write. The model returned `{}` every
+   time and every card frame failed. Now declared as the union of all kinds'
+   payloads; `validateLesson()` remains the per-kind gate.
+2. **`maxOutputTokens: 16000` was not enough, because thinking tokens come out
+   of the same budget.** Raised to 32000 with `thinkingConfig.thinkingBudget`
+   capped at 4000. A truncated run is now reported as one: `finishReason` is
+   checked on every response, not only when the text is empty.
+3. **`minItems`/`maxItems` on the frames array make Gemini reject the entire
+   request** with a bare `400 INVALID_ARGUMENT` naming nothing. Bisected against
+   the real schema — removing exactly those two keys returns 200. **They work on
+   a small toy schema**, which is what makes this worth recording: a five-line
+   repro will tell you they are fine.
+4. **An array-of-arrays at `frames → items → payload → rows → items → items` is
+   also rejected.** Device rows are `[label, value]` pairs at runtime, so the
+   schema asks for `{label, value}` objects and `normalizeDeviceRows()` converts
+   them back before validation.
+
+Also added: transient 503/429 retries with backoff (4s, 12s, 36s) inside
+`generateLesson`, kept separate from the two validation attempts so a busy
+minute at the provider does not cost a brief its only real retry.
+
 ## Fixed defect — the narration card covers speech bubbles
 
 Found on 2026-08-25 walking lesson 1 with the new backgrounds in. On frames carrying **both**

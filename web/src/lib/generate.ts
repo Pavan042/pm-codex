@@ -67,7 +67,22 @@ function buildSchema(roster: Roster) {
       arc_type: { type: 'string', enum: [...ARC_TYPES] },
       frames: {
         type: 'array',
-        description: `${FRAMES_MIN}-${FRAMES_MAX} frames, in order.`,
+        // NO minItems/maxItems HERE, AND NOT FOR WANT OF TRYING. Adding them is
+        // the obvious fix for a model that returns two frames, and Gemini
+        // answers the whole request with a bare HTTP 400 "Request contains an
+        // invalid argument" that names nothing.
+        //
+        // Bisected against the real schema: identical request minus these two
+        // keys returns 200, with the scene enum, the cast and bubbles arrays and
+        // everything else left in place. They are accepted on a small toy schema,
+        // which is what makes this worth writing down — a five-line repro will
+        // tell you they work.
+        //
+        // So the frame count is enforced downstream instead: the description
+        // below, the target in userPrompt(), and validateLesson() as the actual
+        // gate, with the retry carrying the exact problem back. That is the same
+        // arrangement already relied on for the stripped `additionalProperties`.
+        description: `${FRAMES_MIN}-${FRAMES_MAX} frames, in order. Around 16 is typical.`,
         items: {
           type: 'object',
           additionalProperties: false,
@@ -107,10 +122,88 @@ function buildSchema(roster: Roster) {
                 },
               },
             },
+            // AN OBJECT WITH NO DECLARED PROPERTIES GIVES THE MODEL NOWHERE TO
+            // WRITE. This was `{ type: 'object', additionalProperties: true }`,
+            // and since `additionalProperties` is stripped before sending (Gemini
+            // rejects the key), what actually went over the wire was an object
+            // type with no properties at all — so the model returned `{}` every
+            // time and every card frame failed with "payload.title is required".
+            //
+            // Declared here as the UNION of every kind's payload. That is looser
+            // than the real contract, which is per-kind, and it does not matter:
+            // `validateLesson()` is the gate that enforces the right keys for the
+            // right kind, exactly as it does for the stripped additionalProperties.
+            // The schema's job is only to give the model somewhere to put things.
             payload: {
               type: 'object',
-              description: 'Kind-specific content. See the instructions for the shape each kind needs.',
-              additionalProperties: true,
+              description:
+                'Kind-specific content. Use only the keys that kind needs — see the instructions.',
+              properties: {
+                kicker: { type: 'string', description: 'title frames' },
+                title: { type: 'string', description: 'title, device and principle frames' },
+                duration: { type: 'string', description: 'title frames, e.g. "5 min"' },
+                // OBJECTS HERE, PAIRS EVERYWHERE ELSE — and the reason is a hard
+                // limit rather than a preference. The runtime shape is
+                // `[[label, value], ...]` (see FramePayload in lib/types.ts and
+                // the device branch of the reader), but an array-of-arrays at
+                // this depth — frames → items → payload → rows → items → items —
+                // makes Gemini reject the whole request with a bare HTTP 400
+                // "Request contains an invalid argument", naming nothing.
+                //
+                // Bisected: `rows` alone is fine, `rows` nested this deep is not,
+                // and removing it makes the same schema valid. Objects are one
+                // level shallower and accepted, so the model emits objects and
+                // `normalizeDeviceRows` converts them back to pairs before the
+                // validator ever sees them.
+                rows: {
+                  type: 'array',
+                  description: 'device frames: one entry per row of the screen',
+                  items: {
+                    type: 'object',
+                    required: ['label', 'value'],
+                    properties: {
+                      label: { type: 'string' },
+                      value: { type: 'string' },
+                    },
+                  },
+                },
+                body: {
+                  type: 'array',
+                  description: 'principle frames: one string per paragraph',
+                  items: { type: 'string' },
+                },
+                citation: { type: 'string', description: 'principle frames, optional' },
+                name: { type: 'string', description: 'framework frames' },
+                version: { type: 'string', description: 'framework frames, e.g. "v1.0"' },
+                rungs: {
+                  type: 'array',
+                  description: 'framework frames',
+                  items: {
+                    type: 'object',
+                    required: ['label', 'detail'],
+                    properties: {
+                      label: { type: 'string' },
+                      detail: { type: 'string' },
+                    },
+                  },
+                },
+                question: { type: 'string', description: 'quiz frames' },
+                options: {
+                  type: 'array',
+                  description: 'quiz frames. Exactly one correct. Every option needs feedback.',
+                  items: {
+                    type: 'object',
+                    required: ['key', 'label', 'correct', 'feedback'],
+                    properties: {
+                      key: { type: 'string' },
+                      label: { type: 'string' },
+                      correct: { type: 'boolean' },
+                      feedback: { type: 'string' },
+                    },
+                  },
+                },
+                text: { type: 'string', description: 'lookahead frames' },
+              },
             },
           },
         },
@@ -280,7 +373,21 @@ async function generateWithGemini(
         generationConfig: {
           responseMimeType: 'application/json',
           responseSchema: stripUnsupported(schema),
-          maxOutputTokens: 16000,
+          // 16000 was not enough, and the way it failed is the point: on Gemini 3
+          // THINKING TOKENS COME OUT OF THIS SAME BUDGET. The model spent it
+          // reasoning, hit the ceiling, and — because responseSchema forces
+          // schema-valid output — emitted a *minimal* valid lesson rather than
+          // truncated JSON. One title frame, no cards, no quiz.
+          //
+          // That is the worst shape of failure: it parses, so nothing upstream
+          // complains, and the validator then reports "a lesson is 12-20 frames;
+          // got 1" as though the brief were at fault. Three briefs failed
+          // identically before the cause was found.
+          maxOutputTokens: 32000,
+          // Cap the reasoning so the budget above is mostly available for the
+          // lesson itself. A sixteen-frame lesson is long, and this task is
+          // structured rather than hard — the schema does most of the thinking.
+          thinkingConfig: { thinkingBudget: 4000 },
         },
       }),
       signal: AbortSignal.timeout(GEMINI_LESSON_TIMEOUT_MS),
@@ -289,9 +396,22 @@ async function generateWithGemini(
   );
 
   if (!res.ok) {
-    throw new Error(
-      `Gemini lesson generation failed (HTTP ${res.status}). ${(await res.text()).slice(0, 600)}`,
-    );
+    const detail = (await res.text()).slice(0, 600);
+    // 503 is the provider being busy and 429 is a rate limit — both are "ask
+    // again", not "this request is wrong". Worth distinguishing here because a
+    // twenty-lesson batch will meet at least one of them, and failing the whole
+    // lesson over a transient spike wastes the tokens already spent on it.
+    //
+    // The caller retries these with backoff; a 400 or a 403 is raised as-is,
+    // because asking again for something invalid just costs more.
+    if (res.status === 503 || res.status === 429) {
+      const err = new Error(
+        `Gemini is unavailable right now (HTTP ${res.status}). ${detail}`,
+      ) as Error & { transient?: boolean };
+      err.transient = true;
+      throw err;
+    }
+    throw new Error(`Gemini lesson generation failed (HTTP ${res.status}). ${detail}`);
   }
 
   const body = (await res.json()) as {
@@ -312,14 +432,62 @@ async function generateWithGemini(
   }
 
   const text = (body.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('').trim();
+  const why = body.candidates?.[0]?.finishReason;
   if (!text) {
-    const why = body.candidates?.[0]?.finishReason;
     throw new Error(
       `Gemini returned no lesson JSON${why ? ` (finishReason: ${why})` : ''}. Try a clearer premise.`,
     );
   }
 
+  // A run that hit the ceiling must say so HERE, because downstream it is
+  // indistinguishable from a bad brief. `responseSchema` guarantees whatever
+  // comes back parses, so a truncated run returns a minimal valid lesson and the
+  // validator blames the content. Reported as what it is: a budget problem with
+  // a budget fix, not a premise to rewrite.
+  if (why && why !== 'STOP') {
+    throw new Error(
+      `Gemini stopped early (finishReason: ${why}) after ${body.usageMetadata?.candidatesTokenCount ?? '?'} output tokens. ` +
+        'The lesson it returned is whatever it had finished, not a whole one. ' +
+        'Raise maxOutputTokens or lower thinkingConfig.thinkingBudget in lib/generate.ts.',
+    );
+  }
+
   return { text, usageMetadata: body.usageMetadata ?? {} };
+}
+
+/**
+ * Turn the `{label, value}` objects the schema had to ask for back into the
+ * `[label, value]` pairs everything downstream expects.
+ *
+ * Mutates in place, before validation, so nothing after this point — the
+ * validator, saveDraft, the reader — ever sees the wire shape. See the comment
+ * on `rows` in buildSchema for why the wire shape differs at all.
+ *
+ * Tolerant by design: a model that ignores the schema and emits real pairs is
+ * left alone rather than mangled, because both shapes are things this function
+ * can legitimately be handed.
+ */
+function normalizeDeviceRows(parsed: unknown): void {
+  if (!parsed || typeof parsed !== 'object') return;
+  const frames = (parsed as { frames?: unknown }).frames;
+  if (!Array.isArray(frames)) return;
+
+  for (const frame of frames) {
+    if (!frame || typeof frame !== 'object') continue;
+    const payload = (frame as { payload?: unknown }).payload;
+    if (!payload || typeof payload !== 'object') continue;
+    const rows = (payload as { rows?: unknown }).rows;
+    if (!Array.isArray(rows)) continue;
+
+    (payload as { rows: unknown }).rows = rows.map((r) => {
+      if (Array.isArray(r)) return r; // already a pair
+      if (r && typeof r === 'object') {
+        const o = r as { label?: unknown; value?: unknown };
+        return [String(o.label ?? ''), String(o.value ?? '')];
+      }
+      return ['', String(r ?? '')];
+    });
+  }
 }
 
 export type GenerateResult = {
@@ -354,11 +522,28 @@ export async function generateLesson(brief: string, opts?: { effort?: 'low' | 'm
   let carryOver: string | undefined;
 
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const { text, usageMetadata } = await generateWithGemini(
-      system,
-      userPrompt(brief, effort, carryOver),
-      schema,
-    );
+    // Transient provider failures are retried HERE rather than counting against
+    // the two validation attempts above: a 503 says nothing about the lesson, so
+    // burning a validation attempt on it would mean a busy minute at the
+    // provider costs a brief its only real retry.
+    let text: string;
+    let usageMetadata: { promptTokenCount?: number; candidatesTokenCount?: number; cachedContentTokenCount?: number };
+    for (let net = 1; ; net++) {
+      try {
+        ({ text, usageMetadata } = await generateWithGemini(
+          system,
+          userPrompt(brief, effort, carryOver),
+          schema,
+        ));
+        break;
+      } catch (err) {
+        const e = err as Error & { transient?: boolean };
+        if (!e.transient || net >= 4) throw err;
+        // 4s, 12s, 36s. Long enough for a demand spike to pass without turning a
+        // batch run into an afternoon.
+        await new Promise((r) => setTimeout(r, 4000 * 3 ** (net - 1)));
+      }
+    }
 
     usage.input += usageMetadata.promptTokenCount ?? 0;
     usage.output += usageMetadata.candidatesTokenCount ?? 0;
@@ -370,6 +555,8 @@ export async function generateLesson(brief: string, opts?: { effort?: 'low' | 'm
     } catch {
       throw new Error('The model returned something that is not valid JSON.');
     }
+
+    normalizeDeviceRows(parsed);
 
     try {
       return { lesson: validateLesson(parsed, vocab), attempts: attempt, usage };

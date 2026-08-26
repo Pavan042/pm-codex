@@ -1,0 +1,122 @@
+{
+  "_comment": "Lesson briefs for Volume I, modules 2-12. Input to scripts/batch-lessons.mjs. A brief is NOT a lesson — it is the premise and the turn, and the model writes the sixteen frames. Two per module so a module reads as a pair rather than a single idea stretched thin.",
+  "_rules": [
+    "Every brief names the CONCEPT and the TURN. A brief that only names a topic gets a lesson with no moment in it.",
+    "The turn must not be the concept restated. Lesson 4's turn is deliberately not 'ignore the loud minority' — the denominator says 0.07% AND the three accounts still matter, because they carry 31% of revenue. Volume and severity are different questions. Aim for that shape.",
+    "Maya is the protagonist by default (cast_members.bio calls her 'the protagonist, carries most lessons'). Sam is the COMMERCIAL counterpart who brings the request, not a PM lead. Priya and Dev are the other two.",
+    "No semicolons anywhere in authored prose. validate_lesson.py rejects them and the reason is in STATE.md.",
+    "Scene keys are drawn from the live database, so any of the 29 drawn rooms is free to use. Nothing here costs an image."
+  ],
+  "briefs": [
+    {
+      "module": 2,
+      "difficulty": "L100",
+      "brief": "Concept: people do not adopt a product because it is better, they adopt it when the pain of staying exceeds the cost of moving. Maya ships a genuinely faster import tool and nobody switches to it. The turn: the old tool is worse but it is already wired into three of the customer's other workflows, so 'better' was never the unit of comparison. Switching cost is part of the product, not an objection to it."
+    },
+    {
+      "module": 2,
+      "difficulty": "L200",
+      "brief": "Concept: habits form around a trigger, not around value. Maya's team adds a feature everyone praises in interviews and usage flatlines after week two. The turn: the feature is genuinely valuable but nothing in the user's day reminds them it exists. The fix is not more value, it is finding the moment that already happens and attaching to it. Avoid ending on 'add a notification' — that is the lazy version and the lesson should say why."
+    },
+    {
+      "module": 3,
+      "difficulty": "L100",
+      "brief": "Concept: defaults decide outcomes more than preferences do. Sam brings data showing 89 percent of accounts use the standard plan and argues it is what customers want. The turn: it is the pre-selected option. Maya runs the same page with the order reversed and the split moves. The lesson is not 'defaults are manipulative' but that a default is a decision the product makes on the user's behalf, so someone should make it deliberately."
+    },
+    {
+      "module": 3,
+      "difficulty": "L200",
+      "brief": "Concept: more options reduce decisions, not increase them. Maya's team expands a pricing page from three tiers to seven to cover every segment, and conversion drops. The turn: the drop is concentrated in NEW accounts while existing accounts are unaffected, which tells you it is a comprehension problem at first contact rather than a pricing problem. The turn should make the reader notice that the segment cut is what identified the cause."
+    },
+    {
+      "module": 4,
+      "difficulty": "L100",
+      "brief": "Concept: trust is lost in the gap between what a product promises and what it does under stress. Dev reports that an export that says it takes two minutes sometimes takes forty. The turn: the fix that matters is not making it faster, it is telling the truth about the wait. A progress bar that is honest beats a fast operation that lies, and the lesson should show why the honest slow version keeps the customer."
+    },
+    {
+      "module": 4,
+      "difficulty": "L300",
+      "brief": "Concept: apologies do not restore trust, changed behaviour does. After an outage Maya writes a careful postmortem and the churn continues anyway. The turn: the customers who left were not angry about the outage, they were angry that it was the third one and nothing visibly changed after the first two. Trust is a track record, and a well-written apology with no mechanism behind it reads as a better-written version of the same failure."
+    },
+    {
+      "module": 5,
+      "difficulty": "L100",
+      "brief": "Concept: people hire a product to make progress in a situation, not because of who they are demographically. Sam segments users by company size and finds nothing. The turn: Maya re-cuts the same users by what they were trying to finish that day and a clean pattern appears. Same rows, different question. The lesson should make the reader feel the re-cut, not just be told about it."
+    },
+    {
+      "module": 5,
+      "difficulty": "L200",
+      "brief": "Concept: the competition is whatever the user does today, which is usually a spreadsheet or nothing at all. Maya's team benchmarks obsessively against a rival product and loses deals to neither. The turn: they lose to 'we will keep doing it manually', which never appears in a competitive analysis because it has no website. Naming the real alternative changes what gets built."
+    },
+    {
+      "module": 6,
+      "difficulty": "L100",
+      "brief": "Concept: attention is a budget the user spends, and every element on a screen bills against it. Priya proposes adding a helpful tip banner to onboarding. The turn: the tip works in isolation and reduces completion overall, because it competes with the one action the screen exists for. The lesson is about cost, not about banners — avoid ending on 'remove the banner' without the reader understanding what was being spent."
+    },
+    {
+      "module": 6,
+      "difficulty": "L200",
+      "brief": "Concept: a metric that measures attention captured is not measuring value delivered. Maya's team celebrates time-in-app rising 40 percent after a redesign. The turn: the rise is people struggling to find something that used to be one click away. The same number means the opposite thing depending on which screen it came from, and the lesson should end on how to tell those two apart rather than on 'time in app is a bad metric'."
+    },
+    {
+      "module": 7,
+      "difficulty": "L200",
+      "brief": "Concept: people reject products that conflict with how they see themselves, whatever the features do. Maya builds a beginner mode for a technical tool and the target users refuse to turn it on. The turn: switching it on means admitting to being a beginner in front of colleagues who can see the shared workspace. The fix is not a rename, it is removing the audience for the admission."
+    },
+    {
+      "module": 7,
+      "difficulty": "L300",
+      "brief": "Concept: the identity a product confers is part of what is being bought, and it constrains what you can add later. Sam wants to add a low-cost tier to a product whose customers value being the sort of team that uses it. The turn: the tier would work commercially in year one and dilute the thing the existing base is paying for. This is a genuine trade rather than a mistake, and the lesson must not resolve it too neatly — name what each choice costs."
+    },
+    {
+      "module": 8,
+      "difficulty": "L100",
+      "brief": "Concept: value is what the customer would pay to avoid losing, not what the feature cost to build. Dev spent six weeks on an integration that three accounts use. The turn: those three accounts would leave without it, and the effort-to-usage ratio that looks terrible is the wrong ratio. The lesson should teach the reader to ask which ratio the decision actually turns on."
+    },
+    {
+      "module": 8,
+      "difficulty": "L200",
+      "brief": "Concept: perceived value moves with the reference point you set. Maya's team lists a plan at 49 with no context and it converts badly. The turn: the plan converts when shown beside what it replaces, because a price with nothing to compare it to is not expensive or cheap, it is meaningless. Avoid ending on 'add a decoy tier' — that is a different and more cynical lesson."
+    },
+    {
+      "module": 9,
+      "difficulty": "L200",
+      "brief": "Concept: a fix applied to a symptom moves the problem somewhere else in the system. Support tickets about a confusing settings page drop to nearly zero after Maya adds a help article. The turn: the tickets moved to the sales team as pre-purchase questions, where nobody was counting them. The lesson is about where you are looking, not about help articles."
+    },
+    {
+      "module": 9,
+      "difficulty": "L300",
+      "brief": "Concept: delay between action and feedback is what makes a system hard to steer. Maya's team ships weekly and reads a metric that takes three weeks to stabilise. The turn: they are always responding to the effect of a decision three ships ago, so their corrections keep overshooting. The lesson should end on shortening the loop rather than on reading the metric more carefully."
+    },
+    {
+      "module": 10,
+      "difficulty": "L200",
+      "brief": "Concept: people optimise for what they are measured on, and the measure becomes the goal. Sam's team is paid on deals closed and starts closing deals that churn in ninety days. The turn: nobody cheated. Every individual acted sensibly inside the incentive they were given, which is why blaming the salespeople would not fix it. The lesson must land on the design of the measure."
+    },
+    {
+      "module": 10,
+      "difficulty": "L300",
+      "brief": "Concept: the org chart shapes the product whether anyone intends it or not. Maya notices the product has three different date pickers. The turn: there are three teams, and no forum in which the fourth date picker would get noticed before it shipped. The turn should be that the fix is a process, not a design review, and the lesson should name what the process actually has to catch."
+    },
+    {
+      "module": 11,
+      "difficulty": "L300",
+      "brief": "Concept: the same evidence supports several stories, and the one you pick decides the roadmap. Maya has a churn spike, a competitor launch and a pricing change all in the same month. The turn: three plausible narratives fit the data equally well, and the useful move is to find the observation that would separate them rather than to argue about which is most likely. The lesson should end with the reader knowing how to design that observation."
+    },
+    {
+      "module": 11,
+      "difficulty": "L400",
+      "brief": "Concept: knowing when to stop investigating is itself a skill. Maya keeps requesting one more cut of the data on a decision that is reversible and cheap. The turn: the cost of the delay has quietly exceeded the cost of being wrong, and the lesson is about matching the depth of the investigation to the reversibility of the decision. Avoid making the moral 'move fast' — that is not it."
+    },
+    {
+      "module": 12,
+      "difficulty": "L400",
+      "brief": "Concept: a capstone that puts several of the volume's tools in conflict. Maya has a feature request backed by three angry accounts, a survey of active users, a metric that moved after a release, and a deadline. The turn: each tool from earlier in the volume says something different, and the lesson is about which question to ask first, not about which tool is best. This should feel like the exam for the volume."
+    },
+    {
+      "module": 12,
+      "difficulty": "L400",
+      "brief": "Concept: the reader's own judgment is the thing being built, and it is fallible in the ways this volume has named. Maya reviews a decision she made in an earlier lesson and finds it was right for the wrong reason. The turn: being right is not evidence the reasoning was sound, and a process that produces right answers by luck will fail silently later. Close the volume on how to audit your own reasoning rather than your outcomes."
+    }
+  ]
+}
