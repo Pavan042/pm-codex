@@ -3,7 +3,7 @@
 Current status of **The Product Manager's Codex**. `spec/` describes what to build;
 this describes what *is* built, what is verified, and what to do next.
 
-Last updated: **2026-08-10**
+Last updated: **2026-08-25**
 
 ---
 
@@ -141,10 +141,16 @@ will happen before it happens — but the script is how lessons land.
 (`cast_members.bio` calls her "the protagonist, carries most lessons"; Sam is the *commercial*
 counterpart who brings the request, not a PM lead).
 
-**They deliberately use only the five scene keys that already have artwork**
-(`office-openplan`, `office-desk-cluster`, `meeting-room`, `office-empty-evening`, `whiteboard`), so
-all three cost **zero image generation**. That is the lazy-scene economics working as designed: the
-library filled up once for lesson 1 and three more lessons drew on it for free.
+> **This paragraph described a policy that was deliberately reversed.** It used to say the three
+> lessons used only lesson 1's five keys and so cost zero image generation. Commit `d55b9d3`
+> ("Grow the scene library per lesson instead of reusing five rooms") changed that on purpose:
+> confining every lesson to five rooms made the curriculum look like it happened in one office.
+> The four lessons now draw on **10 distinct keys**, and `web/scene-map.mjs` prints the real
+> per-lesson breakdown from the database rather than from any document.
+>
+> The lazy-scene economics are unchanged and still the point — an image is drawn **once per key,
+> ever**, so the marginal cost of a lesson keeps falling as the library fills. It is the *first*
+> lesson to visit a room that pays, not every lesson set there.
 
 Each has its own framework, its own concepts and its own revision cards — checked, not assumed:
 
@@ -229,7 +235,7 @@ ground contact shadow. See "Blending" below.
 `prototype/composite-test.html` — drop a photo on it to tune the scene treatment; prints
 the CSS filter values to paste into M7 R1.3.
 
-### Scene image generation — built, wired into the CMS, not yet used
+### Scene image generation — built, wired into the CMS, and now used in anger
 
 M7 Parts 1/3/4 for scenes. `/cms/scenes` lists all 30 keys in **work order** (frames waiting on
 them, read from `lesson_frames`, not from a document); `/cms/scenes/{key}` generates, reviews and
@@ -250,6 +256,15 @@ The fortieth lesson set in `meeting-room` renders the same approved image the fi
 generates nothing. So the per-lesson "missing" list shrinks as the library fills in and is
 normally empty once a few lessons exist; lesson 1 needs five images because the library is empty,
 not because lessons need five each.
+
+**The generate form was cut back to two controls on 2026-08-25.** Provider, model tier, style LoRA
+and LoRA strength are now fixed hidden inputs; the Gemini model-check panel is gone from
+`/cms/scenes`. None of them offered a working alternative — Gemini 429s at the provider, fal wants a
+funded balance, base SD 1.5 cannot reach this register, and every generation to date ran at strength
+1.0. **A dropdown whose other options fail is worse than no dropdown, because it reads as a decision
+someone is expected to make.** What survives is speed and seed, which are the two knobs actually
+used when an image comes back wrong, plus a line stating what will run. Every provider code path and
+`checkModels()` still exist; restoring a control is re-adding a `<select>` around the same `name`.
 
 Three review controls, all of which avoid a regeneration:
 
@@ -285,6 +300,11 @@ generated scene better than the gradient at all"; weaker for building the librar
 The GPU is a **GTX 1050 Ti, 4 GB VRAM**, on 8 GB of system RAM. SD 1.5 (0.9B params, 1.7 GB in
 fp16) is the last image model that fits there — Z-Image-Turbo is 6B and wants ~16 GB, so
 "download the open-source model" was never viable for the model actually being discussed.
+
+> **"SDXL Hyper" is not a thing that runs here, and the name causes real confusion.** What ships is
+> **SD 1.5** plus ByteDance's **Hyper-SD** speed LoRAs — SD 1.5 LoRAs, from the same authors as the
+> SDXL ones. `tools/sdxl-probe/` is a *measurement* that was never wired into the CMS, and its
+> verdict was no. If a revision's `model` string starts `local:stable-diffusion-v1-5`, it is SD 1.5.
 
 **SDXL does not fit either, and the binding constraint is system RAM rather than the 4 GB of
 VRAM everyone reaches for first.** Worth recording so it does not get rediscovered:
@@ -326,19 +346,73 @@ success path that had never run before now has: base64 → magic-byte sniff → 
 `asset_revisions` insert → dev mirror to `assets/scenes/` → daily counter. torch 2.5.1+cu121,
 `sm_61`, model loads in ~12s once cached.
 
-### Four of lesson 1's five scenes are approved and live
+### The whole library the four lessons need is approved and live — 9 of 10 keys, 2026-08-25
 
-Verified by walking lesson 1 in the prototype with cutouts on top — **the test that matters, and
-the one every earlier judgment skipped.** The cast read as standing in the rooms rather than pasted
-on them.
+**The four scenes this section used to describe are gone.** The scene library was wiped and
+regenerated from scratch on 2026-08-24 (`web/scene-reset.mjs --delete`) once Hyper-SD landed, so
+none of the old revision numbers below mean anything any more. What exists now is a fresh batch
+covering **every key the four authored lessons actually use**, read from `lesson_frames` rather
+than from a document.
 
-| Key | Frames | State |
+| Key | Frames | Approved revision |
 |---|---|---|
-| `office-openplan` | 2 | Approved |
-| `office-desk-cluster` | 6 | Approved (revision 6) |
-| `meeting-room` | 4 | Approved |
-| `office-empty-evening` | 1 | Approved |
+| `office-desk-cluster` **(anchor)** | 20 | rev 1 |
+| `meeting-room` | 11 | rev 2 |
+| `office-openplan` | 6 | rev 1 |
+| `one-to-one` | 3 | rev 1 |
+| `whiteboard-wall` | 3 | rev 1 |
+| `office-empty-evening` | 2 | rev 3 |
+| `home-desk` | 2 | rev 1 |
+| `corridor-chat` | 1 | rev 2 |
+| `canteen` | 1 | rev 2 |
 | `whiteboard` | 1 | **Deliberately left on its gradient** — see below |
+
+All nine carry alt text and are mirrored to `assets/scenes/`. Verified by walking lesson 1 in the
+React reader with cutouts on top — **the test that matters** — with no console errors: the cast
+land on the floor plane in every room rather than reading as pasted on.
+
+**Where the newest revision was NOT the one approved.** Six keys fired twice, and the newest won
+only three times. Pull every revision before choosing — `web/scene-pull.mjs` fetches the *latest*
+per key, which is exactly the wrong set to judge from:
+
+- **The anchor went to rev 1, and this is the one worth understanding.** Rev 2 was the more
+  literal answer to a brief that says "closer in on a small cluster of desks" — a denser pod, more
+  monitors. It also had an angled rather than straight-on camera, a thicket of desk legs through the
+  middle, and a saturated lime cabinet (the palette drift the README pins to high LoRA scale). Rev 1
+  is a calmer room with a wide clean floor band, and **that band is where the cast stand.** This is
+  the third time the same trade has been settled the same way: *compositing wins, camera distance is
+  what gives.*
+- `meeting-room` rev 1 came back as a row of lounge chairs with no table; rev 2 has the table.
+- `corridor-chat` rev 1 was a room, not a corridor; rev 2 has the corridor.
+
+### `office-empty-evening` rendered as noon twice, and the fix was word order
+
+Revisions 1 and 2 both came back in full daylight with hard sun shafts — on a key whose entire job
+is the after-hours beat in lessons 1 and 4. The subject already said "at evening" and "dim cool
+light", so this was not a missing instruction.
+
+**The cause is guidance 1.5.** At the low guidance this project runs (and must run — see the
+inverted finding below), the style LoRA's bright-sunlit-room prior beats a lighting adjective
+sitting late in the sentence, and the neighbouring words `warm` and `pale` were actively arguing
+for brightness. Two fixes in `prompt-sd15.ts`, both instances of rules already banked here:
+
+1. **Night nouns moved to the front** — `night, dark navy sky outside black windows` leads now.
+   Early tokens carry more weight, and a model can draw a dark sky where it can quietly ignore
+   "dim".
+2. **A negative-prompt entry naming the actual artefact** — `daylight, sunlight, sun shafts,
+   sunbeams, window glare`. Same principle as the fake UI on the whiteboard: name the thing you
+   fear.
+
+Rev 3 reads as after-hours — navy walls, lit pendants, dark floor. **Its windows are still bright**,
+which is a real miss, and it was approved anyway under the locked "rough scenes ship" decision: it
+passes all four structural checks and the remaining complaint is fidelity, which is the accepted
+cost. Do not re-open it on quality grounds alone.
+
+> **The speed dropdown lies about the negative prompt.** It appends ", no negative prompt" to four
+> of the six few-step recipes, from ByteDance's model card. The app overrides guidance to 1.5 for
+> **every** speed LoRA (`scenes.ts`, `SD15_FEWSTEP_GUIDANCE`), which is above the CFG cutoff, so the
+> negative prompt is always live. Confirmed in the server log: `guidance=1.5`. Believe the log, not
+> the label.
 
 **`whiteboard` is not a gap.** It carries one frame, a `framework` card, and a card frame renders
 full-screen with the scene dimmed behind it — screenshotted, the background is essentially
@@ -719,8 +793,8 @@ Other deployment facts:
 
 1. ~~Run the lesson SQL files.~~ **Done — and superseded.** Lessons now load with
    `web/scripts/insert-lesson.mjs`, which needs nothing from you. All four are in the database.
-   What IS still yours: on `/cms`, publish lessons 2-4 — **Publish**, then **Public**, per lesson.
-   They are deliberately `draft` + `members` until someone does that.
+   ~~What IS still yours: on `/cms`, publish lessons 2-4.~~ **Done** — `/cms` shows all four at
+   `PUBLISHED` as of 2026-08-25.
 
    <details><summary>the old SQL-paste instructions</summary>
    - `db/07-insert-lesson-001.sql` — regenerated, now carries `difficulty` and `concepts`, which the
@@ -779,6 +853,11 @@ Build order from `spec/README.md`: `M1 → M7 → M6 → M2 → M9 → M5 → M3
 - **Never describe a checkerboard** in an image prompt. A checkerboard is how an editor
   *renders* transparency; asked for one, the model paints one, producing an opaque image.
   Cost a full regeneration round.
+  - **This generalises, and it has now cost three separate rounds.** A blank framed board became a
+    device mockup. Blank sign boards became a legible shop sign — and escalating the denial made the
+    lettering *clearer*. **Naming a thing in the positive prompt summons it no matter how the
+    sentence denies it.** If you do not want it drawn, it belongs in the negative prompt and nowhere
+    else.
 - **Never say "the same character as before"** / "from the reference". Restate the full
   description verbatim every time and attach the anchor image. The two failures in the first
   cast run both used that phrasing and came back as a different person with blue eyes.
@@ -846,6 +925,17 @@ Build order from `spec/README.md`: `M1 → M7 → M6 → M2 → M9 → M5 → M3
 - **Two overlays can both be "current".** The completion screen rendered on top of the final
   `lookahead` frame — two cards, both illegible — because `done` did not suppress the frame's own
   overlays. Any new full-stage layer needs to say what it hides.
+- **`web/scene-pull.mjs` downloads the LATEST revision per key, which is the wrong set to judge
+  from.** Six keys had two revisions and the newest won only three times — including the anchor,
+  where rev 1 beat rev 2. Reviewing only the latest silently discards half the candidates and reads
+  exactly like "these are the images we got". Use `web/scene-pull-all.mjs`, which pulls every
+  revision of any key that has more than one, named `key-revN.png`.
+- **A coordinate click on `/cms/scenes/{key}` lands somewhere else.** The page reflows as the
+  ~300 KB revision PNGs decode, so the button measured in a screenshot has moved by the time the
+  click fires — twice this landed in the reject-note field instead of Generate. Approve and reject
+  are plain progressively-enhanced forms (`name="alt_text"` + hidden `revision_id`), so the reliable
+  route is to fill the field and `requestSubmit()` the form that contains the matching hidden input.
+  Same server action, same validation, no layout race.
 - **The prototype and the app read artwork from different places.** `prototype/` reads
   `assets/cutouts-trimmed/` and `assets/scenes/` off disk; the app reads Supabase Storage. **The
   prototype looking right proves nothing about the app** — 28 unwired cutouts were invisible in
@@ -896,6 +986,123 @@ python tools/lesson_to_sql.py content/lessons/001-survivorship-bias.json -o db/0
 copy, so a schema change it doesn't know about makes it fail. That is deliberate.
 
 ---
+
+### The remaining 20 scene keys were authored and drawn — 2026-08-25
+
+`SD15_SUBJECTS` now covers **all 30 keys**. The 20 written in round three are a deliberate
+departure from "generate only when an authored lesson needs one": authoring is free, the GPU is
+otherwise idle, and a full library means the next lesson can be set anywhere in the index without
+stopping to draw a room first. The per-key-once economics are untouched.
+
+Two briefs could not be honoured as written, and both were resolved the way the index already
+resolves this class of problem:
+
+- **`call-multi`** asks for "a grid call seen over a shoulder". A grid of participants is a grid of
+  *people* (structural rejection 1) made of interface tiles (rejection 4). It renders as a room with
+  a blank wall screen, and **the call belongs on a `device` frame** — which is M7 R3.3's standing
+  answer: the picture supplies the shape of a screen, the app supplies what is on it.
+- **`conference-audience`** asks for "faces indistinct", which invites the model to draw people
+  badly rather than not at all. It renders as empty seats. Same meaning, and the only version a
+  cutout can stand in front of.
+
+The two night keys (`call-headset-night`, `home-desk-night`) were written night-nouns-first from
+the start rather than after two daylight failures, which is the one lesson `office-empty-evening`
+cost in full.
+
+**Result: 27 of 30 keys are live.** `whiteboard` stays on its gradient by the earlier decision;
+`retail-checkout` and `retail-street` are new gradient keys, explained below.
+
+#### The hit rate collapses outside the office, and that is the headline
+
+Pass one of round three scored **2 clean passes out of 8**. Every failure was a non-office key —
+`call` came back a living room with a television, `coffee-shop-window` a corridor with radiators,
+`factory-floor` **a car dealership with a yellow truck**. The nine office keys had landed first or
+second try.
+
+The cause is the style LoRA: its prior is office and domestic interiors, so asking for anything
+else gets the nearest thing it knows. Budget two or three attempts for any key outside that
+domain, and one for anything office-shaped.
+
+#### Four prompt rules, each paid for
+
+1. **Lead with the distinguishing OBJECT, not the room's name.** "an empty home office corner"
+   bought nothing; "a wooden desk with a blank monitor and a webcam" fixed it in one attempt. A
+   room name is a category, and a category is exactly what a weak-adherence model substitutes
+   freely within.
+2. **A camera position is not a drawable object.** `conference-audience` asked for an auditorium
+   "seen from the stage" and got the stage seen from the audience, with no seats anywhere. Naming
+   the seats and telling them to *fill the frame* worked. `townhall` needed the same phrase; without
+   it the model rendered the room and simply skipped the rows.
+3. **Banning one wrong room moves the model to the next wrong room.** `home-kitchen-table` gave a
+   living room; once sofas were negated it gave a **bedroom**. It took banning every domestic
+   non-kitchen at once, plus leading with the cupboards and worktop, to land a kitchen on attempt
+   three.
+4. **THE CHECKERBOARD TRAP, THIRD CONFIRMED INSTANCE — and the most useful thing here.**
+   `retail-street` said "blank unlettered signs" and drew a lettered sign; escalating to "completely
+   blank empty sign boards with nothing written on them" drew a *more* legible one. **Naming a thing
+   in the POSITIVE prompt summons it, even when every word around it is a denial.** Suppression is
+   the negative prompt's job. This is the same failure as asking for a checkerboard and getting a
+   painted one, and asking for a blank framed board and getting a device mockup.
+
+#### The review rubric, and why two keys were abandoned
+
+Adopted mid-run because fire-and-forget was shipping junk and unlimited retries would never end:
+
+- **Structural — pass/fail, no leniency.** The four in open question 1. Any one is an automatic
+  regenerate.
+- **Identity — 0/1/2.** 2 = unmistakably this room · 1 = generic but not contradictory · 0 = reads
+  as a *different place*.
+- **Ship at 1 or 2. Regenerate only at 0. Hard cap of two retries per key**, then take the best, and
+  if it is still failing leave it on the gradient.
+
+The cap is what makes this finishable, and it is what retired `retail-checkout` and `retail-street`.
+Both hit three attempts. Retail is precisely where the LoRA's prior *is* shop signage, so every
+attempt came back carrying letterforms — `TUPOOR`, `DRASTHIERS`, `SAPROPIER`. Legible text is a hard
+reject under M7 R3.3, so **shipping them was never an option and the gradient is the correct
+outcome**, not a gap to fill later. Do not reopen these without a different LoRA.
+
+The keys shipped at 1 rather than 2, worth knowing before using them: `meeting-room-glass` is a
+plain breakout room and does not deliver "seen from outside through glass"; `workshop-table` is an
+office credenza wall with no scattered materials; `townhall` has a screen and a platform but no rows
+of chairs.
+
+### Three reader layout bugs, found and fixed by walking the lessons — 2026-08-25
+
+All three were invisible until real backgrounds went in, and **all three hid text**. They are also a
+chain: fixing each one exposed the next, which is the argument for walking every frame rather than
+checking one.
+
+1. **The narration card painted over speech bubbles.** Lesson 1 frame 15 left the single word
+   "exports." legible. Fixed by moving the *narration*, not the bubble — a bubble carries a tail
+   pointing at a speaker, so relocating it breaks the link between the words and who said them,
+   while the narration card is nobody's line and has no anchor to lose. It drops to the floor
+   (`.narration.low`) only when it would actually collide.
+2. **Bubbles were guillotined by the stage.** The stage is `overflow: hidden`, so a bubble anchored
+   above a tall figure on a short stage did not overflow visibly — it lost its first line silently.
+   At 375px a three-line bubble started 23px above the stage. Now clamped, same as the separation
+   pass already clamped its lift.
+3. **...which then exposed a collision the old code could not resolve.** With both bubbles clamped
+   into the stage they landed at the same height, and the 8%-at-a-time sideways push shoved one
+   clean off the left edge. **An incremental push assumes each step buys separation, and that stops
+   being true at the stage edge.** Replaced with pinning the two to opposite edges in one move — the
+   widths genuinely fit (~157px each in a ~343px stage), so side by side is achievable exactly when
+   the incremental version was about to give up.
+
+Verified on lessons 1 and 4 at 375px and desktop: no clipping, no overlap, no console errors.
+
+## Fixed defect — the narration card covers speech bubbles
+
+Found on 2026-08-25 walking lesson 1 with the new backgrounds in. On frames carrying **both**
+narration and dialogue from a left-standing character, the yellow narration box is painted **on top
+of** the speech bubble. Frame 15 is the worst case: the only legible fragment of Maya's line is the
+word "exports." Frame 11 clips the first words of Dev's.
+
+**This is a layout bug, not an artwork bug** — it reproduces on a gradient too. Real backgrounds
+just made it obvious, because a bubble over a flat dark rectangle still reads.
+
+The fix belongs in the same separation pass that already handles bubble-vs-bubble collision; the
+narration card is simply another occupied rectangle on the stage that the pass does not know about.
+The locked constraint still binds: **separate by lifting, never by lowering a bubble onto a face.**
 
 ## Open questions
 

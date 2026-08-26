@@ -205,10 +205,17 @@ export const SD15_SUBJECTS: Record<string, string> = {
     'pale grey-green floor, light wood desktops, soft daylight from tall windows, ' +
     'desks far away in the upper half, wide empty floor across the whole foreground',
 
+  // Evening leads, because it kept not arriving. Two seeds came back in full
+  // daylight with hard sun shafts: at the guidance 1.5 this project runs, the
+  // style LoRA's bright-sunlit-room prior beats a lighting word sitting late in
+  // the sentence, and "warm"/"pale" were actively arguing for brightness. So the
+  // night nouns go first — dark sky, black windows, lamp glow are objects the
+  // model can draw, where "dim" is an adjective it can quietly ignore.
   'office-empty-evening':
-    'an empty open-plan office at evening, desks tidied, monitors dark and blank, ' +
-    'chairs pushed in, warm grey walls in dim cool light, pale grey-green floor, ' +
-    'dim low-contrast palette, even ambient light, wide empty floor across the foreground',
+    'night, dark navy sky outside black windows, an empty open-plan office after ' +
+    'dark, warm pools of lamplight, desks tidied, monitors switched off, chairs ' +
+    'pushed in, deep blue-grey walls, dark grey floor, low-key palette, ' +
+    'wide empty floor across the foreground',
 
   'meeting-room':
     'an empty meeting room, long plain table with simple chairs in the far half, ' +
@@ -281,6 +288,212 @@ export const SD15_SUBJECTS: Record<string, string> = {
     'an empty office workshop room, wide empty floor across the foreground, ' +
     'a long clean empty whiteboard on the far wall, nothing written on it, ' +
     'warm grey walls, pale grey-green floor, soft daylight',
+
+  // ---- Round three: the remaining 20 keys, authored 2026-08-25. ----
+  //
+  // Written ahead of any lesson needing them, which is a deliberate departure
+  // from "generate only when an authored lesson asks". Authoring a subject is
+  // free and generating is ~95s of a GPU that is otherwise idle, so filling the
+  // library now means the next lesson can be set anywhere in the index without
+  // stopping to draw a room first. The economics are unchanged either way — an
+  // image is still drawn once per key, ever.
+  //
+  // All three round-two rules carry over: floor clause early, `empty`/`nobody`
+  // first wherever the seed brief implies people, and roughly 35-40 words so the
+  // prompt stays inside two CLIP chunks.
+  //
+  // A FOURTH RULE, from `office-empty-evening`: on a night key the night nouns
+  // lead. `call-headset-night` and `home-desk-night` are written that way from
+  // the start rather than after two daylight failures.
+
+  // ROUND THREE, PASS TWO. Six of the first eight missed, and every miss was a
+  // key OUTSIDE the office. That is the finding, not bad luck: the
+  // flat-illustration LoRA's prior is office and domestic interiors, so the nine
+  // office keys landed first or second try, and asking it for a factory got the
+  // nearest thing it knows — a car dealership.
+  //
+  // TWO RULES CAME OUT OF IT, and they apply to every non-office key here.
+  //
+  // 1. LEAD WITH THE DISTINGUISHING STRUCTURE, NOT THE ROOM'S NAME. "an empty
+  //    home office corner" bought nothing and returned a living room with a TV;
+  //    "a wooden desk with a monitor" is an object the model can draw. The room
+  //    label is a category, and categories are exactly what a weak-adherence
+  //    model substitutes freely within.
+  // 2. A CAMERA POSITION IS NOT A DRAWABLE OBJECT. `conference-audience` asked
+  //    for an auditorium "seen from the stage" and got the stage seen from the
+  //    audience — the prose was ignored wholesale. Say what is in shot instead:
+  //    rows of empty seats.
+  //
+  // This is the same lesson as `whiteboard` and `office-empty-evening`, for the
+  // third time: name the object, not the concept.
+  call:
+    'a wooden desk with a blank dark monitor and a small webcam on a stand, ' +
+    'one empty office chair at the desk, wide empty floor across the foreground, ' +
+    'a plain home study wall behind, warm grey walls, pale wood floor, soft window daylight',
+
+  'call-headset-night':
+    'night, black window with dark sky outside, an empty home desk after dark, ' +
+    'wide empty floor across the foreground, one desk far back with a lit lamp and ' +
+    'a headset resting on it, deep blue-grey walls, dark floor, low-key palette',
+
+  // The brief asks for "a grid call seen over a shoulder", and that cannot be
+  // drawn here: a grid of participants is a grid of PEOPLE, which is the first
+  // structural rejection, and the tiles are interface, which is the fourth.
+  //
+  // Resolved the way M7 R3.3 already resolves it everywhere else — the picture
+  // supplies the SHAPE of a screen and the app supplies what is on it. This key
+  // renders the room and a blank display; the call itself belongs on a `device`
+  // frame, where it is sharp, translatable and readable by a screen reader.
+  // Pass one drew the blank screen as abstract wall art — a large plain rectangle
+  // is ambiguous to this LoRA, which is the same ambiguity that turned
+  // `whiteboard` into a device mockup, arriving from the opposite direction.
+  // Named as a mounted television on a bracket it has somewhere concrete to land.
+  'call-multi':
+    'a large dark flat television screen mounted on a bracket on the far wall, ' +
+    'switched off, an empty meeting room, wide empty floor across the foreground, ' +
+    'one empty chair, warm grey walls, pale grey-green floor, soft daylight',
+
+  'coffee-shop':
+    'a completely empty coffee shop interior, nobody inside, ' +
+    'wide empty floor across the foreground, small round tables and chairs along the left, ' +
+    'a plain serving counter on the far wall, warm wood tones, soft daylight',
+
+  // Two misses on this one key, in opposite directions, and both were caused by a
+  // single word doing too much work.
+  //
+  // 1. Led with the room name and the window -> a corridor with radiators.
+  // 2. Led with the stool but kept "a quiet street outside the glass" and
+  //    "exposed brick" -> the camera went OUTSIDE and drew a brick shopfront with
+  //    an awning and a legible sign. Naming what is beyond the window invites the
+  //    model to stand out there; naming brick hands it a facade to build.
+  //
+  // So: `seen from indoors` is stated positively, nothing beyond the glass is
+  // described at all, and the exterior vocabulary moves to the negative prompt.
+  'coffee-shop-window':
+    'a tall wooden stool at a narrow counter shelf inside a cafe, seen from indoors, ' +
+    'nobody inside, wide empty wooden floor across the foreground, ' +
+    'a bright window above the counter, warm wood tones, soft daylight',
+
+  // "Faces indistinct" in the brief is a trap — it invites the model to draw
+  // people badly rather than not at all. Empty seats say the same thing and are
+  // the only version that survives a cutout standing in front of them.
+  //
+  // Pass one also proved rule 2 the hard way: "seen from the stage" produced the
+  // stage seen from the AUDIENCE, with no seats anywhere. The viewpoint clause is
+  // gone; the seats now lead and are the only thing described.
+  'conference-audience':
+    'rows of empty red theatre seats filling the frame, tiered seating rising away, ' +
+    'nobody seated, wide empty floor across the foreground, ' +
+    'dark auditorium walls, dim even house lighting',
+
+  'conference-stage':
+    'a plain wooden lectern standing on a low stage platform, ' +
+    'a large blank lit backdrop panel behind it, nothing written on it, ' +
+    'wide empty stage floor across the foreground, dark walls, warm stage lighting',
+
+  // The worst miss of pass one: "an empty factory production floor" returned a
+  // car dealership with a yellow truck in saturated blue and orange. The LoRA has
+  // no factory prior and fell back to the nearest commercial interior it knows,
+  // so the machinery has to be named as objects and retail has to be negated.
+  'factory-floor':
+    'a long steel conveyor belt line with industrial machinery and overhead pipes, ' +
+    'nobody working, wide empty concrete floor across the foreground, ' +
+    'steel columns, corrugated walls, pale concrete floor, cool overhead lighting',
+
+  'home-desk-night':
+    'night, black window with dark sky outside, a wooden desk with a lit desk lamp ' +
+    'and a closed laptop, one empty chair, wide empty floor across the foreground, ' +
+    'a plain home study wall behind, deep blue-grey walls, dark wood floor, low-key palette',
+
+  // "an empty domestic kitchen" returned a living room with a sofa — the same
+  // category-substitution that turned `call` into a lounge. The table leads.
+  'home-kitchen-table':
+    'a kitchen with fitted cupboards, a worktop, a sink and a cooker along the far wall, ' +
+    'a plain wooden kitchen table with a closed laptop and one chair in front of them, ' +
+    'nobody inside, wide empty tiled floor across the foreground, warm off-white walls, soft daylight',
+
+  'loading-bay':
+    'a large open corrugated roller shutter door with daylight beyond, ' +
+    'stacked wooden pallets and cardboard boxes to the left, nobody working, ' +
+    'wide empty concrete floor across the foreground, bare concrete walls, cool overhead lighting',
+
+  'meeting-room-empty':
+    'a completely empty meeting room, nobody inside, wide empty floor across the foreground, ' +
+    'a long plain table with chairs pushed in far away in the upper half, ' +
+    'a blank switched-off wall display, warm grey walls, pale grey-green floor, soft daylight',
+
+  'meeting-room-glass':
+    'an empty office floor outside a glass-walled meeting room, nobody inside, ' +
+    'wide empty floor across the foreground, a glass partition wall on the far side ' +
+    'with an empty table behind it, warm grey walls, pale grey-green floor, soft daylight',
+
+  // FOURTH ATTEMPT. Three failures, each traceable to one word:
+  //   "counter + shelving behind" -> a bookcase, then fitted kitchen units
+  //   "supermarket ... till"      -> a shop covered in branding and signage
+  //
+  // Both halves of the brief were summoning the wrong thing. `shelving` is
+  // furniture-against-a-wall, which this LoRA renders domestic; `supermarket` and
+  // `till` are commerce, which it renders as logos. Neither word survives.
+  //
+  // What is left is the geometry alone — a counter, a conveyor, a barrier rail
+  // and a plain wall. The conveyor and the rail are the two objects a kitchen
+  // never has, and neither invites branding.
+  'retail-checkout':
+    'a long plain service counter with a black rubber conveyor belt set into it, ' +
+    'a low metal barrier rail beside it, a plain blank wall behind, nobody inside, ' +
+    'wide empty tiled floor across the foreground, bright even lighting',
+
+  'retail-store':
+    'a completely empty retail shop floor, nobody inside, wide empty floor across the foreground, ' +
+    'plain shelving and aisles receding into the distance, blank unlabelled packaging, ' +
+    'pale tiled floor, bright even lighting',
+
+  // THE CHECKERBOARD TRAP, THIRD TIME. Pass one said "blank unlettered signs" and
+  // got a lettered sign; pass two escalated to "completely blank empty sign boards
+  // with nothing written on them" and got a MORE legible one. Naming the sign at
+  // all is what summons it, exactly as asking for a checkerboard once produced a
+  // painted checkerboard and asking for a blank framed board produced a device
+  // mockup.
+  //
+  // The word "sign" now appears nowhere in the positive prompt. Suppression is the
+  // negative prompt's job; the positive prompt's job is to describe a street.
+  // FOURTH ATTEMPT, AND THE CHANGE IS THE FRAMING, NOT THE WORDING. Three passes
+  // of increasingly emphatic denial produced increasingly legible signs, because
+  // a fascia is where a model puts a shop name and the prompt kept putting a
+  // fascia in shot — "awnings" summons one too, since an awning hangs off it.
+  //
+  // So the fascia band is now occupied by brick. Nothing in the positive prompt
+  // asks for a shopfront, an awning, a fascia or a sign; it asks for a pavement,
+  // glass windows, and a brick wall above them. The brief only needs signage
+  // "too distant to read", and no signage reads that way reliably.
+  'retail-street':
+    'a quiet empty pavement in front of large plain glass shop windows, ' +
+    'a plain brick wall above the windows, nobody outside, ' +
+    'wide empty pavement across the foreground, warm brick tones, soft overcast daylight',
+
+  'stairwell':
+    'a concrete staircase with a metal handrail rising to a half landing, ' +
+    'nobody around, wide empty floor across the foreground, ' +
+    'a tall narrow window on the far wall, warm grey walls, pale concrete floor',
+
+  // Pass one gave a large room with no chairs at all. `conference-audience` only
+  // worked once the seats were told to FILL THE FRAME, so that phrasing carries
+  // over — "rows of chairs facing a platform" leaves the model free to render the
+  // room and skip the rows, which is exactly what it did.
+  'townhall':
+    'rows of empty chairs filling the frame facing a low platform, ' +
+    'a large blank screen on the wall behind the platform, nobody inside, ' +
+    'wide empty floor across the foreground, warm grey walls, soft even lighting',
+
+  'warehouse':
+    'tall steel racking stacked with wooden pallets and cardboard boxes on both sides ' +
+    'of a long aisle receding into the distance, nobody working, ' +
+    'wide empty concrete floor across the foreground, pale concrete floor, cool overhead lighting',
+
+  'workshop-table':
+    'an empty office workshop room, nobody inside, wide empty floor across the foreground, ' +
+    'one plain table beyond the middle of the room with scattered blank cards and markers, ' +
+    'warm grey walls, pale grey-green floor, soft daylight',
 };
 
 /**
@@ -319,6 +532,98 @@ const SD15_NEGATIVE_EXTRA: Record<string, string> = {
   'corridor-chat': 'people, crowd, doorway blocked, clutter, signage, text on the walls, exit signs',
   'one-to-one': 'people, laptops, papers, screens, clutter, text on the walls',
   'home-desk': 'people, open laptop, glowing screen, visible interface, clutter, posters with text',
+
+  // Daylight terms first — this key's whole failure mode is that it renders as
+  // noon. Naming the specific artefact is what works here, same as the fake UI
+  // on the whiteboard: "sun shafts" and "window glare" are what the two rejected
+  // revisions actually drew.
+  'office-empty-evening':
+    'daylight, sunlight, sun shafts, sunbeams, window glare, bright sky, blue sky, ' +
+    'clouds, greenery outside, hard shadows, high contrast, people, glowing screens',
+
+  // ---- Round three. Ordered by the hazard each ROOM invites, not by a shared
+  // list: the base negative already bans people everywhere, so repeating it here
+  // is only worth a slot where the seed brief itself argues for a crowd.
+  //
+  // Three families:
+  //   * anywhere a screen or backdrop appears -> the whiteboard device-mockup trap
+  //   * anywhere commerce appears -> brand marks, price tags, legible signage
+  //   * anywhere the brief names people -> negate them at the FRONT
+
+  'call-multi':
+    'people, faces, crowd, video call grid, participant tiles, webcam thumbnails, ' +
+    'ui, user interface, icons, buttons, dashboard, text, glowing screen',
+  // Living-room terms lead: pass one returned an armchair facing a television.
+  call:
+    'living room, lounge, sofa, armchair, television, tv, fireplace, ' +
+    'people, glowing screen, visible interface, ui, icons, clutter, text',
+  'call-headset-night':
+    'daylight, sunlight, bright sky, window glare, hard shadows, high contrast, ' +
+    'people, glowing screen, visible interface, text',
+  'home-desk-night':
+    'daylight, sunlight, bright sky, window glare, hard shadows, high contrast, ' +
+    'people, glowing screen, visible interface, text',
+
+  'coffee-shop': 'people, customers, baristas, staff, queue, menu board, chalkboard, signage, text, logos',
+  // Both failure modes, in the order they happened: the corridor from pass one,
+  // then the whole exterior vocabulary from pass two, which is the more dangerous
+  // of the two because a shopfront comes with a shop sign and that is legible text.
+  'coffee-shop-window':
+    'shopfront, storefront, exterior, facade, street view, awning, canopy, brick wall, ' +
+    'shop sign, lettering, letters, words, signage, text, ' +
+    'corridor, hallway, radiator, waiting room, office, people, customers, baristas, menu board',
+
+  'conference-audience':
+    'stage, platform, lectern, backdrop, curtains, people, crowd, audience, faces, ' +
+    'silhouettes, heads, seated figures, text, logos',
+  'conference-stage':
+    'people, speaker, presenter, audience, text on the backdrop, letters, words, logos, ' +
+    'slides, charts, ui, glowing screen',
+  townhall: 'people, crowd, audience, faces, seated figures, text, letters, logos, slides, charts',
+
+  // Showroom terms lead on all three. The LoRA has no industrial prior and falls
+  // back to the nearest commercial interior it does have — pass one of
+  // `factory-floor` came back as a car dealership with a yellow truck, so the
+  // thing to suppress is the substitute, not just the people.
+  'factory-floor':
+    'car dealership, showroom, shopfront, storefront, glass frontage, vehicles, truck, car, ' +
+    'saturated colours, people, workers, hi-vis vests, hard hats, signage, warning labels, text, numbers',
+  warehouse:
+    'car dealership, showroom, shopfront, storefront, vehicles, truck, car, retail shelving, ' +
+    'people, workers, forklift driver, hi-vis vests, signage, labels, barcodes, text, numbers',
+  'loading-bay':
+    'car dealership, showroom, shopfront, storefront, vehicles, truck, car, ' +
+    'people, workers, drivers, hi-vis vests, signage, labels, text, numbers',
+
+  'retail-store':
+    'people, customers, staff, shoppers, brand logos, product labels, price tags, ' +
+    'posters, signage, text, letters, numbers',
+  'retail-checkout':
+    'kitchen, fitted units, cupboards, oven, cooker, hob, sink, bookcase, bookshelf, books, ' +
+    'people, customers, cashier, staff, queue, brand logos, price tags, receipts, ' +
+    'signage, text, letters, numbers, glowing screen',
+  // A shopfront comes with a shop sign, and a shop sign comes with letterforms —
+  // pass one drew a legible-looking name board. The brief's own "signage too
+  // distant to read" is the thing to enforce, so the whole typography vocabulary
+  // leads and the fascias are asked for blank in the subject.
+  'retail-street':
+    'shop sign, name board, fascia sign, lettering, letters, words, writing, typography, ' +
+    'logos, brand names, numbers, text, ' +
+    'people, pedestrians, shoppers, cars, traffic',
+
+  'meeting-room-empty': 'people, laptops, papers, notebooks, cups, glowing screen, interface, charts, slides',
+  'meeting-room-glass': 'people, faces, figures behind the glass, reflections of people, text, charts, slides',
+  stairwell: 'people, crowd, exit signs, floor numbers, signage, text, letters, clutter',
+  // Chased around the house: pass one gave a living room, and once sofas were
+  // banned pass two gave a BEDROOM. Banning one wrong room just moves the model
+  // to the next wrong room, so every domestic non-kitchen goes in at once.
+  'home-kitchen-table':
+    'living room, lounge, sofa, couch, armchair, coffee table, television, ' +
+    'bedroom, bed, headboard, pillows, wardrobe, bedside table, ' +
+    'people, food, meals, plates, clutter, glowing screen, interface, text',
+  'workshop-table':
+    'people, hands, writing on the cards, marker strokes, diagrams, arrows, sticky notes, ' +
+    'text, letters, glowing screen',
 };
 
 /**
