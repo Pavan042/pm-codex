@@ -106,70 +106,51 @@ export function GenerateForm({
         />
       </div>
 
+      {/*
+        FOUR CONTROLS WERE REMOVED HERE, and they are hidden inputs now rather
+        than deletions — the server action's signature is unchanged and every
+        provider code path still exists for the day one of them is worth using.
+        What went is the *choosing*, because none of these offered a working
+        alternative and a dropdown whose other options fail is worse than no
+        dropdown: it reads as a decision the reviewer is expected to make.
+
+          * Provider — Gemini answers 429 `limit: 0` on every image model
+            (verified, twice), which means "not on your tier" and needs billing
+            on the key's Cloud project. fal needs a funded prepaid balance, and
+            paid providers are deferred by a locked decision until there is
+            traction. Local SD 1.5 is the only one that generates anything.
+          * Model tier — Gemini-only, so it died with the provider select.
+          * Style LoRA — every one of the 35 generations to date used
+            flat-illustration, and STATE.md records that base SD 1.5 simply
+            cannot reach this project's register. "None" is a documented failure.
+          * LoRA strength — every generation used 1.0.
+
+        Restoring any of them is re-adding a <select> around the same `name`.
+        Changing the fixed values is `prompt-sd15.ts` / `localsd.ts`, which is
+        where the measurements behind them already live.
+      */}
+      <input type="hidden" name="provider" value="local" />
+      <input type="hidden" name="tier" value="draft" />
+      <input type="hidden" name="lora" value={loras[0] ?? ''} />
+      <input type="hidden" name="lora_scale" value="1.0" />
+
+      {/* The removed dropdowns still carried information even when nobody
+          changed them: what is about to run. That is worth keeping — it is the
+          first thing you want when an image comes back wrong. */}
+      <p className="text-[11px] text-dim/70">
+        Runs on <span className="text-dim">local SD 1.5</span>, free, on this machine&apos;s GPU
+        {loras[0] ? (
+          <>
+            {' '}
+            with the <span className="text-dim">{loras[0].replace(/\.safetensors$/, '')}</span> style
+            LoRA at strength 1.0
+          </>
+        ) : null}
+        . No key, no quota, nothing to enable.
+      </p>
+
       <div className="flex flex-wrap items-end gap-4">
-        <div>
-          <label htmlFor="provider" className="eyebrow">
-            Provider
-          </label>
-          <select
-            id="provider"
-            name="provider"
-            defaultValue="local"
-            className="mt-1.5 block rounded-md border border-edge bg-stage/60 px-3 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
-          >
-            <option value="local">Local SD 1.5 — free, 95–172s</option>
-            <option value="fal">fal · Z-Image-Turbo — ~$0.003</option>
-            <option value="gemini">Gemini — references, needs billing</option>
-          </select>
-        </div>
         <SpeedField id="speed_lora" recipes={recipes} defaultValue={defaultSpeedLora} />
-        <div>
-          <label htmlFor="lora" className="eyebrow">
-            Style LoRA <span className="normal-case tracking-normal opacity-60">(local only)</span>
-          </label>
-          <select
-            id="lora"
-            name="lora"
-            defaultValue={loras[0] ?? ''}
-            className="mt-1.5 block rounded-md border border-edge bg-stage/60 px-3 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
-          >
-            <option value="">None — base SD 1.5</option>
-            {loras.map((l) => (
-              <option key={l} value={l}>
-                {l.replace(/\.safetensors$/, '')}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="lora_scale" className="eyebrow">
-            LoRA strength
-          </label>
-          <input
-            id="lora_scale"
-            name="lora_scale"
-            type="number"
-            step="0.05"
-            min="0.1"
-            max="1.5"
-            defaultValue="1.0"
-            className="mt-1.5 block w-24 rounded-md border border-edge bg-stage/60 px-3 py-1.5 font-mono text-sm text-ink focus:border-accent focus:outline-none"
-          />
-        </div>
-        <div>
-          <label htmlFor="tier" className="eyebrow">
-            Model tier <span className="normal-case tracking-normal opacity-60">(Gemini only)</span>
-          </label>
-          <select
-            id="tier"
-            name="tier"
-            defaultValue="draft"
-            className="mt-1.5 block rounded-md border border-edge bg-stage/60 px-3 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
-          >
-            <option value="draft">Draft — cheap, for iterating</option>
-            <option value="final">Final — for the image that gets approved</option>
-          </select>
-        </div>
         <div>
           <label htmlFor="seed" className="eyebrow">
             Seed (optional)

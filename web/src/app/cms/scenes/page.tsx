@@ -7,7 +7,6 @@ import {
   listSceneAssets,
 } from '@/lib/images/scenes';
 import { LocalSdStatus } from './local-status';
-import { ModelCheck } from './model-check';
 
 export const metadata = { title: 'Scenes — Codex CMS' };
 
@@ -146,12 +145,13 @@ export default async function ScenesIndex() {
 
       <LocalSdStatus />
 
-      <details className="rounded-xl border border-edge bg-chrome/20 px-4 py-3">
-        <summary className="cursor-pointer text-xs text-dim">Paid providers — Gemini model check</summary>
-        <div className="mt-3">
-          <ModelCheck />
-        </div>
-      </details>
+      {/* The Gemini model-check panel was removed with the provider dropdown it
+          served — there is no longer any way to generate on Gemini, so a button
+          that lists its models could only ever produce a reassuring answer about
+          a provider that then fails at 429 `limit: 0`. That gap between "lists
+          fine" and "cannot be called" is exactly what made the panel misleading.
+          `model-check.tsx` and `checkModels()` are both still here for whenever
+          billing exists. */}
 
       <div className="rounded-xl border border-edge overflow-hidden">
         <table className="w-full text-sm">

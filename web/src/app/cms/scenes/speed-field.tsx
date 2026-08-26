@@ -9,6 +9,7 @@
  * wonder why the batch took forty minutes.
  */
 import type { SpeedRecipe } from '@/lib/images/localsd';
+import { SD15_FEWSTEP_GUIDANCE } from '@/lib/images/prompt-sd15';
 
 /**
  * Measured on this machine's GTX 1050 Ti at 768x432 — see
@@ -32,15 +33,30 @@ const SPEED_SECONDS: Record<string, number> = {
 const SELECT_CLASS =
   'mt-1.5 block rounded-md border border-edge bg-stage/60 px-3 py-1.5 text-sm text-ink focus:border-accent focus:outline-none';
 
+/**
+ * THIS LABEL USED TO CLAIM ", no negative prompt" ON FOUR OF THE SIX RECIPES,
+ * AND THAT WAS WRONG ABOUT THIS APP.
+ *
+ * `r.keeps_negative` is honest metadata about ByteDance's published recipe: those
+ * variants are specified at guidance 0, and with CFG off diffusers never runs the
+ * unconditional pass a negative prompt steers away from, so it would indeed be
+ * inert. But `scenes.ts` does not send the published guidance. It sends
+ * `SD15_FEWSTEP_GUIDANCE` — 1.5, chosen as the cheapest value that still clears
+ * the server's `guidance > 1.0` test — for EVERY speed LoRA, precisely so the
+ * prohibitions keep applying. Confirmed in the server log: `guidance=1.5`.
+ *
+ * So the suffix was telling a reviewer to avoid the fast recipes to keep the
+ * per-key prohibitions in `SD15_NEGATIVE_EXTRA`, when those recipes never lost
+ * them. Exactly backwards, on the control most likely to be changed.
+ *
+ * The label now states the effective guidance instead of a claim about the
+ * negative prompt. `keeps_negative` stays on the type — it is still true about
+ * the recipe, and it is what `SD15_FEWSTEP_GUIDANCE` exists to override.
+ */
 export function speedLabel(r: SpeedRecipe): string {
   const secs = SPEED_SECONDS[r.file];
-  return (
-    `${r.steps} step${r.steps === 1 ? '' : 's'} — ${secs ?? '?'}s` +
-    // Worth saying on the option itself. With CFG off the negative prompt is
-    // discarded entirely, and that is not a subtle quality difference — it is
-    // ~55 tokens of prohibitions silently ceasing to apply.
-    `${r.keeps_negative ? '' : ', no negative prompt'}`
-  );
+  const guidance = r.file ? SD15_FEWSTEP_GUIDANCE : r.guidance;
+  return `${r.steps} step${r.steps === 1 ? '' : 's'} — ${secs ?? '?'}s, guidance ${guidance}`;
 }
 
 export function SpeedField({
