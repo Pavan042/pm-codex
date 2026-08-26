@@ -172,33 +172,109 @@ export function LessonReader({
       // Assuming the reference height instead puts it within a few percent
       // immediately, and onLoad refines it the moment the real height is known.
       const hPct = ((img.naturalHeight || REF_H) / REF_H) * FIG_PCT;
-      bub.style.bottom = `${hPct + BUBBLE_GAP}%`;
+      // Clamped to the stage, for the same reason the separation pass below
+      // clamps its lift. The stage is `overflow: hidden`, so a bubble anchored
+      // above a tall figure on a SHORT stage does not overflow visibly — it gets
+      // silently guillotined. At 375px the stage is ~193px tall and a three-line
+      // bubble started 23px above it, costing the whole first line with no
+      // sign that anything was missing.
+      //
+      // Going lower puts the bubble nearer the speaker's face, which the rest of
+      // this file works hard to avoid. It is still the right trade here: an
+      // overlapped face is legible, a cropped sentence is not.
+      const ceilPct = 99 - (bub.getBoundingClientRect().height / stage.clientHeight) * 100;
+      bub.style.bottom = `${Math.min(hPct + BUBBLE_GAP, ceilPct)}%`;
       setPush(bub, w.dataset.pos ?? 'mid', 0);
     }
 
     const bubs = wraps.map((w) => w.querySelector<HTMLElement>('.bubble')).filter(Boolean) as HTMLElement[];
-    if (bubs.length < 2) return;
 
-    const [a, b] = bubs;
-    const overlapX = () => {
-      const x = a.getBoundingClientRect();
-      const y = b.getBoundingClientRect();
-      return x.right > y.left && y.right > x.left;
-    };
-    if (!overlapX()) return;
+    if (bubs.length >= 2) {
+      const [a, b] = bubs;
+      const overlapX = () => {
+        const x = a.getBoundingClientRect();
+        const y = b.getBoundingClientRect();
+        return x.right > y.left && y.right > x.left;
+      };
+      if (overlapX()) {
+        // Separate by LIFTING the earlier bubble, never by lowering the later one
+        // onto a face. Clamp the lift to the stage; if there is no room, push
+        // sideways instead and move the tail the opposite way.
+        const sr = stage.getBoundingClientRect();
+        const sh = stage.clientHeight;
+        const wanted = ((sr.bottom - b.getBoundingClientRect().top) / sh) * 100 + 2.2;
+        const ceiling = 99 - (a.getBoundingClientRect().height / sh) * 100;
+        a.style.bottom = `${Math.min(wanted, ceiling)}%`;
+        if (wanted > ceiling) {
+          // No headroom to lift into, so the only remaining axis is sideways —
+          // and here the two are PINNED TO OPPOSITE EDGES rather than nudged
+          // apart in 8% steps.
+          //
+          // The incremental push assumed each step buys separation, which stops
+          // being true once a bubble reaches the stage edge: the clamp below
+          // slides it straight back in and the two settle back on top of each
+          // other. Pinning takes the maximum separation the stage can give in one
+          // move. The widths genuinely fit — `min(330px, 42vw)` is ~157px each
+          // against a ~343px stage at 375px — so side by side is achievable
+          // whenever the incremental version was going to give up.
+          const pin = (bub: HTMLElement, edge: 'left' | 'right') => {
+            const r = bub.getBoundingClientRect();
+            const dx = edge === 'left' ? sr.left + 4 - r.left : sr.right - 4 - r.right;
+            bub.style.transform = `${bub.style.transform} translateX(${dx}px)`;
+            bub.style.setProperty('--tail', edge === 'left' ? '22%' : '78%');
+          };
+          const aLeft = a.getBoundingClientRect().left <= b.getBoundingClientRect().left;
+          pin(a, aLeft ? 'left' : 'right');
+          pin(b, aLeft ? 'right' : 'left');
+        }
+      }
+    }
 
-    // Separate by LIFTING the earlier bubble, never by lowering the later one
-    // onto a face. Clamp the lift to the stage; if there is no room, push
-    // sideways instead and move the tail the opposite way.
-    const sr = stage.getBoundingClientRect();
-    const sh = stage.clientHeight;
-    const wanted = ((sr.bottom - b.getBoundingClientRect().top) / sh) * 100 + 2.2;
-    const ceiling = 99 - (a.getBoundingClientRect().height / sh) * 100;
-    a.style.bottom = `${Math.min(wanted, ceiling)}%`;
-    if (wanted > ceiling) {
-      for (let e = 8; e <= 40 && overlapX(); e += 8) {
-        setPush(a, wraps[0].dataset.pos ?? 'mid', e);
-        setPush(b, wraps[1].dataset.pos ?? 'mid', e);
+    // ---- keep every bubble inside the stage, horizontally ----
+    // The sideways separation above pushes two colliding bubbles apart by a
+    // percentage of their own width, which assumes there is somewhere to go. On a
+    // narrow stage there is not: at 375px the stage is ~350px wide and the push
+    // sent the left bubble clean off the edge, so the text was gone rather than
+    // merely tight.
+    //
+    // The widths do fit — `max-width: min(330px, 42vw)` is ~157px each against a
+    // ~350px stage — so the fix is to slide them back in rather than to shrink or
+    // re-stack them. Applied as a px nudge appended to the existing transform so
+    // the percentage push and its matching tail offset both survive.
+    for (const bub of bubs) {
+      const r = bub.getBoundingClientRect();
+      const sr2 = stage.getBoundingClientRect();
+      let dx = 0;
+      if (r.left < sr2.left) dx = sr2.left - r.left + 4;
+      else if (r.right > sr2.right) dx = sr2.right - r.right - 4;
+      if (dx) bub.style.transform = `${bub.style.transform} translateX(${dx}px)`;
+    }
+
+    // ---- narration vs bubbles ----
+    // The narration sits top-left and paints ABOVE the cast layer, so on any
+    // frame where a left-standing character also speaks it covered the bubble —
+    // lesson 1 frame 15 left the single word "exports." legible.
+    //
+    // THE NARRATION IS THE ONE THAT MOVES, and the asymmetry is the whole point:
+    // a bubble carries a tail pointing at a speaker, so relocating it breaks the
+    // link between the words and who said them. The narration card is nobody's
+    // line and has no anchor to lose. Dropping it to the floor can put it over a
+    // figure's legs, which costs some scenery; leaving it put costs a sentence.
+    //
+    // Deliberately NOT solved by lowering the bubble — that is the move the
+    // bubble-vs-bubble pass above exists to avoid, because down is where faces are.
+    const narration = stage.querySelector<HTMLElement>('.narration');
+    if (narration) {
+      // Cleared first so the card returns to the top once the frame no longer
+      // needs it low. Without this the class is sticky for the rest of the lesson.
+      narration.classList.remove('low');
+      if (bubs.length) {
+        const n = narration.getBoundingClientRect();
+        const hit = bubs.some((bub) => {
+          const r = bub.getBoundingClientRect();
+          return n.right > r.left && r.right > n.left && n.bottom > r.top && r.bottom > n.top;
+        });
+        if (hit) narration.classList.add('low');
       }
     }
   }, []);

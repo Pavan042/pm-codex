@@ -239,6 +239,17 @@
   animation: reader-pop var(--reader-enter) both;
 }
 
+/* Applied by the layout pass when the card would cover a speech bubble. The
+   floor is the reliable free space on a stage whose bubbles all sit above head
+   height, and it clears the HUD (bottom-right) and the meter (a 15px column at
+   the left edge). Text must never hide text; scenery is the cheaper thing to
+   cover. See the narration block in lesson-reader.tsx for why the card moves
+   and the bubble does not. */
+.codex-reader .narration.low {
+  top: auto;
+  bottom: 6%;
+}
+
 /* ---- device mock (kind: device) ----
    M7 R3.3 / R5.2: the picture supplies the shape of a screen, the APP supplies
    what is on it. Rendered from payload so it is sharp, translatable, selectable
