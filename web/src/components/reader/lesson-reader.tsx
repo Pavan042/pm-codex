@@ -366,16 +366,36 @@ export function LessonReader({
   // and is documented there. React independently warns about mixing the two.
   // Avoiding the shorthand entirely makes the whole class of bug unreachable,
   // and a gradient is a background-image too, so nothing needs it.
+  // TWO LAYERS, NOT ONE, AND THE PHONE ONLY EVER PAINTS THE LOWER ONE.
+  //
+  // A 16:9 photo in a phone-shaped stage was never going to work: cover-cropping
+  // it discards 68% of the width and magnifies what is left 1.41x, so the room
+  // ends up scaled wrong against the cast and furniture reads as bigger than the
+  // characters. No amount of figure tuning fixes a room that is the wrong size.
+  //
+  // So on a phone the photo is dropped and the scene falls back to its gradient —
+  // which is not a blank background. Each key's gradient carries the same wall,
+  // horizon-at-40% and floor band the photos are prompted for, and that floor is
+  // the whole point: a backdrop with no ground plane gives a bottom-anchored
+  // cutout nothing to stand on.
+  //
+  // Done in CSS rather than JS deliberately. `display: none` on the photo layer
+  // means the browser never resolves the URL, so a phone does not download a
+  // ~300KB scene it will not show. Flipping a React state on mount would fetch
+  // it first and then hide it, which is the opposite of the point.
   const sceneUrl = frame.scene ? scenes[frame.scene] : undefined;
-  const sceneImage = sceneUrl ? `url("${sceneUrl}")` : frame.scene ? sceneFallback(frame.scene) : null;
-  const sceneStyle: React.CSSProperties = sceneImage
-    ? {
-        backgroundImage: sceneImage,
-        backgroundSize: 'cover',
-        backgroundRepeat: 'no-repeat',
-        backgroundPosition: 'center',
-      }
+  const fallbackImage = frame.scene ? sceneFallback(frame.scene) : null;
+
+  const baseStyle: React.CSSProperties = fallbackImage
+    ? { backgroundImage: fallbackImage, backgroundSize: 'cover', backgroundRepeat: 'no-repeat', backgroundPosition: 'center' }
     : { backgroundColor: 'var(--reader-stage)' };
+
+  const photoStyle: React.CSSProperties = {
+    backgroundImage: sceneUrl ? `url("${sceneUrl}")` : undefined,
+    backgroundSize: 'cover',
+    backgroundRepeat: 'no-repeat',
+    backgroundPosition: 'center',
+  };
 
   // M5 R3.3.2: the meter is hidden entirely on a title frame.
   const meter = frame.kind === 'title' ? null : (frame.meter ?? null);
@@ -410,7 +430,10 @@ export function LessonReader({
         onClick={advance}
         aria-label={`Lesson frame ${i + 1} of ${frames.length}`}
       >
-        <div className={`scene${sceneUrl ? ' has-photo' : ''}`} style={sceneStyle} />
+        {/* gradient base: always painted, always has a floor to stand on */}
+        <div className="scene" style={baseStyle} />
+        {/* photo on top, removed entirely on a phone (see the comment above) */}
+        {sceneUrl && <div className="scene scene-photo has-photo" style={photoStyle} />}
         <div className="scene-vig" />
 
         <div ref={castLayerRef} className="cast-layer" data-plate={isPlate ? '1' : ''}>

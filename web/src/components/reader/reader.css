@@ -103,6 +103,21 @@
   filter: saturate(55%) brightness(78%) contrast(92%);
 }
 
+/* THE PHOTO LAYER IS DROPPED ON A PHONE, leaving the key's gradient.
+   A 16:9 room cover-cropped into a phone-shaped stage loses 68% of its width
+   and magnifies the rest 1.41x, so the room comes out scaled wrong against the
+   cast — furniture reads as larger than the characters. The gradient carries
+   the same wall, horizon-at-40% and floor band, so the figures keep a ground
+   plane, which a blank backdrop would not give them.
+   `display: none` rather than `opacity: 0` or a JS flag: the browser never
+   resolves a background-image it will not paint, so the phone does not download
+   a ~300KB scene to hide it. */
+@media (max-width: 820px) {
+  .codex-reader .scene-photo {
+    display: none;
+  }
+}
+
 .codex-reader .scene-vig {
   position: absolute;
   inset: 0;
