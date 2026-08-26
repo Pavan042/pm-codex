@@ -82,3 +82,18 @@ export const REF_H = 645;
 export const FIG_PCT = 66;
 /** Gap between the top of a figure and its bubble, in % of stage height. */
 export const BUBBLE_GAP = 2.5;
+
+/**
+ * The widest a single figure may be, as a fraction of stage WIDTH.
+ *
+ * FIG_PCT alone is denominated in stage HEIGHT, which is correct for keeping the
+ * roster's relative heights but says nothing about whether two figures fit side
+ * by side. On 16:9 that never mattered — a figure lands around 16% of the width.
+ * Rotate the stage to 9:16 and the same 66% of a much taller box becomes roughly
+ * HALF the width, so two characters overlap and three are unreadable.
+ *
+ * 0.3 leaves room for the three standing positions (left, mid, right) plus gaps.
+ * It is a ceiling rather than a target: on 16:9 it never binds, so the roster
+ * scaling is untouched there.
+ */
+export const FIG_MAX_W = 0.3;

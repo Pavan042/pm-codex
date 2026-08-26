@@ -16,7 +16,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import type { Frame, Lesson } from '@/lib/types';
-import { BUBBLE_GAP, FIG_PCT, REF_H, sceneFallback } from './scene-fallbacks';
+import { BUBBLE_GAP, FIG_MAX_W, FIG_PCT, REF_H, sceneFallback } from './scene-fallbacks';
 import './reader.css';
 
 export type LessonLink = { id: number; number: number | null; title: string };
@@ -133,6 +133,29 @@ export function LessonReader({
   const { i, rungs, answer, done, blocked } = state;
   const [portrait, setPortrait] = useState(false);
 
+  // MATCH THE STAGE TO THE DEVICE, once, on mount.
+  //
+  // 16:9 is right on a desktop and close to unusable on a phone held upright: at
+  // 375px wide the stage is 343x193, and a framework card with three rungs needs
+  // roughly twice that. It scrolls inside a 193px box, which is why the cards
+  // read as cut off rather than as scrollable.
+  //
+  // Rotating to 9:16 gives 343x610 — the same stage, three times the height. It
+  // was already one tap away and nobody would think to look, and until the figure
+  // sizing was fixed it also overlapped the cast, so the default stayed wrong in
+  // both directions.
+  //
+  // Set in an effect rather than in useState's initialiser because it reads
+  // `window`, which does not exist during the server render. Deliberately does
+  // NOT re-run on rotate: once a reader has touched the toggle, the app should
+  // stop having opinions.
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    if (window.matchMedia('(max-width: 820px) and (orientation: portrait)').matches) {
+      setPortrait(true);
+    }
+  }, []);
+
   // The refusal flash needs no state and no timer: the hint carries a one-shot
   // CSS animation and is keyed on the reducer's `blocked` counter, so each
   // refusal remounts the node and replays the animation once. A useState +
@@ -158,20 +181,47 @@ export function LessonReader({
       bub.style.setProperty('--tail', `${pos === 'right' ? 75 - extra : 25 + extra}%`);
     };
 
+    // ---- figure sizing ----
+    // A SEPARATE PASS, because a figure without a bubble still has to be sized.
+    // Folding this into the bubble loop below reintroduces the bug it was moved
+    // here to fix: that loop skips any cast member who is not speaking, so a
+    // silent character would keep whatever height it was given when its image
+    // loaded — which is wrong the moment the stage changes shape.
+    for (const w of wraps) {
+      const img = w.querySelector('img');
+      if (!img) continue;
+
+      // Sized on every layout rather than once in onLoad. The height was set
+      // when the image loaded and never revisited, so toggling 16:9 to 9:16 left
+      // every figure at 66% of a stage that had just become nearly twice as
+      // tall. On a phone that rendered each character at roughly half the stage
+      // width, and two of them simply overlapped.
+      const nH = img.naturalHeight || REF_H;
+      const nW = img.naturalWidth || 0;
+      let hPct = (nH / REF_H) * FIG_PCT;
+
+      // Cap against stage WIDTH too. FIG_PCT keeps the roster's relative heights
+      // — a 632px Sam stays taller than a 594px Maya — and says nothing about
+      // whether two of them fit beside each other. Never binds on 16:9, so that
+      // case is untouched.
+      if (nW) {
+        const maxWidthPx = stage.clientWidth * FIG_MAX_W;
+        const maxHeightPx = maxWidthPx * (nH / nW);
+        hPct = Math.min(hPct, (maxHeightPx / stage.clientHeight) * 100);
+      }
+      img.style.height = `${hPct}%`;
+      w.dataset.hpct = String(hPct);
+    }
+
     for (const w of wraps) {
       const img = w.querySelector('img');
       const bub = w.querySelector<HTMLElement>('.bubble');
       if (!bub || !img) continue;
-      // Anchored to the speaker's RENDERED height. A fixed `top` puts the tail in
-      // empty space above a short character or across a tall one's face.
-      //
-      // `|| REF_H` matters more than it looks. This used to `continue` when
-      // naturalHeight was 0 — which is every frame until its signed URL loads —
-      // and a bubble that is never positioned falls to its static position at the
-      // TOP of the full-height .cast box, i.e. floating far above the speaker.
-      // Assuming the reference height instead puts it within a few percent
-      // immediately, and onLoad refines it the moment the real height is known.
-      const hPct = ((img.naturalHeight || REF_H) / REF_H) * FIG_PCT;
+      // Anchored to the speaker's RENDERED height, taken from the sizing pass
+      // above. A fixed `top` puts the tail in empty space above a short
+      // character or across a tall one's face.
+      const hPct = Number(w.dataset.hpct ?? FIG_PCT);
+
       // Clamped to the stage, for the same reason the separation pass below
       // clamps its lift. The stage is `overflow: hidden`, so a bubble anchored
       // above a tall figure on a SHORT stage does not overflow visibly — it gets
@@ -388,12 +438,11 @@ export function LessonReader({
                     src={url}
                     alt=""
                     className="in"
-                    onLoad={(e) => {
-                      // Scaled by HEIGHT against a shared denominator, so a 632px
-                      // Sam stays taller than a 594px Maya. Scaling to a common
-                      // height would flatten the roster the cast is built on.
-                      const img = e.currentTarget;
-                      img.style.height = `${(img.naturalHeight / REF_H) * FIG_PCT}%`;
+                    onLoad={() => {
+                      // Sizing lives in layout() now — it depends on the stage's
+                      // current dimensions, which change with the aspect toggle
+                      // and on resize, long after this fires. Setting it here as
+                      // well was what pinned figures to a stale height.
                       layout();
                     }}
                   />

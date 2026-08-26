@@ -1146,6 +1146,41 @@ Also added: transient 503/429 retries with backoff (4s, 12s, 36s) inside
 `generateLesson`, kept separate from the two validation attempts so a busy
 minute at the provider does not cost a brief its only real retry.
 
+### The reader on a phone — three faults, 2026-08-26
+
+Found by looking at it on an actual handset, which nothing else in this project
+had done. All three were invisible at desktop width.
+
+1. **The cast overlapped in 9:16.** `FIG_PCT` is denominated in stage HEIGHT,
+   which keeps the roster's relative heights (a 632px Sam stays taller than a
+   594px Maya) and says nothing about whether two figures fit side by side. On
+   16:9 a figure lands at ~19% of the width. Rotate to 9:16 and the same 66% of a
+   much taller box becomes ~49%, so two characters simply covered each other.
+   Now clamped by `FIG_MAX_W` (0.3 of stage width), which **never binds on 16:9**
+   — desktop is byte-identical.
+2. **Sizing ran once, in `onLoad`, and never again.** So the aspect toggle could
+   not resize anything: a figure kept 66% of a stage that had just changed shape.
+   Moved into `layout()`, which already re-runs on frame change, resize and
+   toggle. It is a **separate pass** from the bubble loop on purpose — that loop
+   skips anyone who is not speaking, so folding sizing into it would leave silent
+   characters unsized.
+3. **The default aspect was wrong on a phone.** At 375px the 16:9 stage is
+   343x193, and a framework card with three rungs needs about twice that, so
+   cards read as cut off rather than as scrollable. 9:16 gives 343x610 — same
+   stage, three times the height, and all three rungs fit with room to spare. Now
+   the default under `(max-width: 820px) and (orientation: portrait)`, set once on
+   mount and deliberately NOT re-applied on rotate: once a reader touches the
+   toggle the app should stop having opinions.
+
+Also added an explicit `viewport` export permitting zoom to 5x. Next's default
+already allows it, but stating it stops someone later adding `maximum-scale=1`
+for a keyboard-jump fix and silently removing pinch-to-zoom, which is how that
+accessibility regression usually arrives.
+
+**The general lesson: a fixed-aspect stage has two constraints and this code only
+ever checked one.** Anything sized against stage height needs a width clamp too,
+or it breaks the moment the stage changes shape.
+
 ## Fixed defect — the narration card covers speech bubbles
 
 Found on 2026-08-25 walking lesson 1 with the new backgrounds in. On frames carrying **both**
