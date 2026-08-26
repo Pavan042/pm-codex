@@ -9,6 +9,7 @@
  * exists below.
  */
 import 'server-only';
+import { throwDbError } from '@/lib/db-error';
 import { createAdminClient } from '@/lib/supabase/admin';
 
 export const LESSON_STATUSES = ['draft', 'in_review', 'published', 'archived'] as const;
@@ -106,14 +107,14 @@ export async function listLessons(): Promise<CmsLesson[]> {
     .select(SELECT)
     .order('number', { ascending: true, nullsFirst: false })
     .order('created_at', { ascending: false });
-  if (error) throw error;
+  if (error) throwDbError(error, 'read the lesson list');
   return (data ?? []).map((r) => toCmsLesson(r as unknown as LessonRow));
 }
 
 export async function getCmsLesson(id: number): Promise<CmsLesson | null> {
   const db = createAdminClient();
   const { data, error } = await db.from('lessons').select(SELECT).eq('id', id).maybeSingle();
-  if (error) throw error;
+  if (error) throwDbError(error, `read lesson ${id}`);
   return data ? toCmsLesson(data as unknown as LessonRow) : null;
 }
 
@@ -129,7 +130,7 @@ export async function getCmsFrames(lessonId: number) {
     `)
     .eq('lesson_id', lessonId)
     .order('ordinal');
-  if (error) throw error;
+  if (error) throwDbError(error, `read the frames of lesson ${lessonId}`);
   return data ?? [];
 }
 
@@ -159,7 +160,7 @@ export async function setLessonStatus(id: number, next: LessonStatus) {
     .select('status, published_at')
     .eq('id', id)
     .maybeSingle();
-  if (readErr) throw readErr;
+  if (readErr) throwDbError(readErr, `read lesson ${id} before changing its status`);
   if (!current) throw new Error(`Lesson ${id} not found`);
 
   const from = current.status as LessonStatus;
@@ -175,7 +176,7 @@ export async function setLessonStatus(id: number, next: LessonStatus) {
       .from('lesson_frames')
       .select('*', { count: 'exact', head: true })
       .eq('lesson_id', id);
-    if (error) throw error;
+    if (error) throwDbError(error, `count the frames of lesson ${id}`);
     if (!count) throw new Error('Refusing to publish a lesson with no frames.');
   }
 
@@ -186,13 +187,13 @@ export async function setLessonStatus(id: number, next: LessonStatus) {
   if (next === 'published' && !current.published_at) patch.published_at = new Date().toISOString();
 
   const { error } = await db.from('lessons').update(patch).eq('id', id);
-  if (error) throw error;
+  if (error) throwDbError(error, `set lesson ${id} to ${next}`);
 }
 
 export async function setLessonVisibility(id: number, next: Visibility) {
   const db = createAdminClient();
   const { error } = await db.from('lessons').update({ visibility: next }).eq('id', id);
-  if (error) throw error;
+  if (error) throwDbError(error, `set lesson ${id} visibility to ${next}`);
 }
 
 /**
@@ -218,8 +219,8 @@ export async function getAssetHealth() {
     db.from('cast_poses').select('mood, storage_path, cast_members ( key )'),
     db.from('scenes').select('key, storage_path'),
   ]);
-  if (pErr) throw pErr;
-  if (sErr) throw sErr;
+  if (pErr) throwDbError(pErr, 'read cast pose artwork paths');
+  if (sErr) throwDbError(sErr, 'read scene artwork paths');
 
   const posePaths = (poses ?? []).filter((p) => p.storage_path).map((p) => p.storage_path as string);
   const scenePaths = (scenes ?? []).filter((s) => s.storage_path).map((s) => s.storage_path as string);

@@ -87,10 +87,14 @@
       "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
                { "member": "sam", "mood": "shock", "position": "right" }],
       "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Two of your three are not asking for a feature. They are asking us to undo a bug." },
-                  { "speaker": "sam", "kind": "speech", "text": "And the third?" },
-                  { "speaker": "maya", "kind": "speech", "text": "The third is a real request and it can wait a quarter." }] },
+                  { "speaker": "sam", "kind": "speech", "text": "And the third?" }] },
 
-    { "ordinal": 11, "kind": "principle", "scene": "whiteboard", "meter": 9,
+    { "ordinal": 11, "kind": "panel", "scene": "meeting-room", "meter": 8,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "sam", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "The third is a real request and it can wait a quarter." }] },
+
+    { "ordinal": 12, "kind": "principle", "scene": "whiteboard", "meter": 9,
       "payload": { "title": "Ask the question that could make the others irrelevant",
                    "body": [
                      "By the end of a volume you have several instruments and they will routinely disagree, because each was built for a different question. Reaching for the one you trust most is how a toolkit becomes a habit.",
@@ -98,7 +102,7 @@
                      "Notice what this is not. It is not picking the best tool, and it is not weighing the evidence. It is sequencing — and the four days that felt like a constraint were plenty, because the first question only took an afternoon."
                    ] } },
 
-    { "ordinal": 12, "kind": "quiz", "scene": "office-desk-cluster", "meter": 8,
+    { "ordinal": 13, "kind": "quiz", "scene": "office-desk-cluster", "meter": 8,
       "payload": { "question": "Escalations, a survey, an error spike and a deadline all point different ways. What decides the order?",
                    "options": [
                      { "key": "A", "label": "The instrument with the largest sample", "correct": false,
@@ -109,17 +113,17 @@
                        "feedback": "Urgency is not the same as primacy. Acting on the escalations first would have shipped a feature to two accounts who wanted their old behaviour back." }
                    ] } },
 
-    { "ordinal": 13, "kind": "panel", "scene": "office-openplan", "meter": 9,
+    { "ordinal": 14, "kind": "panel", "scene": "office-openplan", "meter": 9,
       "narration": "The migration fix ships in three days. The roadmap locks on Monday without bulk permissions in it, and nobody escalates again.",
       "cast": [{ "member": "maya", "mood": "proud", "position": "mid" },
                { "member": "sam", "mood": "happy", "position": "right" }],
       "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "I was ready to spend a quarter on the wrong thing." }] },
 
-    { "ordinal": 14, "kind": "panel", "scene": "office-empty-evening", "meter": 9,
+    { "ordinal": 15, "kind": "panel", "scene": "office-empty-evening", "meter": 9,
       "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
       "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Every instrument was working. I nearly let the loudest one go first." }] },
 
-    { "ordinal": 15, "kind": "lookahead", "meter": 10,
+    { "ordinal": 16, "kind": "lookahead", "meter": 10,
       "payload": { "text": "When your tools disagree, the skill is sequencing rather than choosing — ask first whatever could make the rest not matter. Next: the last thing this volume can teach you, which is how to audit yourself." },
       "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] }
   ],

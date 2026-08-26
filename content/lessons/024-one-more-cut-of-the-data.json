@@ -87,10 +87,14 @@
       "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
                { "member": "sam", "mood": "think", "position": "right" }],
       "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "We ship three templates tomorrow and watch it for a fortnight." },
-                  { "speaker": "sam", "kind": "speech", "text": "After all that, you are guessing?" },
-                  { "speaker": "maya", "kind": "speech", "text": "I am spending a day to learn what four weeks of cuts could not tell me." }] },
+                  { "speaker": "sam", "kind": "speech", "text": "After all that, you are guessing?" }] },
 
-    { "ordinal": 11, "kind": "framework", "scene": "whiteboard-wall", "meter": 8,
+    { "ordinal": 11, "kind": "panel", "scene": "meeting-room", "meter": 7,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "sam", "mood": "think", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "I am spending a day to learn what four weeks of cuts could not tell me." }] },
+
+    { "ordinal": 12, "kind": "framework", "scene": "whiteboard-wall", "meter": 8,
       "payload": { "name": "Match Depth To The Door", "version": "v1.0",
                    "rungs": [
                      { "label": "Price being wrong before you price being sure", "detail": "What does the mistake cost if you make it and reverse it? If that is a day, no analysis costing more than a day can be worth running first." },
@@ -98,7 +102,7 @@
                      { "label": "Count the delay as a cost, out loud", "detail": "Waiting feels free because nobody invoices for it. Fifteen days of a build sitting finished is a real number, and writing it beside the cost of the mistake usually ends the argument." }
                    ] } },
 
-    { "ordinal": 12, "kind": "quiz", "scene": "office-desk-cluster", "meter": 8,
+    { "ordinal": 13, "kind": "quiz", "scene": "office-desk-cluster", "meter": 8,
       "payload": { "question": "A one-day build, reversible in a day, has absorbed fifteen days of analysis. What went wrong?",
                    "options": [
                      { "key": "A", "label": "The team analyses too much and should move faster generally", "correct": false,
@@ -109,13 +113,13 @@
                        "feedback": "The cuts were reasonable and one of them came straight out of an earlier lesson. Better cuts would have produced better answers to a question not worth fifteen days." }
                    ] } },
 
-    { "ordinal": 13, "kind": "panel", "scene": "office-openplan", "meter": 9,
+    { "ordinal": 14, "kind": "panel", "scene": "office-openplan", "meter": 9,
       "narration": "Three templates ship. A fortnight of real behaviour settles it more clearly than any cut had, and reversing it is never needed.",
       "cast": [{ "member": "maya", "mood": "proud", "position": "mid" },
                { "member": "dev", "mood": "happy", "position": "right" }],
       "bubbles": [{ "speaker": "dev", "kind": "speech", "text": "Two days of work. Four weeks of calendar." }] },
 
-    { "ordinal": 14, "kind": "lookahead", "meter": 10,
+    { "ordinal": 15, "kind": "lookahead", "meter": 10,
       "payload": { "text": "Depth of investigation should be priced against the cost of being wrong, which sometimes means far more analysis and sometimes means none. Next: the volume's tools, all pointing different ways at once." },
       "cast": [{ "member": "maya", "mood": "think", "position": "mid" }] }
   ],

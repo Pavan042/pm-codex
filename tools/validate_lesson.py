@@ -120,6 +120,26 @@ def validate(path):
             members.add(c.get("member"))
 
         # ---- bubbles ----
+        # AT MOST TWO, AND NEVER TWICE FROM ONE SPEAKER. This is a renderer
+        # limit, not a style preference. lesson-reader.tsx collects bubbles with
+        # `wrap.querySelector('.bubble')` — singular, one per cast member — and
+        # its separation pass destructures exactly two. A third bubble, or a
+        # second from the same speaker, is never positioned at all: it falls to
+        # the CSS default and lands on top of another one.
+        #
+        # It fails silently and it looks like a layout bug rather than a content
+        # one, which is why it belongs here. Caught on lesson 25 frame 10, where
+        # a maya/sam/maya exchange rendered as three overlapping boxes.
+        #
+        # A back-and-forth needs two frames. That is also better comics.
+        bubs = f.get("bubbles", []) or []
+        if len(bubs) > 2:
+            E(f"frame {o}: {len(bubs)} bubbles — the renderer positions at most 2. Split the exchange across two frames")
+        speakers = [b.get("speaker") for b in bubs]
+        if len(speakers) != len(set(speakers)):
+            dupe = next(s for s in speakers if speakers.count(s) > 1)
+            E(f"frame {o}: {dupe!r} speaks twice in one frame — only the first bubble is positioned. Use a second frame")
+
         for b in f.get("bubbles", []):
             t = b.get("text", "")
             if len(t) > BUBBLE_MAX:
