@@ -1,0 +1,132 @@
+{
+  "_comment": [
+    "HAND-AUTHORED. Volume I · Systems · Lesson 2.",
+    "",
+    "arc_type failure_recovery. L300 — this is the hardest idea in the module",
+    "because the team is doing everything right and the loop is still unstable.",
+    "Nobody is careless. The delay alone produces the oscillation.",
+    "",
+    "The shape to convey: they ship weekly, read a metric that settles in three",
+    "weeks, and so every correction responds to a decision three ships ago. Each",
+    "correction is individually reasonable and the sequence overshoots.",
+    "",
+    "Ends on shortening the loop, NOT on 'read the metric more carefully'. Reading",
+    "it more carefully is what they were already doing and it is what produced",
+    "the oscillation."
+  ],
+
+  "lesson": {
+    "module_id": 9,
+    "number": 2,
+    "title": "Three Ships Behind",
+    "premise_protagonist": "maya",
+    "premise_situation": "A team shipping weekly steers on a metric that takes three weeks to settle, and every reasonable correction overshoots because it responds to a decision three releases old",
+    "arc_type": "failure_recovery",
+    "difficulty": "L300",
+    "status": "draft"
+  },
+
+  "frames": [
+    { "ordinal": 1, "kind": "title",
+      "payload": { "kicker": "Volume I · Systems · Lesson 2",
+                   "title": "Three Ships Behind",
+                   "duration": "6 min" },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] },
+
+    { "ordinal": 2, "kind": "panel", "scene": "office-openplan", "meter": 3,
+      "narration": "Six weeks into a push on activation. The team ships every Thursday and reads the number every Monday.",
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" },
+               { "member": "dev", "mood": "frustrated", "position": "right" }],
+      "bubbles": [{ "speaker": "dev", "kind": "speech", "text": "We have changed direction four times in six weeks and it is getting worse." }] },
+
+    { "ordinal": 3, "kind": "device", "scene": "office-desk-cluster", "meter": -4,
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" }],
+      "payload": { "title": "Activation rate, weekly readings",
+                   "rows": [["Week 1", "22%"],
+                            ["Week 2", "31%"],
+                            ["Week 3", "18%"],
+                            ["Week 4", "34%"],
+                            ["Week 5", "16%"]] } },
+
+    { "ordinal": 4, "kind": "panel", "scene": "office-desk-cluster", "meter": -5,
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" },
+               { "member": "priya", "mood": "worried", "position": "right" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "It swings twenty points a week. Nothing we ship is that powerful." }] },
+
+    { "ordinal": 5, "kind": "panel", "scene": "one-to-one", "meter": -2,
+      "narration": "Maya goes looking for how the number is built rather than for what it says.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Activation counts a user as activated within twenty-one days. Of course it swings." }] },
+
+    { "ordinal": 6, "kind": "device", "scene": "office-desk-cluster", "meter": 2,
+      "cast": [{ "member": "maya", "mood": "shock", "position": "mid" }],
+      "payload": { "title": "How the reading is assembled",
+                   "rows": [["Activation window", "21 days"],
+                            ["Release cadence", "7 days"],
+                            ["Releases inside one window", "3"],
+                            ["Cohort fully settled after", "21 days"]] } },
+
+    { "ordinal": 7, "kind": "panel", "scene": "whiteboard-wall", "meter": 4,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "dev", "mood": "think", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Monday's number is mostly three old releases finishing. We have been grading the wrong ship." }] },
+
+    { "ordinal": 8, "kind": "panel", "scene": "whiteboard-wall", "meter": 5,
+      "narration": "Each correction was sensible on the day it was made. Together they are a hand on a shower tap that runs three weeks late.",
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Nobody made a bad call. The sequence is what is wrong." }] },
+
+    { "ordinal": 9, "kind": "panel", "scene": "meeting-room", "meter": 3,
+      "cast": [{ "member": "sam", "mood": "neutral", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "So look at it more carefully before reacting." },
+                  { "speaker": "maya", "kind": "speech", "text": "We were careful every week. Careful and three weeks late is still three weeks late." }] },
+
+    { "ordinal": 10, "kind": "framework", "scene": "whiteboard-wall", "meter": 8,
+      "payload": { "name": "Shorten The Loop", "version": "v1.0",
+                   "rungs": [
+                     { "label": "Measure the delay before the metric", "detail": "How long until a change shows fully in this number, and how many releases fit inside that. Three or more and you are steering blind by construction, however good the data is." },
+                     { "label": "Find a faster proxy for steering", "detail": "Keep the slow metric as the truth and steer on something that settles inside one cycle — first-session completion, day-two return. It does not have to be perfect, it has to be prompt." },
+                     { "label": "Or slow the hand, not the eye", "detail": "If no fast proxy exists, change direction on the cadence the metric can support. Shipping weekly and deciding every three weeks is stable. Shipping weekly and deciding weekly is not." }
+                   ] } },
+
+    { "ordinal": 11, "kind": "panel", "scene": "office-openplan", "meter": 7,
+      "narration": "They keep the weekly ship and move steering onto first-session completion, which settles in a day, checking activation monthly.",
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "dev", "mood": "happy", "position": "right" }],
+      "bubbles": [{ "speaker": "dev", "kind": "speech", "text": "Same release cadence. It just stopped fighting itself." }] },
+
+    { "ordinal": 12, "kind": "quiz", "scene": "office-desk-cluster", "meter": 8,
+      "payload": { "question": "A team ships weekly, reads a metric with a 21-day window, and swings 20 points a week. What is the cause?",
+                   "options": [
+                     { "key": "A", "label": "The team is over-reacting to noise", "correct": false,
+                       "feedback": "Closer, and it misses the mechanism. Even a perfectly calm reading of Monday's number grades three releases at once, so a correct interpretation still corrects the wrong ship." },
+                     { "key": "B", "label": "The feedback arrives later than the decisions are made", "correct": true,
+                       "feedback": "Right. Three releases fit inside one activation window, so every correction responds to a decision three ships old. Each one is reasonable and the sequence oscillates." },
+                     { "key": "C", "label": "Activation is the wrong metric for this team", "correct": false,
+                       "feedback": "Activation is the outcome they want and remains the truth. What it cannot do is steer a weekly cadence, which is an argument about timing rather than about the metric being wrong." }
+                   ] } },
+
+    { "ordinal": 13, "kind": "panel", "scene": "office-empty-evening", "meter": 9,
+      "narration": "Activation settles at 29 percent over the next two months, with no week-to-week drama in it at all.",
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "We did not read it better. We stopped asking it a question it could not answer that fast." }] },
+
+    { "ordinal": 14, "kind": "lookahead", "meter": 10,
+      "payload": { "text": "Delay between action and feedback destabilises a loop no matter how carefully it is read. Next: what people do when you measure them, and why nobody has to cheat for it to go wrong." },
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }] }
+  ],
+
+  "revision_cards": [
+    { "front": "Your steering metric swings wildly week to week. What is the first thing to measure?",
+      "back": "The delay in the metric itself, and how many releases fit inside it. Three or more and every correction responds to a decision three ships old, which oscillates however carefully you read it." },
+    { "front": "Why is 'read it more carefully' the wrong fix for a laggy loop?",
+      "back": "A correct reading still grades several releases at once. The problem is timing, not interpretation, so the fix is a faster proxy for steering or deciding on the cadence the metric can support." }
+  ],
+
+  "meta": {
+    "concepts_introduced": ["feedback-delay", "oscillation", "leading-indicator", "decision-cadence"],
+    "frameworks_used": ["Shorten The Loop v1.0"],
+    "situation_summary": "PM finds a weekly-shipping team is steering on a 21-day activation window, so every correction grades three releases at once and the sequence overshoots"
+  }
+}

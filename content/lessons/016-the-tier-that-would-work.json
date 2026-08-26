@@ -1,0 +1,135 @@
+{
+  "_comment": [
+    "HAND-AUTHORED. Volume I · Identity · Lesson 2.",
+    "",
+    "arc_type dilemma, and it MUST NOT RESOLVE CLEANLY. Both arms are real: the",
+    "tier makes money in year one, and it costs something the existing base is",
+    "paying for. A lesson that lands on 'obviously do not ship it' teaches a",
+    "reflex, and the reflex is wrong about half the time.",
+    "",
+    "So the ending is a decision Maya makes with the cost named and accepted,",
+    "plus the tripwire that would tell them they got it wrong. That is what",
+    "judgment looks like when both options are defensible.",
+    "",
+    "Sam is right on his numbers throughout. He is not the villain."
+  ],
+
+  "lesson": {
+    "module_id": 7,
+    "number": 2,
+    "title": "The Tier That Would Work",
+    "premise_protagonist": "maya",
+    "premise_situation": "A low-cost tier would clear its revenue target in year one and dilute the thing existing customers are paying for, and Maya has to choose with both costs real",
+    "arc_type": "dilemma",
+    "difficulty": "L300",
+    "status": "draft"
+  },
+
+  "frames": [
+    { "ordinal": 1, "kind": "title",
+      "payload": { "kicker": "Volume I · Identity · Lesson 2",
+                   "title": "The Tier That Would Work",
+                   "duration": "6 min" },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] },
+
+    { "ordinal": 2, "kind": "panel", "scene": "meeting-room", "meter": 3,
+      "narration": "Sam brings a model, not an opinion. The cheap tier clears its number in eleven months on conservative assumptions.",
+      "cast": [{ "member": "sam", "mood": "proud", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "Four thousand teams have asked for something at this price. I have the list." }] },
+
+    { "ordinal": 3, "kind": "device", "scene": "meeting-room", "meter": 3,
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "payload": { "title": "Proposed entry tier",
+                   "rows": [["Asked for it", "4,100 teams"],
+                            ["Modelled year-one revenue", "clears target"],
+                            ["Build cost", "one quarter"],
+                            ["Existing base", "2,900 teams"]] } },
+
+    { "ordinal": 4, "kind": "panel", "scene": "office-desk-cluster", "meter": 2,
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" },
+               { "member": "priya", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "What do our current customers say when you ask why they picked us?" },
+                  { "speaker": "priya", "kind": "speech", "text": "Half of them say some version of it is what serious teams use." }] },
+
+    { "ordinal": 5, "kind": "panel", "scene": "one-to-one", "meter": 1,
+      "narration": "That sentence is not on any feature list and it is doing work.",
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "They are buying a tool and something about who uses it. I cannot put a number on the second part." }] },
+
+    { "ordinal": 6, "kind": "panel", "scene": "meeting-room", "meter": 0,
+      "cast": [{ "member": "sam", "mood": "frustrated", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "You are turning down measurable revenue for a vibe." },
+                  { "speaker": "maya", "kind": "speech", "text": "I am saying the vibe is on the invoice and neither of us can price it." }] },
+
+    { "ordinal": 7, "kind": "device", "scene": "office-desk-cluster", "meter": 4,
+      "narration": "Maya looks for the closest thing to evidence available, which is what happened to a comparable product two years ago.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "payload": { "title": "What is knowable, and what is not",
+                   "rows": [["Year-one entry revenue", "modelled"],
+                            ["Entry support cost per team", "modelled"],
+                            ["Effect on premium renewals", "unknown"],
+                            ["Reversible within a year", "no"]] } },
+
+    { "ordinal": 8, "kind": "panel", "scene": "whiteboard-wall", "meter": 6,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "dev", "mood": "think", "position": "right" }],
+      "bubbles": [{ "speaker": "dev", "kind": "speech", "text": "If it goes wrong, can we take it away again?" },
+                  { "speaker": "maya", "kind": "speech", "text": "Not from four thousand teams. That is the part that decides it." }] },
+
+    { "ordinal": 9, "kind": "framework", "scene": "whiteboard-wall", "meter": 8,
+      "payload": { "name": "Both Arms Are Real", "version": "v1.0",
+                   "rungs": [
+                     { "label": "Name what each choice costs, in its own units", "detail": "Shipping costs some of the signal existing customers are buying. Not shipping costs a year of entry revenue and four thousand teams going elsewhere. Write both down before you argue." },
+                     { "label": "Ask which one you can undo", "detail": "A reversible mistake and an irreversible one are not the same size, whatever the spreadsheet says. Pricing you can raise. A tier you can withdraw from four thousand teams you cannot." },
+                     { "label": "Set the tripwire before you decide", "detail": "Name the number that would prove you wrong and when you will look at it. A decision with no tripwire is a decision you will defend rather than revisit." }
+                   ] } },
+
+    { "ordinal": 10, "kind": "panel", "scene": "meeting-room", "meter": 7,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "sam", "mood": "think", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "We ship it, under a different name, with no shared workspace between the tiers." },
+                  { "speaker": "sam", "kind": "speech", "text": "And if premium renewals dip?" }] },
+
+    { "ordinal": 11, "kind": "panel", "scene": "office-empty-evening", "meter": 8,
+      "narration": "The tripwire is written into the launch doc before anything ships, with a date attached to it.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "If premium renewal falls two points by month nine, we were wrong and we stop selling it." }] },
+
+    { "ordinal": 12, "kind": "quiz", "scene": "office-desk-cluster", "meter": 8,
+      "payload": { "question": "The entry tier clears its target and may dilute what premium customers are buying. What settles it?",
+                   "options": [
+                     { "key": "A", "label": "The revenue model, since it is the only quantified side", "correct": false,
+                       "feedback": "Quantified is not the same as complete. The unmodelled side is unmodelled because it is hard to measure, not because it is small, and deciding on whichever arm has a spreadsheet is how the hard cost always loses." },
+                     { "key": "B", "label": "Whether the decision can be undone if it goes wrong", "correct": true,
+                       "feedback": "Right. Both arms are genuinely costly and neither is knowable in advance, so reversibility is what breaks the tie. You can raise a price later. You cannot withdraw a tier from four thousand teams." },
+                     { "key": "C", "label": "What existing customers say they would do", "correct": false,
+                       "feedback": "Worth asking and weak evidence. Nobody predicts their own reaction to a change in what a product signals, and half of them cannot name the signal as a reason in the first place." }
+                   ] } },
+
+    { "ordinal": 13, "kind": "panel", "scene": "office-openplan", "meter": 9,
+      "narration": "Month nine. Premium renewal is flat, entry revenue is behind the model, and the tripwire gets checked on the date it said.",
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "sam", "mood": "happy", "position": "right" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "Slower than I said. Nothing broke." },
+                  { "speaker": "maya", "kind": "speech", "text": "Which is the outcome we agreed we could live with." }] },
+
+    { "ordinal": 14, "kind": "lookahead", "meter": 10,
+      "payload": { "text": "When both arms are real and neither is knowable, reversibility breaks the tie and a tripwire keeps the decision honest. Next: why six weeks of work for three accounts can be the correct trade." },
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }] }
+  ],
+
+  "revision_cards": [
+    { "front": "Two options, both defensible, neither knowable in advance. What breaks the tie?",
+      "back": "Reversibility. A mistake you can undo is smaller than one you cannot, whatever the spreadsheet says, and the arm with a model is not automatically the stronger one." },
+    { "front": "What is a tripwire and why set it before deciding?",
+      "back": "The number that would prove you wrong, with a date to check it. Set afterwards it gets chosen to be flattering. A decision with no tripwire is one you will defend rather than revisit." }
+  ],
+
+  "meta": {
+    "concepts_introduced": ["brand-as-signal", "reversibility", "decision-tripwire", "quantification-bias"],
+    "frameworks_used": ["Both Arms Are Real v1.0"],
+    "situation_summary": "PM ships a low-cost tier that clears its revenue target while risking the signal premium customers buy, deciding on reversibility and a pre-set renewal tripwire"
+  }
+}

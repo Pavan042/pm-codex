@@ -1,0 +1,138 @@
+{
+  "_comment": [
+    "HAND-AUTHORED. Volume I · Synthesis · Lesson 1.",
+    "",
+    "arc_type dilemma. L300.",
+    "",
+    "Three explanations fit the same month equally well. The move is not to argue",
+    "about which is most likely — that is what the room wants to do and it is",
+    "unresolvable — but to find the observation that would SEPARATE them.",
+    "",
+    "The separating observation is deliberately cheap and already available: the",
+    "churned accounts' renewal dates. It costs an afternoon and settles what a",
+    "week of debate could not. That is the point: the discriminating test is",
+    "usually smaller than the argument it ends.",
+    "",
+    "Every character argues for a different story and all three are competent."
+  ],
+
+  "lesson": {
+    "module_id": 11,
+    "number": 1,
+    "title": "Three Stories, One Month",
+    "premise_protagonist": "maya",
+    "premise_situation": "A churn spike coincides with a competitor launch and a pricing change, three people back three different explanations, and Maya looks for the observation that separates them instead of the one that supports hers",
+    "arc_type": "dilemma",
+    "difficulty": "L300",
+    "status": "draft"
+  },
+
+  "frames": [
+    { "ordinal": 1, "kind": "title",
+      "payload": { "kicker": "Volume I · Synthesis · Lesson 1",
+                   "title": "Three Stories, One Month",
+                   "duration": "6 min" },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] },
+
+    { "ordinal": 2, "kind": "device", "scene": "meeting-room", "meter": 2,
+      "narration": "March did three things at once, which is the least convenient number of things for March to have done.",
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" }],
+      "payload": { "title": "March",
+                   "rows": [["Churn", "1.2% to 2.8%"],
+                            ["Competitor launched", "week 1"],
+                            ["Our price rose 12%", "week 2"],
+                            ["Onboarding redesign shipped", "week 2"]] } },
+
+    { "ordinal": 3, "kind": "panel", "scene": "meeting-room", "meter": 1,
+      "cast": [{ "member": "sam", "mood": "frustrated", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "It is the price. Twelve percent is a lot and the timing is exact." }] },
+
+    { "ordinal": 4, "kind": "panel", "scene": "meeting-room", "meter": 1,
+      "cast": [{ "member": "priya", "mood": "think", "position": "left" },
+               { "member": "dev", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "Their launch was all over the industry press that week." },
+                  { "speaker": "dev", "kind": "speech", "text": "And we changed the first screen every new account sees." }] },
+
+    { "ordinal": 5, "kind": "panel", "scene": "office-desk-cluster", "meter": 0,
+      "narration": "Three explanations, three competent people, and a month of data that fits all of them.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Everyone has evidence. Nobody has evidence that rules the other two out." }] },
+
+    { "ordinal": 6, "kind": "panel", "scene": "whiteboard-wall", "meter": 4,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "sam", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Stop arguing about which is likeliest. What would we see if yours were true that we would not see if theirs were?" }] },
+
+    { "ordinal": 7, "kind": "panel", "scene": "whiteboard-wall", "meter": 6,
+      "narration": "That question turns three opinions into three predictions, and predictions can be checked.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" },
+               { "member": "priya", "mood": "think", "position": "right" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "If it is the price, the churn should sit on accounts whose renewal fell in March." }] },
+
+    { "ordinal": 8, "kind": "device", "scene": "office-desk-cluster", "meter": 7,
+      "narration": "Three predictions. One afternoon of queries, all against data they already had.",
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }],
+      "payload": { "title": "What each story predicts",
+                   "rows": [["Price — churn concentrated at renewal", "check renewal dates"],
+                            ["Competitor — churn across all tenures", "check tenure spread"],
+                            ["Onboarding — churn among March signups", "check signup month"],
+                            ["Data needed", "none new"]] } },
+
+    { "ordinal": 9, "kind": "device", "scene": "office-openplan", "meter": 8,
+      "narration": "The answer is not the one the loudest person wanted and not the one Maya expected either.",
+      "cast": [{ "member": "maya", "mood": "shock", "position": "mid" }],
+      "payload": { "title": "Churned accounts in March",
+                   "rows": [["Renewal fell in March", "31%"],
+                            ["Signed up in March", "6%"],
+                            ["Tenure over two years", "78%"],
+                            ["Mentioned competitor in exit note", "9%"]] } },
+
+    { "ordinal": 10, "kind": "panel", "scene": "meeting-room", "meter": 7,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "dev", "mood": "think", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Long-tenure accounts, mostly not at renewal, barely mentioning the competitor." },
+                  { "speaker": "dev", "kind": "speech", "text": "So it is none of our three." }] },
+
+    { "ordinal": 11, "kind": "principle", "scene": "whiteboard", "meter": 9,
+      "payload": { "title": "Design the observation that separates the stories",
+                   "body": [
+                     "When several explanations fit the same evidence, arguing about which is most plausible cannot settle it, because plausibility is exactly what they all share. The argument will be won by whoever is most senior or most certain, and neither of those is a source of truth.",
+                     "The useful move is to ask each story what it predicts that the others do not, which converts opinions into checkable claims. Three people who cannot agree on a cause can usually agree on what they would expect to see.",
+                     "The separating observation is often smaller than the argument it ends. Here it was one afternoon against data already collected, and it eliminated all three candidates — which is a real result, because a week of debate would have shipped one of them."
+                   ] } },
+
+    { "ordinal": 12, "kind": "quiz", "scene": "office-desk-cluster", "meter": 8,
+      "payload": { "question": "Three explanations fit the same churn spike. What is the most useful next step?",
+                   "options": [
+                     { "key": "A", "label": "Weigh which is most plausible and act on it", "correct": false,
+                       "feedback": "Plausibility is what they already share, so weighing it just selects the most confident advocate. The team would have shipped a price rollback and the churn would have continued." },
+                     { "key": "B", "label": "Ask what each predicts that the others do not", "correct": true,
+                       "feedback": "Right. That converts three opinions into three checkable claims, and here it took an afternoon against existing data. It eliminated all three, which is a genuine result." },
+                     { "key": "C", "label": "Wait for another month of data", "correct": false,
+                       "feedback": "More of the same ambiguous data stays ambiguous, because all three causes are still running. Waiting adds churn without adding separation." }
+                   ] } },
+
+    { "ordinal": 13, "kind": "panel", "scene": "office-empty-evening", "meter": 9,
+      "narration": "The real cause turns out to be a silent failure in a two-year-old export path, found the following week by looking at what long-tenure accounts had in common.",
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "We nearly rolled back a price rise that was not doing anything." }] },
+
+    { "ordinal": 14, "kind": "lookahead", "meter": 10,
+      "payload": { "text": "When explanations tie on plausibility, ask what each predicts that the others do not. Next: knowing when to stop investigating and just decide." },
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }] }
+  ],
+
+  "revision_cards": [
+    { "front": "Several explanations fit the same data. Why not just pick the most plausible?",
+      "back": "Plausibility is what they all share, so weighing it selects the most confident advocate rather than the truth. Ask instead what each predicts that the others do not." },
+    { "front": "What makes a good separating observation?",
+      "back": "One where the stories predict different results, and it is usually smaller than the argument it ends. Here it was an afternoon of queries against data already collected." }
+  ],
+
+  "meta": {
+    "concepts_introduced": ["competing-hypotheses", "diagnostic-evidence", "confounded-timing", "discriminating-test"],
+    "frameworks_used": ["What Would Differ v1.0"],
+    "situation_summary": "PM faces three explanations for one churn spike, converts them into predictions checkable against existing data, and eliminates all three in an afternoon"
+  }
+}

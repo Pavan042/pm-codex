@@ -1,0 +1,127 @@
+{
+  "_comment": [
+    "HAND-AUTHORED. Volume I · Jobs & Progress · Lesson 1.",
+    "",
+    "The jobs idea, taught as a re-cut rather than as a definition. The reader",
+    "should feel the same rows rearranged, which is why frames 4 and 7 are both",
+    "device frames over the SAME 3,000 accounts.",
+    "",
+    "arc_type investigation.",
+    "",
+    "Sam is right to try demographics first — it is the cut every tool gives you",
+    "for free. The lesson must not make him look foolish, because the reader has",
+    "made that cut too and will stop listening if it is treated as stupid."
+  ],
+
+  "lesson": {
+    "module_id": 5,
+    "number": 1,
+    "title": "Same Rows, Different Question",
+    "premise_protagonist": "maya",
+    "premise_situation": "Company-size segments show nothing across three thousand accounts, and re-cutting the identical rows by what each user was trying to finish that day produces a clean split",
+    "arc_type": "investigation",
+    "difficulty": "L100",
+    "status": "draft"
+  },
+
+  "frames": [
+    { "ordinal": 1, "kind": "title",
+      "payload": { "kicker": "Volume I · Jobs & Progress · Lesson 1",
+                   "title": "Same Rows, Different Question",
+                   "duration": "5 min" },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] },
+
+    { "ordinal": 2, "kind": "panel", "scene": "meeting-room", "meter": 3,
+      "narration": "Sam has spent a week on the segmentation and comes back with nothing, which he is honest enough to say.",
+      "cast": [{ "member": "sam", "mood": "frustrated", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "Small, medium, large. Every segment behaves the same. There is no story in it." }] },
+
+    { "ordinal": 3, "kind": "device", "scene": "meeting-room", "meter": 2,
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "payload": { "title": "Week-4 retention by company size",
+                   "rows": [["Under 20 staff", "42%"],
+                            ["20 to 200", "44%"],
+                            ["Over 200", "41%"],
+                            ["Accounts", "3,010"]] } },
+
+    { "ordinal": 4, "kind": "panel", "scene": "office-desk-cluster", "meter": 4,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "sam", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "That is a real finding. Company size does not predict anything here." },
+                  { "speaker": "sam", "kind": "speech", "text": "It is the only cut the tool gives me." }] },
+
+    { "ordinal": 5, "kind": "panel", "scene": "one-to-one", "meter": 5,
+      "narration": "Maya reads twenty of the first-week support conversations and stops sorting people by who they are.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Every one of these opens with something they were trying to finish that day." }] },
+
+    { "ordinal": 6, "kind": "panel", "scene": "whiteboard-wall", "meter": 6,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "priya", "mood": "think", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Can we tag each account by the first thing they completed rather than by how big they are?" },
+                  { "speaker": "priya", "kind": "speech", "text": "Same three thousand rows. Different column." }] },
+
+    { "ordinal": 7, "kind": "device", "scene": "office-openplan", "meter": 8,
+      "narration": "The identical accounts, sorted by the job they arrived with.",
+      "cast": [{ "member": "maya", "mood": "shock", "position": "mid" }],
+      "payload": { "title": "Week-4 retention by first job completed",
+                   "rows": [["Reported to someone else", "71%"],
+                            ["Replaced a spreadsheet", "63%"],
+                            ["Explored, no clear task", "18%"],
+                            ["Accounts", "3,010"]] } },
+
+    { "ordinal": 8, "kind": "panel", "scene": "office-desk-cluster", "meter": 7,
+      "cast": [{ "member": "sam", "mood": "shock", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "Seventy-one against eighteen. That was sitting in the data the whole time." },
+                  { "speaker": "maya", "kind": "speech", "text": "It was. It just needed a different question asked of it." }] },
+
+    { "ordinal": 9, "kind": "principle", "scene": "whiteboard", "meter": 9,
+      "payload": { "title": "People arrive with a job, not with a profile",
+                   "body": [
+                     "Demographics describe who someone is. They are easy to collect, they are what every analytics tool offers by default, and they are frequently unrelated to what a person is trying to get done on the day they meet your product.",
+                     "A job is a situation with a deadline attached — reporting to a manager on Friday, replacing the spreadsheet that broke last week. Two companies of wildly different sizes can arrive with the identical job, which is why the size cut flattened a real difference into noise.",
+                     "Nothing was missing from the data. The rows were the same three thousand rows both times. What changed was the question, and that is usually cheaper than collecting anything new."
+                   ] } },
+
+    { "ordinal": 10, "kind": "panel", "scene": "meeting-room", "meter": 7,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "dev", "mood": "think", "position": "right" }],
+      "bubbles": [{ "speaker": "dev", "kind": "speech", "text": "So we build for the reporting job." },
+                  { "speaker": "maya", "kind": "speech", "text": "Or we work out how to give the eighteen percent a job on their first day." }] },
+
+    { "ordinal": 11, "kind": "quiz", "scene": "office-desk-cluster", "meter": 8,
+      "payload": { "question": "Company size showed 42, 44 and 41 percent. The same accounts by first job showed 71, 63 and 18. What happened?",
+                   "options": [
+                     { "key": "A", "label": "The second analysis used better data", "correct": false,
+                       "feedback": "It used identical data — the same 3,010 accounts, the same retention window. Nothing new was collected, which is the most useful part of this: the finding was already paid for." },
+                     { "key": "B", "label": "Size averaged together users who arrived with very different jobs", "correct": true,
+                       "feedback": "Right. Each size band contained all three jobs in similar proportions, so every band averaged to about the same number and the real 53-point difference disappeared into it." },
+                     { "key": "C", "label": "Company size is never a useful segmentation", "correct": false,
+                       "feedback": "Too strong. Size predicts plenty of things — procurement, support load, pricing. It just did not predict this, and the lesson is to check rather than to abandon a cut permanently." }
+                   ] } },
+
+    { "ordinal": 12, "kind": "panel", "scene": "office-empty-evening", "meter": 9,
+      "narration": "The first-run screen starts by asking what the user came to finish, and the eighteen percent stops being a category.",
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "A week of segmentation and the answer was one column we already had." }] },
+
+    { "ordinal": 13, "kind": "lookahead", "meter": 10,
+      "payload": { "text": "A flat segmentation often means the wrong question rather than an absent effect, and re-cutting costs nothing. Next: the competitor that never appears in a competitive analysis because it has no website." },
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }] }
+  ],
+
+  "revision_cards": [
+    { "front": "Every demographic segment behaves identically. What does that tell you?",
+      "back": "Usually that the cut is wrong, not that there is no effect. If each band contains the same mix of jobs, they will all average to the same number and hide a large real difference." },
+    { "front": "What is a job, as distinct from a profile?",
+      "back": "A situation with a deadline attached — reporting to a manager on Friday, replacing a spreadsheet that broke. Companies of very different sizes can arrive with the identical job." }
+  ],
+
+  "meta": {
+    "concepts_introduced": ["jobs-to-be-done", "segmentation", "averaging-trap", "situational-context"],
+    "frameworks_used": ["Re-cut Before You Collect v1.0"],
+    "situation_summary": "PM re-cuts 3,010 accounts from company size to first job completed and turns a flat 42-44 percent retention into a 71 against 18 percent split"
+  }
+}

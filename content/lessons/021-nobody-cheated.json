@@ -1,0 +1,123 @@
+{
+  "_comment": [
+    "HAND-AUTHORED. Volume I · Human Systems · Lesson 1.",
+    "",
+    "arc_type investigation.",
+    "",
+    "THE WHOLE LESSON DEPENDS ON NOBODY BEHAVING BADLY. Every salesperson acts",
+    "sensibly inside the incentive they were handed, which is why blaming them",
+    "would not fix anything and why the fix has to be the measure. If the reader",
+    "leaves thinking sales cut corners, the lesson has failed.",
+    "",
+    "Sam is the one who spots it and he is the one being measured, which keeps",
+    "him a colleague rather than a suspect."
+  ],
+
+  "lesson": {
+    "module_id": 10,
+    "number": 1,
+    "title": "Nobody Cheated",
+    "premise_protagonist": "maya",
+    "premise_situation": "A team paid on deals closed starts closing deals that churn within ninety days, with every individual acting sensibly inside the incentive they were given",
+    "arc_type": "investigation",
+    "difficulty": "L200",
+    "status": "draft"
+  },
+
+  "frames": [
+    { "ordinal": 1, "kind": "title",
+      "payload": { "kicker": "Volume I · Human Systems · Lesson 1",
+                   "title": "Nobody Cheated",
+                   "duration": "5 min" },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] },
+
+    { "ordinal": 2, "kind": "panel", "scene": "office-openplan", "meter": 4,
+      "narration": "New deals are up thirty-one percent on the quarter. It is the best number the sales team has posted.",
+      "cast": [{ "member": "sam", "mood": "proud", "position": "left" },
+               { "member": "maya", "mood": "happy", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "Every rep hit target. First time in two years." }] },
+
+    { "ordinal": 3, "kind": "device", "scene": "office-desk-cluster", "meter": -3,
+      "narration": "The retention chart arrives a quarter later.",
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" }],
+      "payload": { "title": "New accounts, this cohort",
+                   "rows": [["Deals closed", "up 31%"],
+                            ["Churned within 90 days", "up 74%"],
+                            ["Net accounts after 90 days", "down 4%"],
+                            ["Deals below fit threshold", "up 3x"]] } },
+
+    { "ordinal": 4, "kind": "panel", "scene": "meeting-room", "meter": -4,
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" },
+               { "member": "sam", "mood": "shock", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "We closed more and ended with fewer." },
+                  { "speaker": "sam", "kind": "speech", "text": "I know what you are about to ask and nobody on my team did anything wrong." }] },
+
+    { "ordinal": 5, "kind": "panel", "scene": "one-to-one", "meter": 1,
+      "narration": "Maya sits with three reps and asks each of them to walk through one deal they nearly did not take.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "I am not looking for a bad actor. I want to know what the sensible move was." }] },
+
+    { "ordinal": 6, "kind": "panel", "scene": "call", "meter": 3,
+      "cast": [{ "member": "priya", "mood": "neutral", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "They were a poor fit and they wanted to sign. Turning that down costs me the month and helps someone I never meet." }] },
+
+    { "ordinal": 7, "kind": "panel", "scene": "office-desk-cluster", "meter": 5,
+      "narration": "Three reps, three versions of the same arithmetic. Each of them made the right choice given what they were paid on.",
+      "cast": [{ "member": "maya", "mood": "shock", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "There is no one here to talk to about this. The behaviour is the measure working." }] },
+
+    { "ordinal": 8, "kind": "panel", "scene": "meeting-room", "meter": 6,
+      "cast": [{ "member": "sam", "mood": "think", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "So you want me to tell them to turn down revenue." },
+                  { "speaker": "maya", "kind": "speech", "text": "No. Telling them costs you a hard conversation every week and changes nothing." }] },
+
+    { "ordinal": 9, "kind": "principle", "scene": "whiteboard", "meter": 8,
+      "payload": { "title": "The measure becomes the goal, and nobody has to cheat",
+                   "body": [
+                     "People optimise for what they are measured on. This is not a character flaw, it is the measure doing exactly what it was installed to do, and it happens fastest among the people who are trying hardest.",
+                     "That is why blame does not work here. Every rep faced a real choice between a deal that counted this month and a consequence that landed on someone else next quarter, and each of them chose the way the incentive told them to.",
+                     "So the thing to change is the measure. A count of deals closed is a proxy for revenue that stays, and the gap between a proxy and the real goal is exactly where this behaviour lives. Close the gap and the conversation becomes unnecessary."
+                   ] } },
+
+    { "ordinal": 10, "kind": "panel", "scene": "whiteboard-wall", "meter": 7,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "sam", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Commission holds back until day ninety-one." },
+                  { "speaker": "sam", "kind": "speech", "text": "Then turning down a bad fit costs them nothing. That I can sell to the team." }] },
+
+    { "ordinal": 11, "kind": "quiz", "scene": "office-desk-cluster", "meter": 8,
+      "payload": { "question": "Deals rose 31 percent, ninety-day churn rose 74 percent, and nobody broke a rule. What should change?",
+                   "options": [
+                     { "key": "A", "label": "The reps, through coaching on qualification", "correct": false,
+                       "feedback": "They already know a poor fit when they see one — that is how they described the deals. Coaching asks people to act against their own pay every week, which lasts about a month." },
+                     { "key": "B", "label": "The measure, so the proxy matches the real goal", "correct": true,
+                       "feedback": "Right. Deals closed is a proxy for revenue that stays, and the behaviour lives in the gap between them. Holding commission to day ninety-one closes the gap and makes the conversation unnecessary." },
+                     { "key": "C", "label": "The target, since 31 percent growth was too aggressive", "correct": false,
+                       "feedback": "A lower target on the same measure produces the same behaviour more slowly. The direction is set by what is counted, not by how much of it is asked for." }
+                   ] } },
+
+    { "ordinal": 12, "kind": "panel", "scene": "office-empty-evening", "meter": 9,
+      "narration": "Next quarter closes eleven percent fewer deals and keeps more of them, and net accounts rise for the first time in a year.",
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Same people. Same effort. We changed what the effort was pointed at." }] },
+
+    { "ordinal": 13, "kind": "lookahead", "meter": 10,
+      "payload": { "text": "When a measure produces bad outcomes with nobody misbehaving, the measure is the thing to change. Next: what the shape of the org quietly writes into the product." },
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }] }
+  ],
+
+  "revision_cards": [
+    { "front": "A metric improves and outcomes get worse, with nobody breaking rules. Where is the fault?",
+      "back": "In the gap between the proxy and the real goal. People optimise for what they are measured on, fastest among those trying hardest, so the behaviour is the measure working as installed." },
+    { "front": "Why is coaching the wrong response to an incentive problem?",
+      "back": "It asks people to act against their own pay repeatedly. That holds for about a month. Changing what is counted removes the conflict instead of requiring someone to lose it weekly." }
+  ],
+
+  "meta": {
+    "concepts_introduced": ["goodharts-law", "proxy-metric", "incentive-design", "local-optimisation"],
+    "frameworks_used": ["Mind The Proxy Gap v1.0"],
+    "situation_summary": "PM finds a 31 percent rise in deals closed produced 74 percent more ninety-day churn, with every rep acting sensibly inside a commission paid on closing"
+  }
+}

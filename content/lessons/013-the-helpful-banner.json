@@ -1,0 +1,127 @@
+{
+  "_comment": [
+    "HAND-AUTHORED. Volume I · Attention · Lesson 1.",
+    "",
+    "The banner tests well in isolation and lowers completion overall. The reader",
+    "must understand that BOTH results are correct measurements of different",
+    "things, because the instinct is to assume one of them is wrong.",
+    "",
+    "arc_type two_paths.",
+    "",
+    "Priya proposes the banner and is RIGHT about it on her own terms — she",
+    "measured it and it worked. The lesson is about what her measurement could",
+    "not see, not about her being careless. Getting this wrong makes the lesson",
+    "a story about a bad colleague instead of a story about attention."
+  ],
+
+  "lesson": {
+    "module_id": 6,
+    "number": 1,
+    "title": "The Tip That Worked And Cost Us",
+    "premise_protagonist": "maya",
+    "premise_situation": "A helpful onboarding tip measurably helps the people who read it and lowers overall completion, because it competes with the single action the screen exists for",
+    "arc_type": "two_paths",
+    "difficulty": "L100",
+    "status": "draft"
+  },
+
+  "frames": [
+    { "ordinal": 1, "kind": "title",
+      "payload": { "kicker": "Volume I · Attention · Lesson 1",
+                   "title": "The Tip That Worked And Cost Us",
+                   "duration": "5 min" },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] },
+
+    { "ordinal": 2, "kind": "panel", "scene": "meeting-room", "meter": 4,
+      "narration": "Priya has done the work. The tip is short, it is accurate, and the people who read it do better.",
+      "cast": [{ "member": "priya", "mood": "proud", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "Users who read the tip make fewer mistakes on the next step. I have the numbers." }] },
+
+    { "ordinal": 3, "kind": "device", "scene": "meeting-room", "meter": 3,
+      "cast": [{ "member": "maya", "mood": "happy", "position": "mid" }],
+      "payload": { "title": "Among users who read the tip",
+                   "rows": [["Errors on next step", "down 34%"],
+                            ["Support contacts", "down 12%"],
+                            ["Read the tip", "22%"],
+                            ["Said it was useful", "88%"]] } },
+
+    { "ordinal": 4, "kind": "panel", "scene": "office-desk-cluster", "meter": -5,
+      "narration": "Two weeks after the banner ships, the number that pays for onboarding has moved the other way.",
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" },
+               { "member": "dev", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "dev", "kind": "speech", "text": "Setup completion is down four points. Nothing else shipped that week." }] },
+
+    { "ordinal": 5, "kind": "panel", "scene": "office-desk-cluster", "meter": -3,
+      "cast": [{ "member": "priya", "mood": "shock", "position": "left" },
+               { "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "But it helps. I measured it." },
+                  { "speaker": "maya", "kind": "speech", "text": "You did, and it does. Both of those can be true." }] },
+
+    { "ordinal": 6, "kind": "panel", "scene": "one-to-one", "meter": 2,
+      "narration": "The screen has one job. A field, a button, and now a second thing asking to be read first.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Twenty-two percent read it. What did the other seventy-eight do with the pause?" }] },
+
+    { "ordinal": 7, "kind": "device", "scene": "office-openplan", "meter": 6,
+      "narration": "The whole screen, rather than the people who read the banner.",
+      "cast": [{ "member": "maya", "mood": "shock", "position": "mid" }],
+      "payload": { "title": "Setup screen, all visitors",
+                   "rows": [["Completion before", "61%"],
+                            ["Completion after", "57%"],
+                            ["Abandoned without touching the field", "up 5 pts"],
+                            ["Time to first keystroke", "up 3.1s"]] } },
+
+    { "ordinal": 8, "kind": "panel", "scene": "whiteboard-wall", "meter": 7,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "priya", "mood": "think", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Your measurement asked what the tip does for readers. It could not ask what it costs everyone else." }] },
+
+    { "ordinal": 9, "kind": "principle", "scene": "whiteboard", "meter": 9,
+      "payload": { "title": "Attention is a budget, and every element bills against it",
+                   "body": [
+                     "A screen does not have unlimited room for helpful things. The user arrives with a fixed amount of attention and spends it on whatever is in front of them, so a second element does not sit alongside the first — it competes with it.",
+                     "This is why measuring an addition among the people who engage with it will nearly always look good. Those are the people it suited. The cost lands on the ones who paused, read nothing, and left, and they are invisible in that cut.",
+                     "The question to ask of anything you add is not whether it helps. It is what it is displacing, and whether the thing being displaced was the reason the screen exists."
+                   ] } },
+
+    { "ordinal": 10, "kind": "panel", "scene": "meeting-room", "meter": 7,
+      "cast": [{ "member": "sam", "mood": "neutral", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "So delete the banner." },
+                  { "speaker": "maya", "kind": "speech", "text": "Move it. The error it prevents happens on the next screen, and that screen has room." }] },
+
+    { "ordinal": 11, "kind": "quiz", "scene": "office-desk-cluster", "meter": 8,
+      "payload": { "question": "The tip cut errors 34 percent among readers and cut overall completion by four points. Which measurement is wrong?",
+                   "options": [
+                     { "key": "A", "label": "The 34 percent — it was a biased sample", "correct": false,
+                       "feedback": "The people who read a tip are self-selected, which is worth noting, but the tip really did help them. Calling the first number wrong hides the actual mechanism." },
+                     { "key": "B", "label": "Neither. They measure different populations", "correct": true,
+                       "feedback": "Right. The first measures a benefit among 22 percent who engaged. The second measures a cost across everyone who had to get past it. Both are correct and only the second one pays for the screen." },
+                     { "key": "C", "label": "The four points — two weeks is too short", "correct": false,
+                       "feedback": "Worth checking, and the supporting numbers agree with it: abandonment without touching the field rose and time to first keystroke rose. Three measurements pointing the same way is not noise." }
+                   ] } },
+
+    { "ordinal": 12, "kind": "panel", "scene": "office-empty-evening", "meter": 9,
+      "narration": "The tip moves to the screen where the error actually happens. Completion returns to 61 percent and the error reduction survives.",
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Same words. The cost was where we put them." }] },
+
+    { "ordinal": 13, "kind": "lookahead", "meter": 10,
+      "payload": { "text": "Measuring what an addition does for the people it suits will nearly always look good, because the cost lands on the people who ignored it. Next: the same number rising for two opposite reasons." },
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }] }
+  ],
+
+  "revision_cards": [
+    { "front": "A helpful addition tests well and the screen performs worse. How can both be true?",
+      "back": "They measure different populations. The benefit is measured among people who engaged, the cost lands on everyone who had to get past it, and only the second group includes the ones who left." },
+    { "front": "What question should be asked of anything added to a screen?",
+      "back": "Not whether it helps, but what it displaces — and whether the thing being displaced was the reason the screen exists." }
+  ],
+
+  "meta": {
+    "concepts_introduced": ["attention-budget", "opportunity-cost", "selection-in-measurement", "screen-focus"],
+    "frameworks_used": ["What Does It Displace v1.0"],
+    "situation_summary": "PM finds an onboarding tip cuts errors 34 percent among the 22 percent who read it while lowering overall setup completion by four points"
+  }
+}

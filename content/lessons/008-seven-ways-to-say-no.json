@@ -1,0 +1,134 @@
+{
+  "_comment": [
+    "HAND-AUTHORED. Volume I · Decision Making · Lesson 2.",
+    "",
+    "Pairs with lesson 1 of this module. That one was about a product deciding for",
+    "the user. This one is about refusing to, and discovering that the refusal is",
+    "not neutral either.",
+    "",
+    "arc_type investigation.",
+    "",
+    "THE REAL TEACHING IS THE SEGMENT CUT, not the headline. Conversion fell 18",
+    "percent overall, which says 'seven tiers is too many' and stops there. The",
+    "cut that matters is that EXISTING accounts were unaffected — that is what",
+    "identifies a comprehension failure at first contact rather than a pricing",
+    "failure. A reader who leaves with 'fewer options is better' has taken the",
+    "slogan and left the method. Frame 9 makes the cut the hinge of the lesson."
+  ],
+
+  "lesson": {
+    "module_id": 3,
+    "number": 2,
+    "title": "Seven Ways To Say No",
+    "premise_protagonist": "maya",
+    "premise_situation": "Maya expands pricing from three tiers to seven to serve every segment, watches conversion fall, and finds the damage is entirely among accounts seeing the page for the first time",
+    "arc_type": "investigation",
+    "difficulty": "L200",
+    "status": "draft"
+  },
+
+  "frames": [
+    { "ordinal": 1, "kind": "title",
+      "payload": { "kicker": "Volume I · Decision Making · Lesson 2",
+                   "title": "Seven Ways To Say No",
+                   "duration": "5 min" },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] },
+
+    { "ordinal": 2, "kind": "panel", "scene": "meeting-room", "meter": 4,
+      "narration": "Three tiers had been leaving money on the table for a year. Every segment review ended the same way.",
+      "cast": [{ "member": "sam", "mood": "neutral", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "Small teams say it is too much. Large ones say it is too blunt. Both of them are right." }] },
+
+    { "ordinal": 3, "kind": "panel", "scene": "whiteboard-wall", "meter": 5,
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" },
+               { "member": "priya", "mood": "happy", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "So we stop averaging. Seven tiers, one for each shape of team we actually see." }] },
+
+    { "ordinal": 4, "kind": "device", "scene": "office-openplan", "meter": -5,
+      "narration": "Six weeks after the new page ships, the number that matters has gone the wrong way.",
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" }],
+      "payload": { "title": "Visit to paid conversion",
+                   "rows": [["Three tiers, prior quarter", "4.4%"],
+                            ["Seven tiers, this quarter", "3.6%"],
+                            ["Change", "down 18%"],
+                            ["Prices unchanged", "yes"]] } },
+
+    { "ordinal": 5, "kind": "panel", "scene": "office-desk-cluster", "meter": -6,
+      "cast": [{ "member": "sam", "mood": "frustrated", "position": "left" },
+               { "member": "maya", "mood": "worried", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "Roll it back. Seven was always too many." },
+                  { "speaker": "maya", "kind": "speech", "text": "Probably. I want to know which seven it was too many for." }] },
+
+    { "ordinal": 6, "kind": "panel", "scene": "office-desk-cluster", "meter": -1,
+      "narration": "The headline number is an average across two groups who met this page very differently.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Someone renewing has seen our pricing before. Someone new has thirty seconds and no map." }] },
+
+    { "ordinal": 7, "kind": "device", "scene": "office-desk-cluster", "meter": 4,
+      "cast": [{ "member": "maya", "mood": "shock", "position": "mid" }],
+      "payload": { "title": "Conversion change, split by prior exposure",
+                   "rows": [["First visit to pricing", "down 31%"],
+                            ["Existing account, upgrading", "up 2%"],
+                            ["Share of traffic that is new", "68%"],
+                            ["Time on page, new visitors", "up 44s"]] } },
+
+    { "ordinal": 8, "kind": "panel", "scene": "one-to-one", "meter": 6,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "dev", "mood": "think", "position": "right" }],
+      "bubbles": [{ "speaker": "dev", "kind": "speech", "text": "Upgraders are fine and newcomers fell off a cliff. That is not a price problem." },
+                  { "speaker": "maya", "kind": "speech", "text": "No. They are spending longer and buying less." }] },
+
+    { "ordinal": 9, "kind": "panel", "scene": "whiteboard-wall", "meter": 8,
+      "narration": "The cut is the finding. An 18 percent fall says seven is too many. A 31-and-plus-2 split says who it is too many for, and why.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "If it were the prices, the upgraders would have moved too. They did not." }] },
+
+    { "ordinal": 10, "kind": "principle", "scene": "whiteboard", "meter": 9,
+      "payload": { "title": "Options are work, and the newcomer pays for all of them",
+                   "body": [
+                     "Every option you add asks the reader to do a comparison. Three tiers is three comparisons. Seven is twenty-one, and the person doing them has never seen your product and has no idea which differences matter.",
+                     "Someone who already uses the product is not doing that work. They know what they have and they are looking for one row, which is why upgrades held while first visits collapsed.",
+                     "The fix is not a rule about how many tiers to have. It is noticing that a pricing page has two audiences with different amounts of context, and that a headline conversion number averages them into something that describes neither."
+                   ] } },
+
+    { "ordinal": 11, "kind": "quiz", "scene": "office-desk-cluster", "meter": 7,
+      "payload": { "question": "Conversion fell 31 percent for first visits and rose 2 percent for upgraders. What does that rule out?",
+                   "options": [
+                     { "key": "A", "label": "That the new prices are too high", "correct": true,
+                       "feedback": "Right. Upgraders face the same prices and did not move. A price problem would show in both groups, so the split points at comprehension rather than cost." },
+                     { "key": "B", "label": "That seven tiers is too many options", "correct": false,
+                       "feedback": "It does not rule that out — it is the leading explanation. What the split adds is who it is too many for, and that is what tells you to fix the first-visit view rather than delete tiers." },
+                     { "key": "C", "label": "That the page has a bug on first load", "correct": false,
+                       "feedback": "A bug is worth checking and time on page argues against it: new visitors stayed 44 seconds longer. They were reading, not failing to load." }
+                   ] } },
+
+    { "ordinal": 12, "kind": "panel", "scene": "meeting-room", "meter": 8,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "sam", "mood": "happy", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Three tiers on the first visit. The other four live behind a link for people who know what they need." },
+                  { "speaker": "sam", "kind": "speech", "text": "I keep my segments and you keep your funnel." }] },
+
+    { "ordinal": 13, "kind": "panel", "scene": "office-empty-evening", "meter": 9,
+      "narration": "Conversion comes back to 4.6 percent, slightly ahead of where it started, and the four extra tiers keep earning from the people who go looking.",
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Nearly deleted four tiers that were never the problem." }] },
+
+    { "ordinal": 14, "kind": "lookahead", "meter": 10,
+      "payload": { "text": "A headline number averages audiences who met the page with different amounts of context, and the cut is usually the finding. Next: what a product owes a customer when it promises two minutes and takes forty." },
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }] }
+  ],
+
+  "revision_cards": [
+    { "front": "Conversion drops after you add options. What is the first cut to make?",
+      "back": "Split by prior exposure. Newcomers do every comparison with no context, existing users look for one row. If only newcomers fell, it is comprehension at first contact rather than price or product." },
+    { "front": "Why does an 18 percent headline drop mislead here?",
+      "back": "It averages a 31 percent collapse among new visitors with a 2 percent rise among upgraders. The average describes neither group and points at deleting tiers, when the tiers were fine for the audience that could read them." }
+  ],
+
+  "meta": {
+    "concepts_introduced": ["choice-overload", "comparison-cost", "segment-cut", "averaging-trap"],
+    "frameworks_used": ["Split By Context v1.0"],
+    "situation_summary": "PM expands pricing from three tiers to seven, sees conversion fall 18 percent, and finds the loss is entirely among first-time visitors while upgrades rise"
+  }
+}

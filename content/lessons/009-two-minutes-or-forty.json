@@ -1,0 +1,127 @@
+{
+  "_comment": [
+    "HAND-AUTHORED. Volume I · Trust · Lesson 1.",
+    "",
+    "The cheapest trust lesson and the least intuitive: the honest slow version",
+    "keeps the customer and the fast lying one does not.",
+    "",
+    "arc_type dilemma. The choice is real — engineering time to make the export",
+    "faster, or the same time spent telling the truth about how long it takes —",
+    "and the lesson has to make the second option feel like the ambitious one",
+    "rather than the resigned one.",
+    "",
+    "The number is chosen so that speed is NOT actually available: the long exports",
+    "are large accounts and the work is genuinely unbounded. A dilemma where one",
+    "arm is secretly free is not a dilemma."
+  ],
+
+  "lesson": {
+    "module_id": 4,
+    "number": 1,
+    "title": "It Says Two Minutes",
+    "premise_protagonist": "maya",
+    "premise_situation": "An export promises two minutes and sometimes takes forty, and Maya has to choose between making it faster and making it honest",
+    "arc_type": "dilemma",
+    "difficulty": "L100",
+    "status": "draft"
+  },
+
+  "frames": [
+    { "ordinal": 1, "kind": "title",
+      "payload": { "kicker": "Volume I · Trust · Lesson 1",
+                   "title": "It Says Two Minutes",
+                   "duration": "5 min" },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] },
+
+    { "ordinal": 2, "kind": "panel", "scene": "office-desk-cluster", "meter": 2,
+      "narration": "Dev brings it up the way people bring up things they have mentioned before.",
+      "cast": [{ "member": "dev", "mood": "neutral", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "dev", "kind": "speech", "text": "The export dialog says about two minutes. For the big accounts it is closer to forty." }] },
+
+    { "ordinal": 3, "kind": "device", "scene": "office-desk-cluster", "meter": 0,
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" }],
+      "payload": { "title": "Export duration, last 30 days",
+                   "rows": [["Median", "1 min 50s"],
+                            ["90th percentile", "9 min"],
+                            ["99th percentile", "38 min"],
+                            ["Dialog says", "about 2 minutes"]] } },
+
+    { "ordinal": 4, "kind": "panel", "scene": "office-desk-cluster", "meter": -2,
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" },
+               { "member": "dev", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "The median is honest. It is the tail that is lying." },
+                  { "speaker": "dev", "kind": "speech", "text": "The tail is our largest accounts. It is the only tail that matters." }] },
+
+    { "ordinal": 5, "kind": "panel", "scene": "one-to-one", "meter": -4,
+      "narration": "The support notes are all the same shape. Nobody complains about waiting. They complain about being told it would be over.",
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "They stayed at their desks for two minutes and then had to decide, over and over, whether it had broken." }] },
+
+    { "ordinal": 6, "kind": "panel", "scene": "meeting-room", "meter": -1,
+      "cast": [{ "member": "sam", "mood": "frustrated", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "Two accounts asked me last week whether the export is reliable. It is reliable. It just does not look it." }] },
+
+    { "ordinal": 7, "kind": "panel", "scene": "whiteboard-wall", "meter": 3,
+      "narration": "Two options, one quarter, and Dev is clear that only one of them is actually available.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" },
+               { "member": "dev", "mood": "think", "position": "right" }],
+      "bubbles": [{ "speaker": "dev", "kind": "speech", "text": "I can maybe halve the tail. Forty becomes twenty and the dialog is still wrong." }] },
+
+    { "ordinal": 8, "kind": "panel", "scene": "whiteboard-wall", "meter": 5,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "priya", "mood": "think", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Or we spend the same weeks telling them exactly where it is and stop promising a number we cannot keep." }] },
+
+    { "ordinal": 9, "kind": "device", "scene": "office-openplan", "meter": 6,
+      "narration": "They ship the honest version first, because it is testable in a fortnight and the other is not.",
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }],
+      "payload": { "title": "Export screen, after",
+                   "rows": [["Shows", "rows completed of total"],
+                            ["Shows", "account size band"],
+                            ["Promises", "nothing"],
+                            ["Median duration", "unchanged"]] } },
+
+    { "ordinal": 10, "kind": "principle", "scene": "whiteboard", "meter": 8,
+      "payload": { "title": "Trust is a promise kept, not a wait avoided",
+                   "body": [
+                     "A customer forgives a slow operation. What they do not forgive is being told it would be over and finding it was not, because that teaches them the product does not know what it is doing.",
+                     "Every unkept small promise spends a little of the credit you need for the large moments — an outage, a price change, a migration. Speed buys satisfaction. Honesty buys the benefit of the doubt, and only one of those is there when something actually goes wrong.",
+                     "This is why the honest version is the ambitious choice rather than the resigned one. Halving the tail still leaves the dialog wrong. Telling the truth makes it right at every duration, including the ones you have not measured yet."
+                   ] } },
+
+    { "ordinal": 11, "kind": "quiz", "scene": "office-desk-cluster", "meter": 7,
+      "payload": { "question": "Exports still take up to 38 minutes after the change. Why did the complaints stop?",
+                   "options": [
+                     { "key": "A", "label": "The waits felt shorter once there was something to watch", "correct": false,
+                       "feedback": "Partly true and not the mechanism. A progress bar on a promise you are still breaking buys a few seconds of patience and then costs the same trust when the estimate passes." },
+                     { "key": "B", "label": "The product stopped making a promise it could not keep", "correct": true,
+                       "feedback": "Right. The complaint was never the duration — it was being told it would be over. Remove the false promise and the same wait stops being evidence that the product is broken." },
+                     { "key": "C", "label": "Customers were told the export is reliable", "correct": false,
+                       "feedback": "Nobody told them anything. Saying 'this is reliable' while the dialog keeps being wrong is a claim competing with their own experience, and experience wins." }
+                   ] } },
+
+    { "ordinal": 12, "kind": "panel", "scene": "office-empty-evening", "meter": 9,
+      "narration": "The tail work happens the following quarter and lands quietly, because by then nobody is watching the clock in fear.",
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Same forty minutes. Completely different product." }] },
+
+    { "ordinal": 13, "kind": "lookahead", "meter": 10,
+      "payload": { "text": "Speed buys satisfaction and honesty buys the benefit of the doubt, and only one of those is available when something goes badly wrong. Next: what an apology is worth on the third occurrence." },
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }] }
+  ],
+
+  "revision_cards": [
+    { "front": "An operation is slow and customers are angry. What is worth fixing first?",
+      "back": "Whether the product is promising something it cannot keep. A wait is tolerable and a broken estimate is not, because the estimate teaches the customer that the product does not know its own behaviour." },
+    { "front": "Why is the honest version the ambitious choice rather than the resigned one?",
+      "back": "Halving a tail still leaves the estimate wrong, so it fixes nothing that was actually being complained about. Removing the promise is correct at every duration, including the ones not yet measured." }
+  ],
+
+  "meta": {
+    "concepts_introduced": ["trust-as-credit", "expectation-setting", "tail-latency", "honest-defaults"],
+    "frameworks_used": ["Promise Audit v1.0"],
+    "situation_summary": "PM chooses between halving a 38-minute export tail and removing the two-minute estimate that made the wait feel like a fault, and ships the honest version first"
+  }
+}

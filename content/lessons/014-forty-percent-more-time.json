@@ -1,0 +1,124 @@
+{
+  "_comment": [
+    "HAND-AUTHORED. Volume I · Attention · Lesson 2.",
+    "",
+    "Pairs with lesson 1. That one is attention as a cost to the user. This is",
+    "attention as a metric that reads backwards.",
+    "",
+    "arc_type investigation.",
+    "",
+    "MUST NOT END ON 'time in app is a vanity metric'. That is a slogan and it is",
+    "wrong — the number is fine, it simply has two causes. The lesson ends on how",
+    "to tell them apart, which is to pair the duration with an outcome on the",
+    "same screen. Frame 10 is that test, and it is the takeaway."
+  ],
+
+  "lesson": {
+    "module_id": 6,
+    "number": 2,
+    "title": "Forty Percent More Time",
+    "premise_protagonist": "maya",
+    "premise_situation": "Time in app rises 40 percent after a redesign and the team celebrates, until Maya finds the rise is concentrated on the screen where a one-click action became a three-click hunt",
+    "arc_type": "investigation",
+    "difficulty": "L200",
+    "status": "draft"
+  },
+
+  "frames": [
+    { "ordinal": 1, "kind": "title",
+      "payload": { "kicker": "Volume I · Attention · Lesson 2",
+                   "title": "Forty Percent More Time",
+                   "duration": "5 min" },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] },
+
+    { "ordinal": 2, "kind": "panel", "scene": "office-openplan", "meter": 5,
+      "narration": "The redesign has been live a month and the headline number is the best anyone has seen.",
+      "cast": [{ "member": "sam", "mood": "happy", "position": "left" },
+               { "member": "maya", "mood": "happy", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "Forty percent more time in app. Engagement is up and I am telling everyone." }] },
+
+    { "ordinal": 3, "kind": "device", "scene": "meeting-room", "meter": 4,
+      "cast": [{ "member": "maya", "mood": "happy", "position": "mid" }],
+      "payload": { "title": "Session duration, month over month",
+                   "rows": [["Before redesign", "6m 20s"],
+                            ["After redesign", "8m 52s"],
+                            ["Change", "up 40%"],
+                            ["Sessions per user", "unchanged"]] } },
+
+    { "ordinal": 4, "kind": "panel", "scene": "office-desk-cluster", "meter": 2,
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" },
+               { "member": "dev", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Sessions per user did not move. They are not coming back more, they are staying longer." },
+                  { "speaker": "dev", "kind": "speech", "text": "Which is good if they are enjoying it." }] },
+
+    { "ordinal": 5, "kind": "panel", "scene": "one-to-one", "meter": 1,
+      "narration": "Maya splits the extra two and a half minutes by where it is being spent.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "A number this big is never spread evenly. It is sitting on one screen." }] },
+
+    { "ordinal": 6, "kind": "device", "scene": "office-desk-cluster", "meter": -6,
+      "cast": [{ "member": "maya", "mood": "shock", "position": "mid" }],
+      "payload": { "title": "Where the extra time went",
+                   "rows": [["Reading dashboards", "up 4s"],
+                            ["Composing reports", "up 11s"],
+                            ["Finding the export button", "up 2m 17s"],
+                            ["Exports completed", "down 22%"]] } },
+
+    { "ordinal": 7, "kind": "panel", "scene": "office-desk-cluster", "meter": -7,
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" },
+               { "member": "sam", "mood": "shock", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Nearly all of it is people looking for a button that used to be on the first screen." },
+                  { "speaker": "sam", "kind": "speech", "text": "And I have been calling that engagement for a month." }] },
+
+    { "ordinal": 8, "kind": "panel", "scene": "call", "meter": -3,
+      "cast": [{ "member": "priya", "mood": "frustrated", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "It is under Reports now. I get there eventually. It used to take one click." }] },
+
+    { "ordinal": 9, "kind": "panel", "scene": "whiteboard-wall", "meter": 5,
+      "narration": "Two screens, both showing more time. On one of them that is the product working and on the other it is the product failing.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "The number cannot tell me which. It never could." }] },
+
+    { "ordinal": 10, "kind": "framework", "scene": "whiteboard-wall", "meter": 8,
+      "payload": { "name": "Duration Needs A Partner", "version": "v1.0",
+                   "rungs": [
+                     { "label": "Pair it with an outcome on the same screen", "detail": "Time on a reading screen goes with articles finished. Time on an action screen goes with the action completed. Duration alone is uninterpretable in both cases." },
+                     { "label": "Ask which direction is good here", "detail": "Longer is better on a screen built for reading and worse on a screen built for one click. Write down the intended direction before you look, or you will accept whichever way it moved." },
+                     { "label": "Split before you celebrate", "detail": "A headline duration averages every screen together. A 40 percent rise sitting entirely on one screen is a different fact from the same rise spread evenly, and only the split distinguishes them." }
+                   ] } },
+
+    { "ordinal": 11, "kind": "quiz", "scene": "office-desk-cluster", "meter": 8,
+      "payload": { "question": "Time in app rose 40 percent and exports fell 22 percent. What made the duration number unreadable on its own?",
+                   "options": [
+                     { "key": "A", "label": "It was measured over too short a period", "correct": false,
+                       "feedback": "A month with unchanged session counts is a reasonable window. The problem is not how long it was measured for — the same number over a year would be equally ambiguous." },
+                     { "key": "B", "label": "Longer means success on some screens and failure on others", "correct": true,
+                       "feedback": "Right. On a reading screen more time is engagement. On a screen whose job is one click it is a hunt. Duration only becomes interpretable when paired with the outcome that screen exists to produce." },
+                     { "key": "C", "label": "Time in app is a vanity metric and should not be tracked", "correct": false,
+                       "feedback": "Too strong, and it throws away a useful signal. The number was fine — it went up, and it went up for a bad reason. The fix is pairing it with an outcome, not deleting it." }
+                   ] } },
+
+    { "ordinal": 12, "kind": "panel", "scene": "office-empty-evening", "meter": 9,
+      "narration": "Export returns to the first screen. Time in app falls back to six and a half minutes and exports recover, and nobody reports the fall as bad news.",
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "The best week we have had, and the engagement number went down." }] },
+
+    { "ordinal": 13, "kind": "lookahead", "meter": 10,
+      "payload": { "text": "A duration is uninterpretable until it is paired with the outcome its screen exists to produce. Next: the feature people refuse to switch on because of what switching it on says about them." },
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }] }
+  ],
+
+  "revision_cards": [
+    { "front": "Time in app rises 40 percent. What do you need before you can read it?",
+      "back": "The split by screen and the outcome each screen exists to produce. Longer is success on a reading screen and failure on a screen whose job is one click, and the headline averages both." },
+    { "front": "Why is deleting an ambiguous metric the wrong response?",
+      "back": "The number was accurate and informative — it rose, and it rose for a bad reason. Pairing it with an outcome makes it readable. Deleting it removes the signal that something changed at all." }
+  ],
+
+  "meta": {
+    "concepts_introduced": ["engagement-vs-value", "metric-ambiguity", "paired-metrics", "screen-level-analysis"],
+    "frameworks_used": ["Duration Needs A Partner v1.0"],
+    "situation_summary": "PM finds a 40 percent rise in session time is 2m17s of users hunting for a moved export button, with exports themselves down 22 percent"
+  }
+}

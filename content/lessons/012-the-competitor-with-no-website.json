@@ -1,0 +1,132 @@
+{
+  "_comment": [
+    "HAND-AUTHORED. Volume I · Jobs & Progress · Lesson 2.",
+    "",
+    "Pairs with lesson 1: that one found the job, this one finds what the job is",
+    "currently being done WITH. The real alternative is almost never the rival",
+    "product, and it never appears in a competitive analysis because it has no",
+    "marketing site to analyse.",
+    "",
+    "arc_type teardown — the lesson is built around dismantling a competitive",
+    "matrix rather than around a single incident. First use of this arc in the",
+    "curriculum.",
+    "",
+    "The turn is deliberately uncomfortable for the team: winning against the",
+    "rival on every row is not evidence of anything, because the rival is in 9",
+    "percent of the deals."
+  ],
+
+  "lesson": {
+    "module_id": 5,
+    "number": 2,
+    "title": "The Competitor With No Website",
+    "premise_protagonist": "maya",
+    "premise_situation": "The team benchmarks obsessively against a rival product and loses most deals to teams deciding to keep doing it by hand, which never appears in any competitive analysis",
+    "arc_type": "teardown",
+    "difficulty": "L200",
+    "status": "draft"
+  },
+
+  "frames": [
+    { "ordinal": 1, "kind": "title",
+      "payload": { "kicker": "Volume I · Jobs & Progress · Lesson 2",
+                   "title": "The Competitor With No Website",
+                   "duration": "5 min" },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] },
+
+    { "ordinal": 2, "kind": "panel", "scene": "whiteboard-wall", "meter": 4,
+      "narration": "The competitive matrix has been on the wall for eight months. Fourteen rows, two columns, and the team wins eleven of the rows.",
+      "cast": [{ "member": "sam", "mood": "proud", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "We beat them on everything that matters. So why is the quarter short?" }] },
+
+    { "ordinal": 3, "kind": "device", "scene": "meeting-room", "meter": 1,
+      "narration": "Maya pulls the closed-lost reasons rather than the matrix.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "payload": { "title": "Closed-lost reason, last two quarters",
+                   "rows": [["Lost to the rival product", "9%"],
+                            ["No decision", "58%"],
+                            ["Budget or timing", "21%"],
+                            ["Other", "12%"]] } },
+
+    { "ordinal": 4, "kind": "panel", "scene": "meeting-room", "meter": -2,
+      "cast": [{ "member": "maya", "mood": "shock", "position": "mid" },
+               { "member": "sam", "mood": "worried", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Nine percent. We built an eight-month wall chart about nine percent of our losses." }] },
+
+    { "ordinal": 5, "kind": "panel", "scene": "office-desk-cluster", "meter": 0,
+      "cast": [{ "member": "sam", "mood": "frustrated", "position": "left" },
+               { "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "No decision is not a competitor. It is nothing." },
+                  { "speaker": "maya", "kind": "speech", "text": "It is fifty-eight percent of something. That is not nothing." }] },
+
+    { "ordinal": 6, "kind": "panel", "scene": "call", "meter": 3,
+      "narration": "Six calls into accounts that went quiet. Every one of them describes the same alternative.",
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "priya", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "We kept the spreadsheet. It is awful and two of us know how it works." }] },
+
+    { "ordinal": 7, "kind": "device", "scene": "office-desk-cluster", "meter": 6,
+      "narration": "Maya rebuilds the matrix with the alternative that is actually winning.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "payload": { "title": "Against the spreadsheet, not the rival",
+                   "rows": [["Cost", "we lose"],
+                            ["Setup effort", "we lose"],
+                            ["Nobody has to be persuaded", "we lose"],
+                            ["Breaks silently at scale", "we win"],
+                            ["Survives the person leaving", "we win"]] } },
+
+    { "ordinal": 8, "kind": "panel", "scene": "whiteboard-wall", "meter": 7,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "dev", "mood": "think", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Eleven of our fourteen rows compare us to a product almost nobody is considering." },
+                  { "speaker": "dev", "kind": "speech", "text": "And none of them mention the two people who know the spreadsheet." }] },
+
+    { "ordinal": 9, "kind": "principle", "scene": "whiteboard", "meter": 9,
+      "payload": { "title": "The real alternative is whatever they do today",
+                   "body": [
+                     "Competitive analysis selects for competitors that can be analysed. A rival product has a website, a price list and a feature page, so it is easy to build a matrix against. The spreadsheet has none of those and wins most of the deals.",
+                     "Doing nothing is not an absence of a choice. It has real advantages — it is already paid for, it needs no approval, and somebody already knows how it works — and a matrix that never lists those advantages cannot explain a single loss.",
+                     "Naming the true alternative changes what gets built. Against the rival you add features. Against the spreadsheet you attack setup effort and the risk of the one person who understands it leaving, which is a completely different roadmap."
+                   ] } },
+
+    { "ordinal": 10, "kind": "panel", "scene": "meeting-room", "meter": 8,
+      "cast": [{ "member": "sam", "mood": "think", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "So I stop selling against them and start selling against the spreadsheet." },
+                  { "speaker": "maya", "kind": "speech", "text": "And we make the first afternoon cheaper than keeping it." }] },
+
+    { "ordinal": 11, "kind": "quiz", "scene": "office-desk-cluster", "meter": 8,
+      "payload": { "question": "The team wins 11 of 14 rows against the rival and loses 58 percent of deals to no decision. What is the matrix missing?",
+                   "options": [
+                     { "key": "A", "label": "Rows where the rival is stronger", "correct": false,
+                       "feedback": "There are three of those already and closing them would address 9 percent of losses at best. The gap is not in the rows — it is in which column they are compared against." },
+                     { "key": "B", "label": "A column for the customer's current way of working", "correct": true,
+                       "feedback": "Right. The status quo has no website to analyse and takes most of the deals. Adding it as a column changes the roadmap from features to setup effort and key-person risk." },
+                     { "key": "C", "label": "Pricing comparisons against the rival", "correct": false,
+                       "feedback": "Price against the rival is a comparison inside the 9 percent. The relevant price comparison is against a spreadsheet, which costs nothing and is already approved." }
+                   ] } },
+
+    { "ordinal": 12, "kind": "panel", "scene": "office-empty-evening", "meter": 9,
+      "narration": "The wall chart comes down. The replacement has three columns and the widest one is headed with the thing customers are already doing.",
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Eight months of beating someone who was barely in the room." }] },
+
+    { "ordinal": 13, "kind": "lookahead", "meter": 10,
+      "payload": { "text": "Competitive analysis selects for competitors that can be analysed, and the one winning most of your deals cannot. Next: what every element on a screen costs the person reading it." },
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }] }
+  ],
+
+  "revision_cards": [
+    { "front": "Why does a competitive matrix usually miss the real competitor?",
+      "back": "It selects for competitors that can be analysed. A rival has a site and a price list. The customer's spreadsheet has neither and takes most of the deals, so it never gets a column." },
+    { "front": "What advantages does doing nothing have?",
+      "back": "It is already paid for, needs no approval, and somebody already knows how it works. A comparison that omits those three cannot explain a single no-decision loss." }
+  ],
+
+  "meta": {
+    "concepts_introduced": ["non-consumption", "status-quo-as-competitor", "closed-lost-analysis", "switching-cost"],
+    "frameworks_used": ["Name The Real Alternative v1.0"],
+    "situation_summary": "PM finds 58 percent of losses go to no decision while the competitive matrix compares only against a rival present in 9 percent of deals"
+  }
+}

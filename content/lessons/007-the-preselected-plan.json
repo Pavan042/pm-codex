@@ -1,0 +1,128 @@
+{
+  "_comment": [
+    "HAND-AUTHORED. Volume I · Decision Making · Lesson 1.",
+    "",
+    "The first lesson in the module, and the cheapest one to get wrong: a default",
+    "is read as a preference by everyone who did not set it.",
+    "",
+    "arc_type two_paths: Sam's reading of the 89% and Maya's are both defensible",
+    "from the same table, and the reversal test is what separates them.",
+    "",
+    "IMPORTANT: the moral is NOT 'defaults are manipulative'. That is the easy",
+    "version and it makes the reader suspicious rather than careful. A product has",
+    "to pre-select something — refusing to choose is itself a choice, and a worse",
+    "one because nobody owns it. Frame 12 says that explicitly."
+  ],
+
+  "lesson": {
+    "module_id": 3,
+    "number": 1,
+    "title": "Eighty-Nine Percent Chose Nothing",
+    "premise_protagonist": "maya",
+    "premise_situation": "Sam reads an 89 percent share of the standard plan as what customers want, and Maya reverses the order on the page to find out whether it is a preference or a position",
+    "arc_type": "two_paths",
+    "difficulty": "L100",
+    "status": "draft"
+  },
+
+  "frames": [
+    { "ordinal": 1, "kind": "title",
+      "payload": { "kicker": "Volume I · Decision Making · Lesson 1",
+                   "title": "Eighty-Nine Percent Chose Nothing",
+                   "duration": "5 min" },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] },
+
+    { "ordinal": 2, "kind": "panel", "scene": "meeting-room", "meter": 3,
+      "narration": "Sam has one slide and it is a good one. Eighty-nine percent of new accounts are on the standard plan.",
+      "cast": [{ "member": "sam", "mood": "proud", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "The market has told us what it wants. We should build for standard and stop hedging." }] },
+
+    { "ordinal": 3, "kind": "device", "scene": "meeting-room", "meter": 2,
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "payload": { "title": "New accounts by plan, last quarter",
+                   "rows": [["Standard", "89%"],
+                            ["Compact", "7%"],
+                            ["Extended", "4%"],
+                            ["Accounts", "2,310"]] } },
+
+    { "ordinal": 4, "kind": "panel", "scene": "meeting-room", "meter": 4,
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" },
+               { "member": "sam", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Which one is ticked when the page loads?" },
+                  { "speaker": "sam", "kind": "speech", "text": "Standard. It has been for two years." }] },
+
+    { "ordinal": 5, "kind": "panel", "scene": "office-desk-cluster", "meter": 5,
+      "narration": "Two readings of one number. Either customers picked standard, or standard was already picked and nobody moved.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "The table cannot tell me which. It never recorded whether anyone touched the control." }] },
+
+    { "ordinal": 6, "kind": "panel", "scene": "office-desk-cluster", "meter": 6,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "dev", "mood": "think", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Can we run the same page with compact pre-selected instead?" },
+                  { "speaker": "dev", "kind": "speech", "text": "Half the traffic for a fortnight. Nothing else changes." }] },
+
+    { "ordinal": 7, "kind": "device", "scene": "office-openplan", "meter": 7,
+      "narration": "Two weeks. Same page, same copy, same prices. The only difference is which row starts ticked.",
+      "cast": [{ "member": "maya", "mood": "shock", "position": "mid" }],
+      "payload": { "title": "Plan chosen, by which plan was pre-selected",
+                   "rows": [["Standard pre-selected — chose standard", "89%"],
+                            ["Compact pre-selected — chose compact", "71%"],
+                            ["Compact pre-selected — chose standard", "22%"],
+                            ["Accounts in test", "1,940"]] } },
+
+    { "ordinal": 8, "kind": "panel", "scene": "meeting-room", "meter": 5,
+      "cast": [{ "member": "sam", "mood": "shock", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "So the eighty-nine percent was us." },
+                  { "speaker": "maya", "kind": "speech", "text": "Mostly. About a fifth of them go and find standard anyway. Those are the ones who actually chose it." }] },
+
+    { "ordinal": 9, "kind": "principle", "scene": "whiteboard", "meter": 8,
+      "payload": { "title": "A default is a decision the product makes for the user",
+                   "body": [
+                     "Most people do not choose. They accept, and acceptance looks identical to preference in every table you will ever build, because the table records what was selected and never records whether anyone touched the control.",
+                     "This is not a trick being played on users. A page has to start somewhere, and refusing to pre-select anything is also a decision — a worse one, because it hands the choice to whoever happens to be tired that afternoon and nobody owns the outcome.",
+                     "The useful question is not whether to have a default. It is whether the current one was chosen by a person who understood what it would do, or inherited from a page nobody has looked at in two years."
+                   ] } },
+
+    { "ordinal": 10, "kind": "panel", "scene": "meeting-room", "meter": 6,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "priya", "mood": "think", "position": "right" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "So which one should be ticked?" },
+                  { "speaker": "maya", "kind": "speech", "text": "The one that is right for someone who is not paying attention. That is who the default is for." }] },
+
+    { "ordinal": 11, "kind": "quiz", "scene": "office-desk-cluster", "meter": 7,
+      "payload": { "question": "Reversing the pre-selection moved 71 percent onto compact. What does the original 89 percent measure?",
+                   "options": [
+                     { "key": "A", "label": "A genuine preference for the standard plan", "correct": false,
+                       "feedback": "If it were a preference it would survive the reversal, and it did not. The 22 percent who went and found standard anyway are the preference — the rest were the position on the page." },
+                     { "key": "B", "label": "Mostly the position of the option, plus a real minority who chose it", "correct": true,
+                       "feedback": "Right, and the split matters. Treating all 89 percent as a signal builds for people who never expressed one, and treating none of it as a signal throws away the 22 percent who did." },
+                     { "key": "C", "label": "That the pricing page is badly designed", "correct": false,
+                       "feedback": "Nothing here says the page is bad. Every page has a default and this one worked exactly as designed. What was wrong was reading its output as a survey result." }
+                   ] } },
+
+    { "ordinal": 12, "kind": "panel", "scene": "office-empty-evening", "meter": 9,
+      "narration": "The default stays on standard, and this time somebody decided it on purpose and wrote down why.",
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Same tick box. It just has an owner now." }] },
+
+    { "ordinal": 13, "kind": "lookahead", "meter": 10,
+      "payload": { "text": "Acceptance and preference look the same in every table, and only a reversal tells them apart. Next: what happens when you stop deciding for people and give them seven options instead." },
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }] }
+  ],
+
+  "revision_cards": [
+    { "front": "Why can't a plan-share table tell you what customers prefer?",
+      "back": "It records what was selected, never whether anyone touched the control. Acceptance and preference are indistinguishable in that data. Reversing the default and seeing what survives is what separates them." },
+    { "front": "The Reversal Test",
+      "back": "Swap which option is pre-selected and run both. Whatever share follows the tick was position. Whatever share crosses over to find the old option anyway is the real preference, and it is usually much smaller." }
+  ],
+
+  "meta": {
+    "concepts_introduced": ["default-effect", "status-quo-bias", "revealed-preference", "reversal-test"],
+    "frameworks_used": ["The Reversal Test v1.0"],
+    "situation_summary": "PM tests an 89 percent plan share by reversing which option is pre-selected, and finds 71 percent follow the new default while 22 percent cross back to the old one"
+  }
+}

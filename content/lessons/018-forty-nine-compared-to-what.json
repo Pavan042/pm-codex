@@ -1,0 +1,132 @@
+{
+  "_comment": [
+    "HAND-AUTHORED. Volume I · Value · Lesson 2.",
+    "",
+    "arc_type two_paths.",
+    "",
+    "AVOIDS THE DECOY. The obvious version of this lesson is anchoring via a",
+    "deliberately bad third option, and that is a different and more cynical",
+    "lesson which also tends not to survive contact with customers. Frame 10 has",
+    "Sam propose exactly that and Maya decline, with a reason: a reference point",
+    "that is a real thing the buyer already pays for keeps working after they",
+    "notice it, and a decoy stops working the moment they do.",
+    "",
+    "The reference point chosen is the customer's own current spend, which is",
+    "true, checkable, and the thing they are actually comparing against anyway."
+  ],
+
+  "lesson": {
+    "module_id": 8,
+    "number": 2,
+    "title": "Forty-Nine Compared To What",
+    "premise_protagonist": "maya",
+    "premise_situation": "A plan priced at forty-nine converts badly with no context and well when shown beside the cost of the thing it replaces, because a price alone carries no information",
+    "arc_type": "two_paths",
+    "difficulty": "L200",
+    "status": "draft"
+  },
+
+  "frames": [
+    { "ordinal": 1, "kind": "title",
+      "payload": { "kicker": "Volume I · Value · Lesson 2",
+                   "title": "Forty-Nine Compared To What",
+                   "duration": "5 min" },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] },
+
+    { "ordinal": 2, "kind": "panel", "scene": "office-desk-cluster", "meter": 1,
+      "narration": "The new plan has been live a month. The page is clean, the copy is short, and almost nobody buys.",
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" },
+               { "member": "sam", "mood": "frustrated", "position": "right" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "Forty-nine is too much. Drop it to twenty-nine and we will see volume." }] },
+
+    { "ordinal": 3, "kind": "device", "scene": "meeting-room", "meter": 0,
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "payload": { "title": "Plan page, month one",
+                   "rows": [["Visitors", "9,400"],
+                            ["Started checkout", "3.1%"],
+                            ["Completed", "1.2%"],
+                            ["Price shown", "49 per month"]] } },
+
+    { "ordinal": 4, "kind": "panel", "scene": "one-to-one", "meter": 3,
+      "narration": "Before changing the number Maya reads the twenty most recent exit surveys, which take about an hour.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Almost none of them say it is expensive. They say they are not sure what it would replace." }] },
+
+    { "ordinal": 5, "kind": "panel", "scene": "call", "meter": 4,
+      "cast": [{ "member": "priya", "mood": "neutral", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "Forty-nine against what? I do not know if that is cheap. I have nothing to hold it next to." }] },
+
+    { "ordinal": 6, "kind": "panel", "scene": "whiteboard-wall", "meter": 6,
+      "narration": "A price on its own is not high or low. It is a number, and the buyer supplies the comparison whether you give them one or not.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "If we do not choose the reference point, they pick one and we never find out what it was." }] },
+
+    { "ordinal": 7, "kind": "panel", "scene": "meeting-room", "meter": 6,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "dev", "mood": "think", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Half the traffic sees the price beside what these teams already spend on the two tools it replaces." }] },
+
+    { "ordinal": 8, "kind": "device", "scene": "office-openplan", "meter": 8,
+      "narration": "Two weeks, same price, same features, same page. One line of context added.",
+      "cast": [{ "member": "maya", "mood": "shock", "position": "mid" }],
+      "payload": { "title": "Completed checkout, by page version",
+                   "rows": [["Price alone", "1.2%"],
+                            ["Price beside current spend", "3.8%"],
+                            ["Price shown", "49 in both"],
+                            ["Average current spend shown", "134"]] } },
+
+    { "ordinal": 9, "kind": "panel", "scene": "office-desk-cluster", "meter": 7,
+      "cast": [{ "member": "sam", "mood": "shock", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "Three times the conversion and we did not touch the price." },
+                  { "speaker": "maya", "kind": "speech", "text": "We gave them the comparison they were making badly on their own." }] },
+
+    { "ordinal": 10, "kind": "panel", "scene": "meeting-room", "meter": 5,
+      "cast": [{ "member": "sam", "mood": "happy", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "So add a 199 tier nobody buys and 49 looks even better." },
+                  { "speaker": "maya", "kind": "speech", "text": "That works until they notice. A real number they already pay keeps working after." }] },
+
+    { "ordinal": 11, "kind": "principle", "scene": "whiteboard", "meter": 9,
+      "payload": { "title": "A price with nothing beside it carries no information",
+                   "body": [
+                     "Expensive and cheap are comparisons, not properties. Shown a number alone, a buyer reaches for whatever reference point is nearest — a competitor, a coffee, last year's budget — and you will never learn which one they used.",
+                     "So the reference point is part of the pricing decision. Choosing it is not manipulation, it is finishing a sentence the buyer is otherwise finishing for you with worse information.",
+                     "Which reference you choose matters. A decoy tier nobody is meant to buy works until the buyer notices the trick, and then it costs trust as well as the sale. The thing they already pay for every month is true, checkable, and survives being noticed."
+                   ] } },
+
+    { "ordinal": 12, "kind": "quiz", "scene": "office-desk-cluster", "meter": 8,
+      "payload": { "question": "Conversion went from 1.2 to 3.8 percent with no change to the price. What was actually wrong before?",
+                   "options": [
+                     { "key": "A", "label": "The price was too high for the market", "correct": false,
+                       "feedback": "It is the same 49 in both versions. If the price were the barrier, adding a line of context could not have tripled conversion without touching it." },
+                     { "key": "B", "label": "Buyers had no reference point, so the number meant nothing", "correct": true,
+                       "feedback": "Right. The exit surveys said it too — not that it was expensive, but that they did not know what it would replace. Expensive and cheap are comparisons, and nobody had been given one." },
+                     { "key": "C", "label": "The checkout flow was too long", "correct": false,
+                       "feedback": "The flow is identical in both versions, and the drop was between seeing the price and starting checkout rather than inside it." }
+                   ] } },
+
+    { "ordinal": 13, "kind": "panel", "scene": "office-empty-evening", "meter": 9,
+      "narration": "The comparison line ships to everyone, sourced from a public number the buyer can check themselves.",
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "A month arguing about twenty pounds and the answer was one sentence." }] },
+
+    { "ordinal": 14, "kind": "lookahead", "meter": 10,
+      "payload": { "text": "Expensive and cheap are comparisons, so choosing the reference point is part of pricing. Next: what happens to a problem when you fix the symptom and stop counting." },
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }] }
+  ],
+
+  "revision_cards": [
+    { "front": "A price converts badly. Why is dropping it usually the second thing to try?",
+      "back": "Because expensive is a comparison, not a property. If buyers have no reference point the number carries no information, and supplying one can move conversion without touching the price at all." },
+    { "front": "Why prefer the customer's current spend over a decoy tier as a reference point?",
+      "back": "A decoy works until the buyer notices the trick, and then costs trust as well as the sale. A real cost they already pay is checkable and survives being noticed." }
+  ],
+
+  "meta": {
+    "concepts_introduced": ["reference-point", "anchoring", "willingness-to-pay", "price-framing"],
+    "frameworks_used": ["Choose The Comparison v1.0"],
+    "situation_summary": "PM triples checkout conversion by showing a 49 price beside the 134 customers already spend on the tools it replaces, without changing the price"
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "_comment": [
+    "HAND-AUTHORED. Volume I · Why Humans Change · Lesson 2.",
+    "",
+    "Pairs with lesson 1 of this module. That one was about why people do not",
+    "start. This is about why they do not continue, and the answer is different:",
+    "the value is real and nothing in the day reminds them it exists.",
+    "",
+    "arc_type failure_recovery.",
+    "",
+    "DELIBERATELY REFUSES the obvious ending. 'Send a notification' is where this",
+    "lesson wants to go and it is wrong, because a notification is a trigger the",
+    "PRODUCT owns rather than one the user's day already contains. Frame 11 says",
+    "so out loud, because a reader who leaves with 'add a reminder' has learned",
+    "the opposite of the lesson."
+  ],
+
+  "lesson": {
+    "module_id": 2,
+    "number": 2,
+    "title": "Everyone Loved It For Nine Days",
+    "premise_protagonist": "maya",
+    "premise_situation": "Maya ships a weekly summary that interviews praise and usage abandons after week two, and finds the feature is genuinely useful but attached to nothing that already happens",
+    "arc_type": "failure_recovery",
+    "difficulty": "L200",
+    "status": "draft"
+  },
+
+  "frames": [
+    { "ordinal": 1, "kind": "title",
+      "payload": { "kicker": "Volume I · Why Humans Change · Lesson 2",
+                   "title": "Everyone Loved It For Nine Days",
+                   "duration": "5 min" },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] },
+
+    { "ordinal": 2, "kind": "panel", "scene": "meeting-room", "meter": 5,
+      "narration": "Eleven interviews. Every one of them asked for a way to see what changed across the week without opening four screens.",
+      "cast": [{ "member": "maya", "mood": "happy", "position": "mid" },
+               { "member": "priya", "mood": "happy", "position": "right" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "If it just told me what moved, I would look at it every Monday." }] },
+
+    { "ordinal": 3, "kind": "panel", "scene": "office-desk-cluster", "meter": 6,
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Eleven for eleven. I have never had a signal this clean." }] },
+
+    { "ordinal": 4, "kind": "device", "scene": "office-openplan", "meter": 4,
+      "narration": "The summary ships. Week one looks like the interviews promised.",
+      "cast": [{ "member": "maya", "mood": "happy", "position": "mid" }],
+      "payload": { "title": "Weekly Summary — opens per user",
+                   "rows": [["Week 1", "3.1"],
+                            ["Week 2", "1.4"],
+                            ["Week 3", "0.3"],
+                            ["Week 4", "0.2"]] } },
+
+    { "ordinal": 5, "kind": "panel", "scene": "office-desk-cluster", "meter": -6,
+      "cast": [{ "member": "maya", "mood": "shock", "position": "mid" },
+               { "member": "dev", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Nine days. It took nine days to go from three opens to nearly none." }] },
+
+    { "ordinal": 6, "kind": "panel", "scene": "corridor-chat", "meter": -4,
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" },
+               { "member": "sam", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "Did it get worse? Slower, uglier, wrong numbers?" },
+                  { "speaker": "maya", "kind": "speech", "text": "It is exactly the thing they asked for. Nothing changed." }] },
+
+    { "ordinal": 7, "kind": "panel", "scene": "call", "meter": -1,
+      "narration": "Maya goes back to the same eleven people and asks a narrower question: not what they think of it, but when they last opened it.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "They all still say they like it. That is the part that stops making sense." }] },
+
+    { "ordinal": 8, "kind": "panel", "scene": "call", "meter": 3,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "priya", "mood": "worried", "position": "right" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "I meant it. I just never think of it. Monday starts and I am already in the standup doc." }] },
+
+    { "ordinal": 9, "kind": "panel", "scene": "whiteboard-wall", "meter": 6,
+      "narration": "Eleven versions of the same sentence. They wanted it, and their week never contained a moment that pointed at it.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "I built a destination and no road." }] },
+
+    { "ordinal": 10, "kind": "framework", "scene": "whiteboard-wall", "meter": 8,
+      "payload": { "name": "Find the Moment", "version": "v1.0",
+                   "rungs": [
+                     { "label": "What already happens", "detail": "Name a thing the user does every week without being asked. The standup doc, the Monday call, the invoice run. It has to exist before your feature does." },
+                     { "label": "What points at you", "detail": "Ask what in that moment could carry your feature. If the answer is 'nothing, we would add a prompt', you have not found the moment yet." },
+                     { "label": "What happens if you say nothing", "detail": "A habit you have to keep reminding people about is not a habit. If removing every prompt kills the usage, the trigger was yours and never theirs." }
+                   ] } },
+
+    { "ordinal": 11, "kind": "panel", "scene": "meeting-room", "meter": 5,
+      "cast": [{ "member": "sam", "mood": "happy", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "So we email it to them every Monday and the problem goes away." },
+                  { "speaker": "maya", "kind": "speech", "text": "That buys opens while we keep paying for them. I want the week to do the reminding." }] },
+
+    { "ordinal": 12, "kind": "quiz", "scene": "office-desk-cluster", "meter": 7,
+      "payload": { "question": "Eleven users asked for the summary, praised it, and stopped opening it in nine days. What went wrong?",
+                   "options": [
+                     { "key": "A", "label": "The interviews were leading and the demand was not real", "correct": false,
+                       "feedback": "Worth suspecting, and not this time — they still say they want it after the usage collapsed. A user who defends a feature they never open has a memory problem, not a preference problem." },
+                     { "key": "B", "label": "The feature delivered value but nothing in their week pointed to it", "correct": true,
+                       "feedback": "Right. Value gets you the first visit. A trigger gets you the second one, and it has to be something already in their day rather than something you send them." },
+                     { "key": "C", "label": "The summary was not valuable enough to be worth the click", "correct": false,
+                       "feedback": "Then week one would not have hit 3.1 opens. The value showed up when they remembered, so the failure is in the remembering." }
+                   ] } },
+
+    { "ordinal": 13, "kind": "panel", "scene": "office-empty-evening", "meter": 9,
+      "narration": "The summary moves into the standup doc the team already opens every Monday. Nothing new to remember, and the opens hold.",
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Same feature. It just stopped needing me to announce it." }] },
+
+    { "ordinal": 14, "kind": "lookahead", "meter": 10,
+      "payload": { "text": "Value earns the first visit and a trigger earns every visit after it — and the trigger has to be something their week already contains. Next: what happens when the product decides for them and calls it a preference." },
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }] }
+  ],
+
+  "revision_cards": [
+    { "front": "A feature is praised in interviews and abandoned by week three. What is the first thing to check?",
+      "back": "Whether anything in the user's existing week points at it. Praise measures value, and value only buys the first visit. Repeat use needs a trigger the user already encounters without you." },
+    { "front": "Why is 'add a notification' usually the wrong fix?",
+      "back": "It replaces a missing trigger with one the product owns and has to keep paying for. If the usage dies the moment you stop prompting, you rented a habit rather than building one." }
+  ],
+
+  "meta": {
+    "concepts_introduced": ["trigger", "habit-formation", "stated-vs-revealed-preference", "retention-decay"],
+    "frameworks_used": ["Find the Moment v1.0"],
+    "situation_summary": "PM ships a weekly summary eleven interviews asked for, watches opens fall from 3.1 to 0.3 in nine days, and finds the feature is attached to no moment the user's week already contains"
+  }
+}

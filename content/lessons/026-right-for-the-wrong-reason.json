@@ -1,0 +1,138 @@
+{
+  "_comment": [
+    "HAND-AUTHORED. Volume I · Capstone · Lesson 2. Closes the volume.",
+    "",
+    "arc_type historical — first use in the curriculum. Maya re-examines a",
+    "decision from lesson 1's situation and finds she was right by luck.",
+    "",
+    "L400. The hardest and quietest lesson here: a correct outcome is not",
+    "evidence of sound reasoning, and a process that produces right answers by",
+    "accident fails silently later because nothing ever flags it.",
+    "",
+    "ENDS THE VOLUME ON PROCESS, NOT ON MODESTY. The point is not that Maya",
+    "should feel humble — it is that outcomes are a terrible feedback signal for",
+    "judgment, and the only fix is writing down the reasoning at the time so it",
+    "can be graded separately from the result.",
+    "",
+    "No quiz feedback should let the reader off with 'be careful'."
+  ],
+
+  "lesson": {
+    "module_id": 12,
+    "number": 2,
+    "title": "Right For The Wrong Reason",
+    "premise_protagonist": "maya",
+    "premise_situation": "Maya revisits a decision that worked, finds the reasoning behind it was wrong, and realises nothing in her process would ever have told her",
+    "arc_type": "historical",
+    "difficulty": "L400",
+    "status": "draft"
+  },
+
+  "frames": [
+    { "ordinal": 1, "kind": "title",
+      "payload": { "kicker": "Volume I · Capstone · Lesson 2",
+                   "title": "Right For The Wrong Reason",
+                   "duration": "7 min" },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] },
+
+    { "ordinal": 2, "kind": "panel", "scene": "office-empty-evening", "meter": 6,
+      "narration": "A year on from the survey that started all this. Maya is writing the annual review and it is going well.",
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Killed the bulk export, built onboarding instead. Churn down four points. Best call I made." }] },
+
+    { "ordinal": 3, "kind": "device", "scene": "office-desk-cluster", "meter": 5,
+      "cast": [{ "member": "maya", "mood": "happy", "position": "mid" }],
+      "payload": { "title": "The year after the decision",
+                   "rows": [["Churn", "down 4.1 pts"],
+                            ["Onboarding completion", "up 22 pts"],
+                            ["Bulk export, still not built", "correct call"],
+                            ["Reasoning recorded at the time", "none"]] } },
+
+    { "ordinal": 4, "kind": "panel", "scene": "one-to-one", "meter": 3,
+      "narration": "Priya asks a straightforward question and Maya cannot answer it.",
+      "cast": [{ "member": "priya", "mood": "neutral", "position": "left" },
+               { "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "Why did you kill bulk export? I want to use the same reasoning on something." }] },
+
+    { "ordinal": 5, "kind": "panel", "scene": "office-desk-cluster", "meter": 1,
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Because the survey was biased. That is what I remember. Is that what I thought at the time?" }] },
+
+    { "ordinal": 6, "kind": "panel", "scene": "office-empty-evening", "meter": -2,
+      "narration": "The thread from that week is still there. Maya reads her own messages and does not recognise the person writing them.",
+      "cast": [{ "member": "maya", "mood": "shock", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "I killed it because engineering said six weeks. I never mentioned the sample once." }] },
+
+    { "ordinal": 7, "kind": "device", "scene": "office-desk-cluster", "meter": -4,
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" }],
+      "payload": { "title": "What the thread actually says",
+                   "rows": [["Reason given at the time", "cost, six weeks"],
+                            ["Sample bias mentioned", "no"],
+                            ["Reason remembered a year later", "sample bias"],
+                            ["Outcome", "good either way"]] } },
+
+    { "ordinal": 8, "kind": "panel", "scene": "meeting-room", "meter": -1,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "dev", "mood": "think", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "I got the right answer by worrying about the wrong thing." },
+                  { "speaker": "dev", "kind": "speech", "text": "It still worked." }] },
+
+    { "ordinal": 9, "kind": "panel", "scene": "whiteboard-wall", "meter": 3,
+      "narration": "It worked, and the reasoning that produced it would fail the moment a bad idea happened to be cheap.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Cost as a proxy for value. That rule kills good expensive work and ships bad cheap work." }] },
+
+    { "ordinal": 10, "kind": "panel", "scene": "office-desk-cluster", "meter": 5,
+      "cast": [{ "member": "priya", "mood": "think", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "So the story you have been telling for a year is one you invented afterwards." },
+                  { "speaker": "maya", "kind": "speech", "text": "I did not invent it on purpose. That is the part that bothers me." }] },
+
+    { "ordinal": 11, "kind": "framework", "scene": "whiteboard-wall", "meter": 8,
+      "payload": { "name": "Audit The Reasoning, Not The Result", "version": "v1.0",
+                   "rungs": [
+                     { "label": "Write the reason down before the outcome exists", "detail": "One line at the time of the decision, and the prediction that goes with it. Memory rewrites reasoning to fit results, without asking permission and without feeling like invention." },
+                     { "label": "Grade the two separately", "detail": "A good outcome from bad reasoning is a warning, not a win. A bad outcome from sound reasoning is often the correct call. Scoring only outcomes teaches you nothing, because the loudest signal is luck." },
+                     { "label": "Look hardest at the ones that worked", "detail": "Failures get examined automatically. Successes never do, so a flawed rule survives inside them until it meets a case where it costs something." }
+                   ] } },
+
+    { "ordinal": 12, "kind": "quiz", "scene": "office-desk-cluster", "meter": 8,
+      "payload": { "question": "The decision worked and the reasoning behind it was wrong. Why does that matter?",
+                   "options": [
+                     { "key": "A", "label": "It does not — the outcome is what counts", "correct": false,
+                       "feedback": "The rule she actually used was cost as a proxy for value, and it will kill good expensive work and ship bad cheap work. It survived because this time the two happened to agree." },
+                     { "key": "B", "label": "The rule that produced it will fail on a case where cost and value diverge", "correct": true,
+                       "feedback": "Right, and nothing would have flagged it. Successes are never examined, so a flawed rule lives inside them until it meets a case that separates the proxy from the goal." },
+                     { "key": "C", "label": "It shows she should be more humble about her decisions", "correct": false,
+                       "feedback": "Humility changes nothing on its own. What she needed was a written reason at the time, so the reasoning could be graded separately from a result that arrived a year later." }
+                   ] } },
+
+    { "ordinal": 13, "kind": "panel", "scene": "office-openplan", "meter": 9,
+      "narration": "The template gains two lines. What we think will happen, and why we think so, written before anyone knows.",
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "priya", "mood": "happy", "position": "right" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "So next year I can actually reuse your reasoning." },
+                  { "speaker": "maya", "kind": "speech", "text": "Or find out it was never worth reusing." }] },
+
+    { "ordinal": 14, "kind": "panel", "scene": "office-empty-evening", "meter": 10,
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "A whole year of being right about something I never actually noticed." }] },
+
+    { "ordinal": 15, "kind": "lookahead", "meter": 10,
+      "payload": { "text": "Outcomes are a poor signal for judgment, because luck is louder than reasoning and only failures get examined. Volume II starts where this leaves off, with products rather than the people using them." },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] }
+  ],
+
+  "revision_cards": [
+    { "front": "Why is a good outcome weak evidence that the reasoning was sound?",
+      "back": "Because luck produces good outcomes too, and memory rewrites the reason afterwards to fit the result. Without a reason written at the time there is nothing to grade against." },
+    { "front": "Which decisions should be audited hardest?",
+      "back": "The ones that worked. Failures get examined automatically, so a flawed rule only ever survives inside a success — until it meets a case where its proxy and the real goal diverge." }
+  ],
+
+  "meta": {
+    "concepts_introduced": ["outcome-bias", "hindsight-bias", "decision-journal", "process-vs-result"],
+    "frameworks_used": ["Audit The Reasoning, Not The Result v1.0"],
+    "situation_summary": "PM revisits a successful decision a year later and finds the reason she remembers is not the reason in the thread, and the rule she actually used was cost as a proxy for value"
+  }
+}

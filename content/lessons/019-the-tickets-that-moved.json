@@ -1,0 +1,128 @@
+{
+  "_comment": [
+    "HAND-AUTHORED. Volume I · Systems · Lesson 1.",
+    "",
+    "arc_type investigation.",
+    "",
+    "The help article genuinely works — support tickets really do fall. The lesson",
+    "is that the measurement boundary was drawn around support, so the problem",
+    "leaving that boundary registered as the problem being solved.",
+    "",
+    "Sam is the one who notices, from the sales side, which is the point: the",
+    "evidence was never going to appear in Maya's dashboard. Nobody was counting",
+    "on the other side of the wall.",
+    "",
+    "Ends on where you are looking, NOT on 'help articles are bad'."
+  ],
+
+  "lesson": {
+    "module_id": 9,
+    "number": 1,
+    "title": "The Tickets That Moved",
+    "premise_protagonist": "maya",
+    "premise_situation": "Support tickets about a confusing settings page drop to almost nothing after a help article ships, and the same questions reappear as pre-purchase objections where nobody is counting them",
+    "arc_type": "investigation",
+    "difficulty": "L200",
+    "status": "draft"
+  },
+
+  "frames": [
+    { "ordinal": 1, "kind": "title",
+      "payload": { "kicker": "Volume I · Systems · Lesson 1",
+                   "title": "The Tickets That Moved",
+                   "duration": "5 min" },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] },
+
+    { "ordinal": 2, "kind": "panel", "scene": "office-openplan", "meter": 5,
+      "narration": "The settings page has generated the same three questions for two years. The help article takes a week and the tickets stop.",
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" },
+               { "member": "priya", "mood": "happy", "position": "right" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "Down ninety-one percent. Support have got their Mondays back." }] },
+
+    { "ordinal": 3, "kind": "device", "scene": "meeting-room", "meter": 6,
+      "cast": [{ "member": "maya", "mood": "happy", "position": "mid" }],
+      "payload": { "title": "Settings tickets per week",
+                   "rows": [["Before article", "34"],
+                            ["After article", "3"],
+                            ["Article views", "1,900"],
+                            ["Settings page unchanged", "yes"]] } },
+
+    { "ordinal": 4, "kind": "panel", "scene": "corridor-chat", "meter": 2,
+      "narration": "Six weeks later Sam mentions something in passing that does not fit.",
+      "cast": [{ "member": "sam", "mood": "worried", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "Demos keep stalling on the settings screen. I am answering the same three questions all day." }] },
+
+    { "ordinal": 5, "kind": "panel", "scene": "office-desk-cluster", "meter": -3,
+      "cast": [{ "member": "maya", "mood": "shock", "position": "mid" },
+               { "member": "sam", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Which three?" },
+                  { "speaker": "sam", "kind": "speech", "text": "The ones in your help article. I sent it to a prospect last week." }] },
+
+    { "ordinal": 6, "kind": "panel", "scene": "one-to-one", "meter": -1,
+      "narration": "The questions did not stop. They moved to a room where nobody logs anything.",
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Support counts tickets. Sales counts deals. Nobody counts questions asked in a demo." }] },
+
+    { "ordinal": 7, "kind": "device", "scene": "office-desk-cluster", "meter": 4,
+      "narration": "Maya asks sales to tally the three questions for a fortnight. It is the first time anyone has.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "payload": { "title": "Same three questions, both sides of the sale",
+                   "rows": [["Support tickets, per week", "3"],
+                            ["Asked in demos, per week", "29"],
+                            ["Demos where it stalled the call", "11"],
+                            ["Counted anywhere before this", "no"]] } },
+
+    { "ordinal": 8, "kind": "panel", "scene": "meeting-room", "meter": 5,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "dev", "mood": "think", "position": "right" }],
+      "bubbles": [{ "speaker": "dev", "kind": "speech", "text": "So the article worked." },
+                  { "speaker": "maya", "kind": "speech", "text": "It did. It moved the cost from a place we measure to a place we do not." }] },
+
+    { "ordinal": 9, "kind": "principle", "scene": "whiteboard", "meter": 8,
+      "payload": { "title": "A symptom fixed at the boundary leaves the system",
+                   "body": [
+                     "Every measurement has a boundary, and the boundary is usually a team. Support counts tickets. Sales counts deals. A problem that crosses from one to the other looks like a problem being solved, because the only people counting stopped seeing it.",
+                     "The help article did real work — nineteen hundred people read it and got their answer. What it did not do is make the settings page comprehensible, so anyone meeting that page for the first time still meets the same three questions.",
+                     "The check is cheap and almost nobody runs it. When a number improves sharply without the underlying thing changing, ask who is on the other side of your boundary and whether they have noticed anything."
+                   ] } },
+
+    { "ordinal": 10, "kind": "panel", "scene": "whiteboard-wall", "meter": 7,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "priya", "mood": "think", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "The settings page did not change. That is the sentence I should have noticed in week one." }] },
+
+    { "ordinal": 11, "kind": "quiz", "scene": "office-desk-cluster", "meter": 8,
+      "payload": { "question": "Tickets fell 91 percent and the same questions now stall 11 demos a week. What made this invisible for six weeks?",
+                   "options": [
+                     { "key": "A", "label": "The help article was badly written", "correct": false,
+                       "feedback": "Nineteen hundred people read it and stopped filing tickets, and Sam sends it to prospects. It works. Working is what let it move the problem rather than mask it." },
+                     { "key": "B", "label": "The measurement boundary ran between support and sales", "correct": true,
+                       "feedback": "Right. Support counts tickets, sales counts deals, and nobody counted questions asked in a demo. The problem crossed a boundary and looked solved to everyone who was watching." },
+                     { "key": "C", "label": "Six weeks is too short to see the effect", "correct": false,
+                       "feedback": "The effect was visible immediately on both sides. Nobody was looking at the second side, which is a different failure from not waiting long enough." }
+                   ] } },
+
+    { "ordinal": 12, "kind": "panel", "scene": "office-empty-evening", "meter": 9,
+      "narration": "The settings page gets rebuilt the following month. The article stays, and demo stalls fall to two a week.",
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "A ninety-one percent improvement that improved nothing." }] },
+
+    { "ordinal": 13, "kind": "lookahead", "meter": 10,
+      "payload": { "text": "When a number improves sharply and the underlying thing did not change, look at who is on the other side of your boundary. Next: what happens when the feedback arrives three ships too late." },
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }] }
+  ],
+
+  "revision_cards": [
+    { "front": "A metric improves sharply and the underlying thing did not change. What should you check?",
+      "back": "Who is on the other side of your measurement boundary. Boundaries usually run between teams, and a problem crossing one looks solved because the people counting stopped seeing it." },
+    { "front": "Why did a genuinely effective help article make things worse?",
+      "back": "It answered the question for people who already bought, so tickets fell. It did not make the page comprehensible, so first-time viewers still hit it — now in demos, where nobody was counting." }
+  ],
+
+  "meta": {
+    "concepts_introduced": ["measurement-boundary", "symptom-vs-cause", "problem-displacement", "cross-team-blindspot"],
+    "frameworks_used": ["Who Is On The Other Side v1.0"],
+    "situation_summary": "PM cuts settings support tickets 91 percent with a help article and finds the same three questions now stall eleven sales demos a week, counted by nobody"
+  }
+}

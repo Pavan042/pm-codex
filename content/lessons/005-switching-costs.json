@@ -1,0 +1,133 @@
+{
+  "_comment": [
+    "HAND-AUTHORED. Volume I · Why Humans Change · Lesson 1.",
+    "",
+    "Module 1 was about evidence. This module is about why people move, and this",
+    "lesson is the floor of it: nobody adopts a product because it is better.",
+    "They move when the pain of staying exceeds the cost of moving, and the cost",
+    "of moving is mostly invisible from inside the company that is being moved to.",
+    "",
+    "arc_type investigation: Maya has a result she cannot explain and goes looking.",
+    "The turn is not that the tool is bad. It is genuinely faster, and the",
+    "comparison the customer is running has nothing to do with speed.",
+    "",
+    "Deliberately does NOT end on 'reduce switching costs'. It ends on counting",
+    "them first, because a team that has not counted them will reduce the wrong one."
+  ],
+
+  "lesson": {
+    "module_id": 2,
+    "number": 1,
+    "title": "The Faster Tool Nobody Switched To",
+    "premise_protagonist": "maya",
+    "premise_situation": "Maya ships an import tool that is four times faster than the one customers already use, watches nobody switch, and finds the old tool is wired into three other things the customer does",
+    "arc_type": "investigation",
+    "difficulty": "L100",
+    "status": "draft"
+  },
+
+  "frames": [
+    { "ordinal": 1, "kind": "title",
+      "payload": { "kicker": "Volume I · Why Humans Change · Lesson 1",
+                   "title": "The Faster Tool Nobody Switched To",
+                   "duration": "5 min" },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] },
+
+    { "ordinal": 2, "kind": "panel", "scene": "office-openplan", "meter": 6,
+      "narration": "Six weeks of work. The new importer reads a customer file in ninety seconds where the old one took six minutes.",
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Four times faster. This one sells itself." }] },
+
+    { "ordinal": 3, "kind": "panel", "scene": "office-desk-cluster", "meter": 4,
+      "cast": [{ "member": "maya", "mood": "happy", "position": "mid" },
+               { "member": "sam", "mood": "happy", "position": "right" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "I told the whole book about it. Nobody has to wait six minutes again." }] },
+
+    { "ordinal": 4, "kind": "device", "scene": "office-desk-cluster", "meter": -3,
+      "narration": "Three weeks later, the adoption number is the first thing Maya opens and the last thing she wants to see.",
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" }],
+      "payload": { "title": "New importer — accounts switched",
+                   "rows": [["Accounts offered", "1,240"],
+                            ["Switched", "41"],
+                            ["Still on the old importer", "1,199"],
+                            ["Reported a problem", "3"]] } },
+
+    { "ordinal": 5, "kind": "panel", "scene": "office-desk-cluster", "meter": -4,
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" },
+               { "member": "dev", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Forty one. And only three complaints, so it is not broken." },
+                  { "speaker": "dev", "kind": "speech", "text": "It is not broken. It is just not worth it to them." }] },
+
+    { "ordinal": 6, "kind": "panel", "scene": "one-to-one", "meter": -2,
+      "narration": "So Maya stops reading the dashboard and calls someone who did not switch.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Nobody wrote in to say no. They just did nothing, and doing nothing is an answer." }] },
+
+    { "ordinal": 7, "kind": "panel", "scene": "call", "meter": 2,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "priya", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "The old importer drops a file in a folder. Our finance script watches that folder." }] },
+
+    { "ordinal": 8, "kind": "panel", "scene": "call", "meter": 4,
+      "cast": [{ "member": "maya", "mood": "shock", "position": "mid" },
+               { "member": "priya", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "Then a rota depends on that. Then a report. Changing the importer means changing three things I did not build." }] },
+
+    { "ordinal": 9, "kind": "device", "scene": "office-desk-cluster", "meter": 5,
+      "narration": "Maya asks the same question on eight more calls and writes down the answers in the customer's units, not hers.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "payload": { "title": "What switching actually costs one account",
+                   "rows": [["Time saved per import", "4.5 min"],
+                            ["Imports per month", "6"],
+                            ["Saved per month", "27 min"],
+                            ["Rewiring finance script", "half a day"],
+                            ["Re-testing the rota", "half a day"]] } },
+
+    { "ordinal": 10, "kind": "principle", "scene": "whiteboard", "meter": 8,
+      "payload": { "title": "Better is not a reason to move",
+                   "body": [
+                     "People do not adopt a product because it is better. They move when the pain of staying gets larger than the cost of moving, and those are two different quantities measured by two different people.",
+                     "You can see the pain of staying, because it happens inside your product. The cost of moving happens outside it — in scripts you did not write, habits you cannot observe, and a Tuesday afternoon somebody would rather not spend.",
+                     "Twenty seven minutes a month against a day of rewiring is not a close call. It takes about two years to pay back, and nobody is budgeting two years for an importer."
+                   ] } },
+
+    { "ordinal": 11, "kind": "panel", "scene": "meeting-room", "meter": 6,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "sam", "mood": "worried", "position": "right" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "So we built the wrong thing." },
+                  { "speaker": "maya", "kind": "speech", "text": "We built a fine thing and priced it in minutes when they were paying in days." }] },
+
+    { "ordinal": 12, "kind": "quiz", "scene": "office-desk-cluster", "meter": 7,
+      "payload": { "question": "The new importer is four times faster and 1,199 accounts stayed put. What does that tell you?",
+                   "options": [
+                     { "key": "A", "label": "The speed improvement was too small to notice", "correct": false,
+                       "feedback": "Six minutes to ninety seconds is very noticeable. The problem is not that they failed to see the gain — it is that the gain was smaller than what they would have to spend to collect it." },
+                     { "key": "B", "label": "The comparison customers ran was not the one the team ran", "correct": true,
+                       "feedback": "Right. The team compared old tool against new tool. The customer compared doing nothing against a day of rewiring three downstream things. Same product, different arithmetic, and only one of them decides." },
+                     { "key": "C", "label": "Customers did not know the new importer existed", "correct": false,
+                       "feedback": "Sam told the whole book and the accounts were offered it directly. Silence after a clear offer is a decision, not a gap in awareness." }
+                   ] } },
+
+    { "ordinal": 13, "kind": "panel", "scene": "office-empty-evening", "meter": 9,
+      "narration": "The next version keeps writing to the old folder. Nothing downstream has to change, and the switch stops being a project.",
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Not faster. Cheaper to say yes to." }] },
+
+    { "ordinal": 14, "kind": "lookahead", "meter": 10,
+      "payload": { "text": "Switching cost is part of your product, not an objection to it — and the customer is the only one who can price it. Next: why a feature everyone praises in interviews still goes quiet after week two." },
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }] }
+  ],
+
+  "revision_cards": [
+    { "front": "Why does a clearly better product often fail to win the switch?",
+      "back": "Because better is measured against the alternative you chose, and the customer is measuring against doing nothing. Their sum includes rewiring, re-testing and habits you cannot see from inside your product." },
+    { "front": "Cost of Staying — the three questions",
+      "back": "1. What does the customer save per month, in their units? 2. What do they spend once, including things you did not build? 3. How many months until that pays back, and is anyone budgeting that long?" }
+  ],
+
+  "meta": {
+    "concepts_introduced": ["switching-cost", "cost-of-staying", "status-quo-bias", "adoption-friction"],
+    "frameworks_used": ["Cost of Staying v1.0"],
+    "situation_summary": "PM ships a four-times-faster importer, sees 41 of 1,240 accounts switch, and finds the old tool is load-bearing for three downstream things the customer built"
+  }
+}

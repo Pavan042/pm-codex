@@ -1,0 +1,139 @@
+{
+  "_comment": [
+    "HAND-AUTHORED. Volume I · Capstone · Lesson 1.",
+    "",
+    "The exam for the volume. Four instruments from four earlier modules point",
+    "four different ways at the same decision, on a deadline.",
+    "",
+    "arc_type dilemma. L400.",
+    "",
+    "THE ANSWER IS AN ORDER, NOT A WINNER. The reader has spent the volume",
+    "collecting tools and the trap is now believing one of them is the best.",
+    "Frame 11 says the skill is knowing which question to ask FIRST, and that the",
+    "first question is always the one that could make the others irrelevant.",
+    "",
+    "Deliberately reuses situations from lessons 1, 4, 17 and 20 so the reader",
+    "recognises each instrument as it appears."
+  ],
+
+  "lesson": {
+    "module_id": 12,
+    "number": 1,
+    "title": "Everything At Once",
+    "premise_protagonist": "maya",
+    "premise_situation": "Three angry accounts, a survey, a metric that moved and a deadline all point different ways on the same decision, and Maya has to choose which question to ask first",
+    "arc_type": "dilemma",
+    "difficulty": "L400",
+    "status": "draft"
+  },
+
+  "frames": [
+    { "ordinal": 1, "kind": "title",
+      "payload": { "kicker": "Volume I · Capstone · Lesson 1",
+                   "title": "Everything At Once",
+                   "duration": "7 min" },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] },
+
+    { "ordinal": 2, "kind": "panel", "scene": "meeting-room", "meter": 2,
+      "narration": "Thursday. The roadmap is locked on Monday and four people have four reasons why it should not be.",
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" },
+               { "member": "sam", "mood": "frustrated", "position": "right" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "Three enterprise accounts have escalated on bulk permissions. I need it in the plan." }] },
+
+    { "ordinal": 3, "kind": "device", "scene": "meeting-room", "meter": 1,
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "payload": { "title": "On the table, Thursday",
+                   "rows": [["Escalated accounts", "3"],
+                            ["Survey asking for it", "18% of 900"],
+                            ["Permissions errors since release", "up 40%"],
+                            ["Days until lock", "4"]] } },
+
+    { "ordinal": 4, "kind": "panel", "scene": "office-desk-cluster", "meter": 2,
+      "cast": [{ "member": "priya", "mood": "neutral", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "The survey has it fourth out of eleven. Not nothing, not the top." }] },
+
+    { "ordinal": 5, "kind": "panel", "scene": "office-desk-cluster", "meter": 0,
+      "cast": [{ "member": "dev", "mood": "worried", "position": "left" },
+               { "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "dev", "kind": "speech", "text": "Permissions errors are up forty percent since the March release. That might be the same thing or a different one." }] },
+
+    { "ordinal": 6, "kind": "panel", "scene": "one-to-one", "meter": 3,
+      "narration": "Four instruments, four directions. Maya recognises every one of them and that is the problem.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Denominator says three of nine hundred. Value says check what they hold up. Both are right and they disagree." }] },
+
+    { "ordinal": 7, "kind": "panel", "scene": "whiteboard-wall", "meter": 5,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "priya", "mood": "think", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Which of these could make the others not matter? That is the one I ask first." }] },
+
+    { "ordinal": 8, "kind": "panel", "scene": "whiteboard-wall", "meter": 6,
+      "narration": "Dev's error rate is the only item that might mean the feature is not the question at all.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" },
+               { "member": "dev", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "If March broke something, then nobody wants bulk permissions. They want the old behaviour back." }] },
+
+    { "ordinal": 9, "kind": "device", "scene": "office-desk-cluster", "meter": 7,
+      "narration": "One afternoon. The error spike is checked before anything else is argued about.",
+      "cast": [{ "member": "maya", "mood": "shock", "position": "mid" }],
+      "payload": { "title": "Permissions errors since March",
+                   "rows": [["Errors up", "40%"],
+                            ["Accounts affected", "2 of the 3 escalated"],
+                            ["Cause", "March role migration"],
+                            ["Fix estimate", "3 days"]] } },
+
+    { "ordinal": 10, "kind": "panel", "scene": "meeting-room", "meter": 8,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "sam", "mood": "shock", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Two of your three are not asking for a feature. They are asking us to undo a bug." },
+                  { "speaker": "sam", "kind": "speech", "text": "And the third?" },
+                  { "speaker": "maya", "kind": "speech", "text": "The third is a real request and it can wait a quarter." }] },
+
+    { "ordinal": 11, "kind": "principle", "scene": "whiteboard", "meter": 9,
+      "payload": { "title": "Ask the question that could make the others irrelevant",
+                   "body": [
+                     "By the end of a volume you have several instruments and they will routinely disagree, because each was built for a different question. Reaching for the one you trust most is how a toolkit becomes a habit.",
+                     "The ordering rule is simple and almost never applied: ask first whichever question could make the rest not matter. A broken thing being mistaken for a missing thing does that to every other input on the table, so it goes first regardless of who is arguing loudest.",
+                     "Notice what this is not. It is not picking the best tool, and it is not weighing the evidence. It is sequencing — and the four days that felt like a constraint were plenty, because the first question only took an afternoon."
+                   ] } },
+
+    { "ordinal": 12, "kind": "quiz", "scene": "office-desk-cluster", "meter": 8,
+      "payload": { "question": "Escalations, a survey, an error spike and a deadline all point different ways. What decides the order?",
+                   "options": [
+                     { "key": "A", "label": "The instrument with the largest sample", "correct": false,
+                       "feedback": "That is the survey, and it would have put this fourth of eleven and moved on — leaving a migration bug in place that was generating the escalations in the first place." },
+                     { "key": "B", "label": "Whichever question could make the others irrelevant", "correct": true,
+                       "feedback": "Right. A break being mistaken for a gap invalidates every other input on the table, so it is asked first. Here it took one afternoon and removed two of the three escalations." },
+                     { "key": "C", "label": "The escalations, because revenue is at risk", "correct": false,
+                       "feedback": "Urgency is not the same as primacy. Acting on the escalations first would have shipped a feature to two accounts who wanted their old behaviour back." }
+                   ] } },
+
+    { "ordinal": 13, "kind": "panel", "scene": "office-openplan", "meter": 9,
+      "narration": "The migration fix ships in three days. The roadmap locks on Monday without bulk permissions in it, and nobody escalates again.",
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" },
+               { "member": "sam", "mood": "happy", "position": "right" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "I was ready to spend a quarter on the wrong thing." }] },
+
+    { "ordinal": 14, "kind": "panel", "scene": "office-empty-evening", "meter": 9,
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Every instrument was working. I nearly let the loudest one go first." }] },
+
+    { "ordinal": 15, "kind": "lookahead", "meter": 10,
+      "payload": { "text": "When your tools disagree, the skill is sequencing rather than choosing — ask first whatever could make the rest not matter. Next: the last thing this volume can teach you, which is how to audit yourself." },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] }
+  ],
+
+  "revision_cards": [
+    { "front": "Four instruments disagree on one decision. How do you choose between them?",
+      "back": "You do not. You sequence them, and ask first whichever question could make the others irrelevant — usually whether something is broken rather than missing, because that invalidates every other input." },
+    { "front": "Why is urgency not the same as primacy?",
+      "back": "The loudest input is rarely the one that changes what the other inputs mean. Acting on escalations first here would have shipped a feature to accounts who actually wanted a bug undone." }
+  ],
+
+  "meta": {
+    "concepts_introduced": ["question-sequencing", "broken-vs-missing", "instrument-conflict", "decision-triage"],
+    "frameworks_used": ["Ask What Could Make This Moot v1.0"],
+    "situation_summary": "PM sequences four conflicting inputs on a four-day deadline by asking first whether the feature request is actually a bug report, and it is"
+  }
+}

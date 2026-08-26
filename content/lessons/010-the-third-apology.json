@@ -1,0 +1,139 @@
+{
+  "_comment": [
+    "HAND-AUTHORED. Volume I · Trust · Lesson 2.",
+    "",
+    "Pairs with lesson 1. That one is trust in the small, routine promise. This is",
+    "trust after it has actually broken, and the finding is that the customers who",
+    "left were not reacting to the outage.",
+    "",
+    "arc_type failure_recovery. L300 because the reader has to hold two things at",
+    "once: the postmortem is genuinely good, AND it is the reason nobody believes",
+    "the next one.",
+    "",
+    "Refuses the ending 'write better postmortems'. The postmortem is not the",
+    "problem and improving it would make things worse — a more polished document",
+    "with nothing behind it reads as a better-written version of the same failure."
+  ],
+
+  "lesson": {
+    "module_id": 4,
+    "number": 2,
+    "title": "The Third Apology",
+    "premise_protagonist": "maya",
+    "premise_situation": "Maya writes a careful postmortem after an outage and churn continues anyway, and finds the accounts that left were counting occurrences rather than reading apologies",
+    "arc_type": "failure_recovery",
+    "difficulty": "L300",
+    "status": "draft"
+  },
+
+  "frames": [
+    { "ordinal": 1, "kind": "title",
+      "payload": { "kicker": "Volume I · Trust · Lesson 2",
+                   "title": "The Third Apology",
+                   "duration": "6 min" },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] },
+
+    { "ordinal": 2, "kind": "panel", "scene": "office-empty-evening", "meter": 4,
+      "narration": "Four hours down on a Tuesday. Maya writes the postmortem herself and it is the best one the company has published.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Timeline, root cause, what we are changing. No hedging anywhere in it." }] },
+
+    { "ordinal": 3, "kind": "panel", "scene": "meeting-room", "meter": 5,
+      "cast": [{ "member": "priya", "mood": "happy", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "Three customers replied to thank us for the detail. That never happens." }] },
+
+    { "ordinal": 4, "kind": "device", "scene": "office-desk-cluster", "meter": -6,
+      "narration": "Six weeks later the churn number has not moved back.",
+      "cast": [{ "member": "maya", "mood": "shock", "position": "mid" }],
+      "payload": { "title": "Churn, enterprise accounts",
+                   "rows": [["Baseline monthly", "1.1%"],
+                            ["Month of outage", "2.9%"],
+                            ["Month after", "2.7%"],
+                            ["Postmortem read rate", "68%"]] } },
+
+    { "ordinal": 5, "kind": "panel", "scene": "office-desk-cluster", "meter": -5,
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" },
+               { "member": "sam", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Two thirds of them read it and they left anyway." },
+                  { "speaker": "sam", "kind": "speech", "text": "They read it. I am not sure they believed it." }] },
+
+    { "ordinal": 6, "kind": "panel", "scene": "call", "meter": -2,
+      "narration": "So Maya stops reading the dashboard and calls four accounts that cancelled.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "I want to know which sentence lost them. I do not think there is one." }] },
+
+    { "ordinal": 7, "kind": "panel", "scene": "call", "meter": 2,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "priya", "mood": "frustrated", "position": "right" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "It was a good note. So was the one in March. So was the one in November." }] },
+
+    { "ordinal": 8, "kind": "device", "scene": "office-desk-cluster", "meter": 4,
+      "narration": "Maya goes back through the archive and finds the shape of it in about ten minutes.",
+      "cast": [{ "member": "maya", "mood": "shock", "position": "mid" }],
+      "payload": { "title": "Incidents and follow-through",
+                   "rows": [["November — postmortem published", "yes"],
+                            ["November — actions completed", "1 of 4"],
+                            ["March — postmortem published", "yes"],
+                            ["March — actions completed", "0 of 3"],
+                            ["This outage — same root cause as March", "yes"]] } },
+
+    { "ordinal": 9, "kind": "panel", "scene": "one-to-one", "meter": 5,
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" },
+               { "member": "dev", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "dev", "kind": "speech", "text": "We wrote down the same fix in March and it never got scheduled." },
+                  { "speaker": "maya", "kind": "speech", "text": "So the note was not a promise. It was a description of one." }] },
+
+    { "ordinal": 10, "kind": "framework", "scene": "whiteboard-wall", "meter": 8,
+      "payload": { "name": "What Restores Trust", "version": "v1.0",
+                   "rungs": [
+                     { "label": "Count the occurrence, not the incident", "detail": "The customer is not scoring this outage. They are scoring how many times this has happened and what changed after the last one. Find out which number they are on." },
+                     { "label": "Name the mechanism, not the intention", "detail": "'We will improve monitoring' is an intention. 'This alert now pages a human at two minutes and here is the alert' is a mechanism. Only one of them is checkable next time." },
+                     { "label": "Report the previous actions first", "detail": "Open the note with what you said last time and whether it happened. If that paragraph is uncomfortable to write, the apology was never the missing piece." }
+                   ] } },
+
+    { "ordinal": 11, "kind": "panel", "scene": "meeting-room", "meter": 6,
+      "cast": [{ "member": "sam", "mood": "think", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "So we write a better one next time." },
+                  { "speaker": "maya", "kind": "speech", "text": "A better one is worse. It is the same failure with more craft in it." }] },
+
+    { "ordinal": 12, "kind": "quiz", "scene": "office-desk-cluster", "meter": 7,
+      "payload": { "question": "Sixty-eight percent read a genuinely good postmortem and churn stayed high. What were they responding to?",
+                   "options": [
+                     { "key": "A", "label": "The four hours of downtime", "correct": false,
+                       "feedback": "Four hours is survivable and they had survived it twice before. The accounts that left had all been through earlier outages, which is the detail that rules this out." },
+                     { "key": "B", "label": "That this was the third occurrence and nothing had visibly changed", "correct": true,
+                       "feedback": "Right. They were reading the note against a record, and the record said the last two notes produced one completed action out of seven. Trust is a track record and the document is only a claim about it." },
+                     { "key": "C", "label": "The postmortem was too technical for a business audience", "correct": false,
+                       "feedback": "Three customers wrote in to thank them for the detail. The document communicated well — what it could not do is be evidence of a change that had not happened." }
+                   ] } },
+
+    { "ordinal": 13, "kind": "panel", "scene": "office-openplan", "meter": 8,
+      "narration": "The March actions get scheduled. The next incident note opens with a paragraph about them, and it is short because there is finally something to say.",
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "dev", "mood": "proud", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Three of four done, one dropped and here is why. That is the whole opening." }] },
+
+    { "ordinal": 14, "kind": "panel", "scene": "office-empty-evening", "meter": 9,
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "I spent two days on the writing and none on the thing the writing was about." }] },
+
+    { "ordinal": 15, "kind": "lookahead", "meter": 10,
+      "payload": { "text": "An apology is a claim about a change, and the customer is scoring the change. Next: why the same users look like nothing when you sort them by company size and like a pattern when you sort them by what they were trying to finish." },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] }
+  ],
+
+  "revision_cards": [
+    { "front": "A well-written postmortem does not stop the churn. What is the likeliest reason?",
+      "back": "The customer is counting occurrences, not reading documents. If the previous notes produced no completed actions, this one is a claim contradicted by their own record of you." },
+    { "front": "Why is 'write a better apology' the wrong response?",
+      "back": "More craft on a document with no mechanism behind it reads as a better-written version of the same failure. The fix is completing what the last note promised and opening the next one with that." }
+  ],
+
+  "meta": {
+    "concepts_introduced": ["trust-as-track-record", "follow-through", "mechanism-vs-intention", "incident-recurrence"],
+    "frameworks_used": ["What Restores Trust v1.0"],
+    "situation_summary": "PM publishes a strong postmortem after a third outage with the same root cause, finds churn unmoved, and learns the previous two notes produced one completed action out of seven"
+  }
+}

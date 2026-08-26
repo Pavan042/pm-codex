@@ -1,0 +1,128 @@
+{
+  "_comment": [
+    "HAND-AUTHORED. Volume I · Value · Lesson 1.",
+    "",
+    "Deliberately rhymes with lesson 4 (Three Angry Emails) and reaches a",
+    "different conclusion, which is the point of putting it here. Lesson 4 says",
+    "check the denominator before you act on volume. This says the denominator is",
+    "the wrong ratio when the question is retention rather than prevalence.",
+    "",
+    "The distinction is: how MANY is a question about prevalence, what would we",
+    "LOSE is a question about value. Same three accounts, different arithmetic.",
+    "Frame 9 names it so the two lessons do not read as contradictory.",
+    "",
+    "arc_type investigation."
+  ],
+
+  "lesson": {
+    "module_id": 8,
+    "number": 1,
+    "title": "Six Weeks For Three Accounts",
+    "premise_protagonist": "maya",
+    "premise_situation": "Dev spends six weeks on an integration three accounts use, and the effort-to-usage ratio that looks indefensible turns out to be the wrong ratio for the question being asked",
+    "arc_type": "investigation",
+    "difficulty": "L100",
+    "status": "draft"
+  },
+
+  "frames": [
+    { "ordinal": 1, "kind": "title",
+      "payload": { "kicker": "Volume I · Value · Lesson 1",
+                   "title": "Six Weeks For Three Accounts",
+                   "duration": "5 min" },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] },
+
+    { "ordinal": 2, "kind": "panel", "scene": "office-openplan", "meter": 2,
+      "narration": "The quarterly review has one line on it that nobody can defend out loud.",
+      "cast": [{ "member": "sam", "mood": "frustrated", "position": "left" },
+               { "member": "maya", "mood": "worried", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "Six weeks of Dev's time. Three accounts use it. That is the worst ratio on the page." }] },
+
+    { "ordinal": 3, "kind": "device", "scene": "meeting-room", "meter": 1,
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "payload": { "title": "Ledger integration",
+                   "rows": [["Build cost", "6 weeks"],
+                            ["Accounts using it", "3"],
+                            ["Accounts total", "2,840"],
+                            ["Share of accounts", "0.1%"]] } },
+
+    { "ordinal": 4, "kind": "panel", "scene": "office-desk-cluster", "meter": 3,
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" },
+               { "member": "dev", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Before I agree with him, what happens to those three if we had not built it?" },
+                  { "speaker": "dev", "kind": "speech", "text": "They leave. It is why they signed." }] },
+
+    { "ordinal": 5, "kind": "device", "scene": "office-desk-cluster", "meter": 6,
+      "narration": "Maya pulls the same three accounts on a different axis.",
+      "cast": [{ "member": "maya", "mood": "shock", "position": "mid" }],
+      "payload": { "title": "The same three accounts",
+                   "rows": [["Share of accounts", "0.1%"],
+                            ["Share of revenue", "18%"],
+                            ["Contract length remaining", "2 to 4 years"],
+                            ["Named in every sales call as reference", "yes"]] } },
+
+    { "ordinal": 6, "kind": "panel", "scene": "meeting-room", "meter": 5,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "sam", "mood": "shock", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Six weeks bought eighteen percent of revenue staying for another two years." },
+                  { "speaker": "sam", "kind": "speech", "text": "I built that slide. I would have cut it." }] },
+
+    { "ordinal": 7, "kind": "panel", "scene": "one-to-one", "meter": 7,
+      "narration": "The ratio was correct and it was answering a question nobody had asked.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Effort over users tells me how common something is. It never told me what it holds up." }] },
+
+    { "ordinal": 8, "kind": "panel", "scene": "whiteboard-wall", "meter": 7,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "priya", "mood": "think", "position": "right" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "So how do we know which ratio to use?" },
+                  { "speaker": "maya", "kind": "speech", "text": "By deciding what we are asking before we pick the denominator." }] },
+
+    { "ordinal": 9, "kind": "principle", "scene": "whiteboard", "meter": 9,
+      "payload": { "title": "Value is what you would lose, not what it cost to build",
+                   "body": [
+                     "How many people use it is a question about prevalence, and effort over users answers it correctly. What would we lose without it is a question about value, and effort over users cannot answer that at all.",
+                     "Both ratios are arithmetic on the same three accounts. Which one is right depends entirely on the decision in front of you, and the mistake is picking the denominator before naming the question.",
+                     "This is not an argument for indulging every large customer. It is an argument for finishing the sentence. Three accounts at 18 percent of revenue on four-year contracts is a different fact from three accounts on monthly billing, and only one of those is worth six weeks."
+                   ] } },
+
+    { "ordinal": 10, "kind": "panel", "scene": "meeting-room", "meter": 8,
+      "cast": [{ "member": "sam", "mood": "think", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "And if they were three small accounts paying monthly?" },
+                  { "speaker": "maya", "kind": "speech", "text": "Then you were right and we wasted six weeks. The ratio does not decide. The contracts do." }] },
+
+    { "ordinal": 11, "kind": "quiz", "scene": "office-desk-cluster", "meter": 8,
+      "payload": { "question": "Six weeks of work, three accounts, 0.1 percent of the base. When is that ratio the wrong one to use?",
+                   "options": [
+                     { "key": "A", "label": "Whenever a large customer is involved", "correct": false,
+                       "feedback": "That turns into building whatever the loudest account asks for. Size raises the stakes and does not by itself answer what would be lost, which is the actual question." },
+                     { "key": "B", "label": "When the decision is about what you would lose rather than how common it is", "correct": true,
+                       "feedback": "Right. Effort over users measures prevalence and answers that correctly. Retention is a different question and needs a different denominator — revenue at risk, and for how long." },
+                     { "key": "C", "label": "It is always the wrong ratio", "correct": false,
+                       "feedback": "It is the right ratio for prioritising work that has to serve many people, which is most work. The error is reaching for it before naming which question is being asked." }
+                   ] } },
+
+    { "ordinal": 12, "kind": "panel", "scene": "office-empty-evening", "meter": 9,
+      "narration": "The quarterly template gets a second column. Every effort line now carries what it holds up alongside how many people touch it.",
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "The number was never wrong. It was just the only one on the page." }] },
+
+    { "ordinal": 13, "kind": "lookahead", "meter": 10,
+      "payload": { "text": "Pick the question before the denominator, because the same three accounts are 0.1 percent or 18 percent depending on what you asked. Next: why the same price converts badly alone and well beside something else." },
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }] }
+  ],
+
+  "revision_cards": [
+    { "front": "Six weeks of work for three accounts. What makes that defensible or not?",
+      "back": "What those accounts hold up, and for how long. Effort over users answers how common something is. Retention is a different question and needs revenue at risk and contract length as the denominator." },
+    { "front": "Why is 'pick the question before the denominator' the actual lesson?",
+      "back": "Both ratios are correct arithmetic on the same rows. Which one applies depends on the decision, so choosing a denominator first quietly chooses the answer." }
+  ],
+
+  "meta": {
+    "concepts_introduced": ["value-at-risk", "denominator-choice", "revenue-concentration", "prevalence-vs-value"],
+    "frameworks_used": ["Name The Question First v1.0"],
+    "situation_summary": "PM defends six weeks spent on an integration used by 0.1 percent of accounts that carry 18 percent of revenue on multi-year contracts"
+  }
+}

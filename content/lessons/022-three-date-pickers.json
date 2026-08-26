@@ -1,0 +1,129 @@
+{
+  "_comment": [
+    "HAND-AUTHORED. Volume I · Human Systems · Lesson 2.",
+    "",
+    "arc_type investigation. L300.",
+    "",
+    "Conway's law taught through an artefact rather than a definition. The three",
+    "date pickers are the visible thing. The finding is that there is no forum in",
+    "which the fourth one would be noticed BEFORE it ships.",
+    "",
+    "MUST NOT END ON 'hold a design review'. A review is a meeting where someone",
+    "presents work that is already finished, so it catches the fourth picker after",
+    "it has been built. Frame 10 names what the process actually has to catch:",
+    "the moment someone decides they need a date picker, which is weeks earlier",
+    "and is a question, not a demo."
+  ],
+
+  "lesson": {
+    "module_id": 10,
+    "number": 2,
+    "title": "Three Date Pickers",
+    "premise_protagonist": "maya",
+    "premise_situation": "Maya finds the product has three different date pickers, one per team, and that nothing in the company would have caught the fourth before it shipped",
+    "arc_type": "investigation",
+    "difficulty": "L300",
+    "status": "draft"
+  },
+
+  "frames": [
+    { "ordinal": 1, "kind": "title",
+      "payload": { "kicker": "Volume I · Human Systems · Lesson 2",
+                   "title": "Three Date Pickers",
+                   "duration": "6 min" },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] },
+
+    { "ordinal": 2, "kind": "panel", "scene": "office-desk-cluster", "meter": 3,
+      "narration": "A support ticket says the calendar behaves differently on the billing screen. Maya opens all three screens to check.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Three date pickers. Different week start, different keyboard behaviour, one of them cannot be typed into." }] },
+
+    { "ordinal": 3, "kind": "device", "scene": "office-desk-cluster", "meter": 1,
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" }],
+      "payload": { "title": "Date pickers in production",
+                   "rows": [["Reporting screen", "week starts Monday"],
+                            ["Billing screen", "week starts Sunday"],
+                            ["Scheduling screen", "no keyboard entry"],
+                            ["Teams that own them", "3"]] } },
+
+    { "ordinal": 4, "kind": "panel", "scene": "meeting-room", "meter": 2,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "dev", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "Did nobody know the other two existed?" },
+                  { "speaker": "dev", "kind": "speech", "text": "I knew. Mine shipped in a week and theirs did not do what I needed." }] },
+
+    { "ordinal": 5, "kind": "panel", "scene": "one-to-one", "meter": 3,
+      "narration": "Every version of the story is reasonable. Nobody was hiding anything and nobody had a reason to stop.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Three teams, three deadlines, three sensible decisions. The product is the shape of that." }] },
+
+    { "ordinal": 6, "kind": "panel", "scene": "stairwell", "meter": 4,
+      "cast": [{ "member": "priya", "mood": "neutral", "position": "left" },
+               { "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "Scheduling is starting a booking flow next month. They will need dates." },
+                  { "speaker": "maya", "kind": "speech", "text": "So there is a fourth one coming and nothing would stop it." }] },
+
+    { "ordinal": 7, "kind": "panel", "scene": "whiteboard-wall", "meter": 5,
+      "narration": "Maya writes down every meeting where a fourth picker could plausibly be spotted, and the list is short.",
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Sprint reviews are per team. The all-hands is a demo. There is no room where two teams describe what they are about to build." }] },
+
+    { "ordinal": 8, "kind": "panel", "scene": "meeting-room", "meter": 4,
+      "cast": [{ "member": "sam", "mood": "neutral", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "Add a design review before release." },
+                  { "speaker": "maya", "kind": "speech", "text": "By release it is built. Asking someone to throw away three weeks is how reviews become a formality." }] },
+
+    { "ordinal": 9, "kind": "principle", "scene": "whiteboard", "meter": 8,
+      "payload": { "title": "The product takes the shape of the organisation",
+                   "body": [
+                     "Three teams with three deadlines and no shared moment produce three of everything. This is not a failure of care — each team made a defensible local decision, and the inconsistency exists in the gaps between them where nobody is standing.",
+                     "The tempting fix is a review before release, and it does not work. By then the thing is built, so catching it means asking someone to discard finished work, which happens once before the review quietly becomes a rubber stamp.",
+                     "What the process has to catch is the moment somebody decides they need a date picker, which is weeks earlier and is a question rather than a demo. Anything that surfaces intentions rather than outputs will do it. Anything that inspects finished work will not."
+                   ] } },
+
+    { "ordinal": 10, "kind": "panel", "scene": "whiteboard-wall", "meter": 7,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "dev", "mood": "think", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "One line in a shared channel when you are about to build a shared control." },
+                  { "speaker": "dev", "kind": "speech", "text": "That costs me thirty seconds. A review costs me three weeks of rework." }] },
+
+    { "ordinal": 11, "kind": "quiz", "scene": "office-desk-cluster", "meter": 8,
+      "payload": { "question": "Three teams built three date pickers, all for sensible reasons. What is the fix?",
+                   "options": [
+                     { "key": "A", "label": "A design review before each release", "correct": false,
+                       "feedback": "It inspects finished work, so catching the fourth picker means asking someone to discard three weeks. That happens once, and then the review becomes a formality everyone passes." },
+                     { "key": "B", "label": "Something that surfaces the intention to build, weeks before the build", "correct": true,
+                       "feedback": "Right. The decision to need a date picker is where the duplication is created, and it is cheap to redirect at that point. A note in a shared channel costs thirty seconds against three weeks of rework." },
+                     { "key": "C", "label": "A component library the teams must use", "correct": false,
+                       "feedback": "Useful and not sufficient on its own — a library existed for two of these and Dev still built his own, because it did not do what he needed and his deadline was a week away." }
+                   ] } },
+
+    { "ordinal": 12, "kind": "panel", "scene": "office-openplan", "meter": 8,
+      "narration": "The scheduling team posts one line before the booking flow starts. The reply takes an afternoon and there is no fourth picker.",
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "priya", "mood": "happy", "position": "right" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "We extended the reporting one. Two days instead of a week." }] },
+
+    { "ordinal": 13, "kind": "panel", "scene": "office-empty-evening", "meter": 9,
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "The three that exist will take a year to merge. The fourth cost one message." }] },
+
+    { "ordinal": 14, "kind": "lookahead", "meter": 10,
+      "payload": { "text": "Inconsistency lives in the gaps between teams, and a process that inspects finished work arrives too late to be worth obeying. Next: when the same evidence supports three different stories." },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] }
+  ],
+
+  "revision_cards": [
+    { "front": "The product has three versions of the same control. What does that tell you about the org?",
+      "back": "That three teams had deadlines and no shared moment before building. The inconsistency sits in the gap between them, where each local decision was defensible and nobody was standing." },
+    { "front": "Why does a pre-release design review fail to prevent duplication?",
+      "back": "It inspects finished work, so catching it means asking someone to discard weeks of build. That happens once, then the review becomes a formality. Catch the intention instead, which is cheap to redirect." }
+  ],
+
+  "meta": {
+    "concepts_introduced": ["conways-law", "org-shaped-product", "process-timing", "coordination-cost"],
+    "frameworks_used": ["Catch The Intention v1.0"],
+    "situation_summary": "PM finds three date pickers built by three teams and no forum in which a fourth would be noticed before it shipped, and fixes the moment rather than adding a review"
+  }
+}

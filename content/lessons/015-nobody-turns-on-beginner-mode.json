@@ -1,0 +1,123 @@
+{
+  "_comment": [
+    "HAND-AUTHORED. Volume I · Identity · Lesson 1.",
+    "",
+    "arc_type failure_recovery.",
+    "",
+    "The fix is NOT a rename, and the lesson has to spend a frame killing that",
+    "idea explicitly because it is where every reader goes first. Renaming it",
+    "Guided Mode leaves the shared workspace showing who is in it, which is the",
+    "actual cost. The fix is removing the AUDIENCE for the admission.",
+    "",
+    "Dev is the one who refuses it, which matters: the roster's most technical",
+    "character is the one with the most to lose by being seen needing help."
+  ],
+
+  "lesson": {
+    "module_id": 7,
+    "number": 1,
+    "title": "Nobody Turns On Beginner Mode",
+    "premise_protagonist": "maya",
+    "premise_situation": "A beginner mode that measurably helps new users sits at two percent adoption because switching it on is visible to colleagues in a shared workspace",
+    "arc_type": "failure_recovery",
+    "difficulty": "L200",
+    "status": "draft"
+  },
+
+  "frames": [
+    { "ordinal": 1, "kind": "title",
+      "payload": { "kicker": "Volume I · Identity · Lesson 1",
+                   "title": "Nobody Turns On Beginner Mode",
+                   "duration": "5 min" },
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" }] },
+
+    { "ordinal": 2, "kind": "panel", "scene": "office-openplan", "meter": 5,
+      "narration": "New users struggle for about three weeks. Beginner mode cuts that to four days for anyone who uses it.",
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Tested it with nine people. Every one of them got there faster." }] },
+
+    { "ordinal": 3, "kind": "device", "scene": "office-desk-cluster", "meter": -4,
+      "narration": "Five weeks after launch.",
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" }],
+      "payload": { "title": "Beginner mode adoption",
+                   "rows": [["Eligible new users", "1,870"],
+                            ["Turned it on", "2%"],
+                            ["Turned it on then off within a day", "61% of those"],
+                            ["Time to competence, users of it", "4 days"]] } },
+
+    { "ordinal": 4, "kind": "panel", "scene": "office-desk-cluster", "meter": -5,
+      "cast": [{ "member": "maya", "mood": "worried", "position": "mid" },
+               { "member": "sam", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "sam", "kind": "speech", "text": "Two percent. Is it hidden?" },
+                  { "speaker": "maya", "kind": "speech", "text": "It is the second item in the menu with a banner pointing at it." }] },
+
+    { "ordinal": 5, "kind": "panel", "scene": "one-to-one", "meter": -2,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "dev", "mood": "worried", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "You said the first fortnight was rough. Why not switch it on?" },
+                  { "speaker": "dev", "kind": "speech", "text": "The workspace shows who has it enabled. I sit next to people I am supposed to be helping." }] },
+
+    { "ordinal": 6, "kind": "panel", "scene": "corridor-chat", "meter": 3,
+      "narration": "Maya asks six more new joiners the same question and gets six versions of the same answer.",
+      "cast": [{ "member": "maya", "mood": "shock", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Nobody said the mode was bad. They said what having it on would mean." }] },
+
+    { "ordinal": 7, "kind": "panel", "scene": "meeting-room", "meter": 4,
+      "cast": [{ "member": "priya", "mood": "think", "position": "left" },
+               { "member": "maya", "mood": "neutral", "position": "mid" }],
+      "bubbles": [{ "speaker": "priya", "kind": "speech", "text": "So call it Guided Mode and the problem goes away." },
+                  { "speaker": "maya", "kind": "speech", "text": "The name is not what they are worried about. The workspace list is." }] },
+
+    { "ordinal": 8, "kind": "panel", "scene": "whiteboard-wall", "meter": 6,
+      "narration": "Renaming it moves the label. The colleague can still see who is in the list, and the list is the whole problem.",
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Whatever we call it, they are asking to be counted as the one who needed it." }] },
+
+    { "ordinal": 9, "kind": "principle", "scene": "whiteboard", "meter": 8,
+      "payload": { "title": "People refuse what contradicts how they are seen",
+                   "body": [
+                     "A feature is not only what it does. It is also what using it says about the person using it, and if that statement is expensive enough they will pay in wasted time rather than make it.",
+                     "The price is set by the audience, not by the feature. The same mode is free to enable on a private account and costly in a shared workspace where colleagues can see the setting, which is why adoption looked fine in testing with nine individuals.",
+                     "So the fix is rarely a rename. A better label still leaves the audience in place. Remove the audience — make the setting invisible to others, or on by default so it says nothing about anyone — and the cost disappears without touching what the feature does."
+                   ] } },
+
+    { "ordinal": 10, "kind": "panel", "scene": "meeting-room", "meter": 7,
+      "cast": [{ "member": "maya", "mood": "neutral", "position": "mid" },
+               { "member": "dev", "mood": "neutral", "position": "right" }],
+      "bubbles": [{ "speaker": "maya", "kind": "speech", "text": "What if it is on for everyone for the first month and nobody can see who has it?" },
+                  { "speaker": "dev", "kind": "speech", "text": "Then there is nothing to admit." }] },
+
+    { "ordinal": 11, "kind": "quiz", "scene": "office-desk-cluster", "meter": 8,
+      "payload": { "question": "Beginner mode cuts ramp-up from three weeks to four days and 2 percent enable it. What is the barrier?",
+                   "options": [
+                     { "key": "A", "label": "Users cannot find the setting", "correct": false,
+                       "feedback": "It is the second item in the menu with a banner pointing at it, and 61 percent of the people who did enable it turned it off within a day. They found it. They chose against it." },
+                     { "key": "B", "label": "Enabling it tells colleagues something the user does not want said", "correct": true,
+                       "feedback": "Right. The workspace shows who has it on, so the setting is a public statement. The cost is set by the audience rather than by the feature, which is why it tested fine with nine individuals." },
+                     { "key": "C", "label": "The name sounds condescending", "correct": false,
+                       "feedback": "The name makes it worse and is not the mechanism. Renaming it moves the label while leaving the workspace list intact, and the list is what colleagues actually read." }
+                   ] } },
+
+    { "ordinal": 12, "kind": "panel", "scene": "office-empty-evening", "meter": 9,
+      "narration": "It goes on by default for the first thirty days and disappears from the workspace list. Ramp-up drops to five days across everyone.",
+      "cast": [{ "member": "maya", "mood": "proud", "position": "mid" }],
+      "bubbles": [{ "speaker": "maya", "kind": "thought", "text": "Same feature. We stopped asking people to put their hand up." }] },
+
+    { "ordinal": 13, "kind": "lookahead", "meter": 10,
+      "payload": { "text": "The cost of using a feature is set by who can see you using it. Next: when the identity a product confers is part of what customers are buying, and what a cheaper tier would do to it." },
+      "cast": [{ "member": "maya", "mood": "think", "position": "mid" }] }
+  ],
+
+  "revision_cards": [
+    { "front": "A feature that measurably helps sits at 2 percent adoption. What should you check before the design?",
+      "back": "Who else can see that it is switched on. If using it makes a statement about the user to an audience they care about, they will pay in wasted time rather than make that statement." },
+    { "front": "Why is renaming usually the wrong fix for an identity barrier?",
+      "back": "A better label still leaves the audience in place. The colleague reads the workspace list, not the wording. Removing the audience — invisible setting, or on by default — costs the statement nothing to make." }
+  ],
+
+  "meta": {
+    "concepts_introduced": ["identity-cost", "social-visibility", "adoption-barrier", "default-as-cover"],
+    "frameworks_used": ["Who Is Watching v1.0"],
+    "situation_summary": "PM finds a beginner mode that cuts ramp-up from three weeks to four days is refused because a shared workspace shows colleagues who has it enabled"
+  }
+}
