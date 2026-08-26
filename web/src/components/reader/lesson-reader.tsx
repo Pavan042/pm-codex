@@ -16,7 +16,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import type { Frame, Lesson } from '@/lib/types';
-import { BUBBLE_GAP, FIG_MAX_W, FIG_PCT, REF_H, sceneFallback } from './scene-fallbacks';
+import { BUBBLE_GAP, FIG_MAX_W, FIG_PCT, REF_H, REF_W, sceneFallback } from './scene-fallbacks';
 import './reader.css';
 
 export type LessonLink = { id: number; number: number | null; title: string };
@@ -133,28 +133,17 @@ export function LessonReader({
   const { i, rungs, answer, done, blocked } = state;
   const [portrait, setPortrait] = useState(false);
 
-  // MATCH THE STAGE TO THE DEVICE, once, on mount.
+  // NO AUTOMATIC PORTRAIT. A previous version defaulted phones to 9:16 to give
+  // the cards room, and it was wrong for a measurable reason: cropping a 16:9
+  // scene to 9:16 magnifies the room 1.41x while the width clamp shrinks the
+  // cast, so cast-to-scene proportion lands at 0.20 of what 16:9 gives. That is
+  // the "the chair is bigger than the character" effect, and no amount of figure
+  // tuning fixes it — the room itself is the wrong size.
   //
-  // 16:9 is right on a desktop and close to unusable on a phone held upright: at
-  // 375px wide the stage is 343x193, and a framework card with three rungs needs
-  // roughly twice that. It scrolls inside a 193px box, which is why the cards
-  // read as cut off rather than as scrollable.
-  //
-  // Rotating to 9:16 gives 343x610 — the same stage, three times the height. It
-  // was already one tap away and nobody would think to look, and until the figure
-  // sizing was fixed it also overlapped the cast, so the default stayed wrong in
-  // both directions.
-  //
-  // Set in an effect rather than in useState's initialiser because it reads
-  // `window`, which does not exist during the server render. Deliberately does
-  // NOT re-run on rotate: once a reader has touched the toggle, the app should
-  // stop having opinions.
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    if (window.matchMedia('(max-width: 820px) and (orientation: portrait)').matches) {
-      setPortrait(true);
-    }
-  }, []);
+  // The cards get their height from the frame kind instead (see `.stage.roomy`
+  // in reader.css), because a card frame dims its scene to near-invisible and so
+  // pays no coherence cost at all. 9:16 stays available on the toggle.
+
 
   // The refusal flash needs no state and no timer: the hint carries a one-shot
   // CSS animation and is keyed on the reducer's `blocked` counter, so each
@@ -167,6 +156,11 @@ export function LessonReader({
   const frame: Frame | undefined = frames[i];
   const payload = frame?.payload ?? {};
   const isPlate = frame?.kind === 'title' || frame?.kind === 'lookahead';
+  // A full-screen card frame. Its scene is dimmed to near-invisible behind the
+  // card, which is exactly why it can afford a taller stage on a phone where a
+  // story frame cannot — there is no cast and no room proportion to preserve.
+  const isCard =
+    frame?.kind === 'principle' || frame?.kind === 'framework' || frame?.kind === 'quiz';
 
   // ---- bubble layout (ported) ----
   const layout = useCallback(() => {
@@ -183,32 +177,29 @@ export function LessonReader({
 
     // ---- figure sizing ----
     // A SEPARATE PASS, because a figure without a bubble still has to be sized.
-    // Folding this into the bubble loop below reintroduces the bug it was moved
-    // here to fix: that loop skips any cast member who is not speaking, so a
-    // silent character would keep whatever height it was given when its image
-    // loaded — which is wrong the moment the stage changes shape.
+    // The bubble loop below skips anyone who is not speaking, so folding sizing
+    // into it would leave silent characters at a stale height.
+    //
+    // ONE SHRINK FACTOR FOR EVERY FIGURE, computed from the stage and the
+    // reference cutout only. The first version of this clamped each image
+    // against its own rendered width, which divides by that image's aspect
+    // ratio — and since the cutouts run 152 to 368 px wide against a near
+    // constant height, a character visibly changed size when they raised their
+    // arms. See REF_W for why that is forbidden rather than merely untidy.
+    //
+    // Because `shrink` depends on nothing but stage dimensions, relative heights
+    // are preserved exactly and no figure changes size between frames.
+    const refHeightPx = (FIG_PCT / 100) * stage.clientHeight;
+    const refWidthPx = refHeightPx * (REF_W / REF_H);
+    const shrink = Math.min(1, (FIG_MAX_W * stage.clientWidth) / refWidthPx);
+
     for (const w of wraps) {
       const img = w.querySelector('img');
       if (!img) continue;
-
-      // Sized on every layout rather than once in onLoad. The height was set
-      // when the image loaded and never revisited, so toggling 16:9 to 9:16 left
-      // every figure at 66% of a stage that had just become nearly twice as
-      // tall. On a phone that rendered each character at roughly half the stage
-      // width, and two of them simply overlapped.
       const nH = img.naturalHeight || REF_H;
-      const nW = img.naturalWidth || 0;
-      let hPct = (nH / REF_H) * FIG_PCT;
-
-      // Cap against stage WIDTH too. FIG_PCT keeps the roster's relative heights
-      // — a 632px Sam stays taller than a 594px Maya — and says nothing about
-      // whether two of them fit beside each other. Never binds on 16:9, so that
-      // case is untouched.
-      if (nW) {
-        const maxWidthPx = stage.clientWidth * FIG_MAX_W;
-        const maxHeightPx = maxWidthPx * (nH / nW);
-        hPct = Math.min(hPct, (maxHeightPx / stage.clientHeight) * 100);
-      }
+      // Height against the shared denominator keeps a 633px Sam taller than a
+      // 594px Maya. `shrink` is the same number for both, so that ratio holds.
+      const hPct = (nH / REF_H) * FIG_PCT * shrink;
       img.style.height = `${hPct}%`;
       w.dataset.hpct = String(hPct);
     }
@@ -415,7 +406,7 @@ export function LessonReader({
           those is invalid. Keyboard users get the window-level arrow handlers. */}
       <div
         ref={stageRef}
-        className={`stage${portrait ? ' portrait' : ''}`}
+        className={`stage${portrait ? ' portrait' : ''}${isCard ? ' roomy' : ''}`}
         onClick={advance}
         aria-label={`Lesson frame ${i + 1} of ${frames.length}`}
       >

@@ -84,16 +84,42 @@ export const FIG_PCT = 66;
 export const BUBBLE_GAP = 2.5;
 
 /**
- * The widest a single figure may be, as a fraction of stage WIDTH.
+ * How much stage WIDTH the reference figure may occupy.
  *
- * FIG_PCT alone is denominated in stage HEIGHT, which is correct for keeping the
- * roster's relative heights but says nothing about whether two figures fit side
- * by side. On 16:9 that never mattered — a figure lands around 16% of the width.
- * Rotate the stage to 9:16 and the same 66% of a much taller box becomes roughly
- * HALF the width, so two characters overlap and three are unreadable.
+ * FIG_PCT alone is denominated in stage HEIGHT, which is what keeps the roster's
+ * relative heights, and says nothing about whether two figures fit side by side.
+ * On 16:9 that never mattered — a figure lands around 19% of the width. Rotate to
+ * 9:16 and the same 66% of a much taller box becomes roughly half the width, so
+ * two characters overlap.
  *
- * 0.3 leaves room for the three standing positions (left, mid, right) plus gaps.
- * It is a ceiling rather than a target: on 16:9 it never binds, so the roster
- * scaling is untouched there.
+ * READ REF_W BELOW BEFORE CHANGING HOW THIS IS APPLIED. It must scale every
+ * figure by ONE shared factor, never per-image.
  */
-export const FIG_MAX_W = 0.3;
+export const FIG_MAX_W = 0.34;
+
+/**
+ * Reference figure WIDTH, the companion to REF_H — and the whole point is that
+ * it is a constant rather than each cutout's own width.
+ *
+ * THIS EXISTS BECAUSE THE OBVIOUS VERSION IS A BUG THAT SHIPPED. Clamping each
+ * figure against its own rendered width divides by that image's aspect ratio,
+ * and the cutouts are 152 to 368 px wide against a near-constant 591 to 633 px
+ * tall. So a wide pose gets clamped over twice as hard as a narrow one, and a
+ * character visibly shrinks when they raise their arms — Maya at 175 px wide
+ * neutral against 313 px happy, Sam at 221 against 368.
+ *
+ * That is the failure the decisions table already forbids: "Cast scaled by
+ * HEIGHT, never width", and "by a shared factor, not to a common height". The
+ * clamp has to obey it too.
+ *
+ * So the shrink factor is computed once from REF_W/REF_H and applied to every
+ * figure equally. It depends only on the stage's dimensions — never on which
+ * cutouts a frame happens to contain — so relative heights survive exactly and
+ * nothing changes size between frames.
+ *
+ * 300 sits above the 85th percentile of real cutout widths rather than at the
+ * 368 px maximum: pinning it to the widest arms-up pose would shrink every
+ * ordinary frame to accommodate a rare one. At 300 the two widest poses still
+ * fit side by side.
+ */
+export const REF_W = 300;

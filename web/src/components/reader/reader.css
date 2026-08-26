@@ -67,6 +67,24 @@
   max-width: 460px;
 }
 
+/* CARD FRAMES GET HEIGHT ON A PHONE, and only card frames.
+   At 375px the 16:9 stage is 343x193, and a framework card with three rungs
+   needs roughly twice that — so the cards read as cut off rather than as
+   scrollable, which is what a reader actually reported.
+   The obvious fix, defaulting phones to 9:16, is worse and measurably so:
+   cropping a 16:9 scene into a 9:16 box magnifies the room 1.41x while the cast
+   must shrink to fit the width, landing cast-to-scene proportion at 0.20 of its
+   16:9 value. Furniture ends up larger than the characters.
+   A card frame has no such cost. It dims its scene to near-invisible and shows
+   no cast, so there is no proportion left to get wrong, and the height is free.
+   Applied only where the stage is genuinely too short — a phone held upright. */
+@media (max-width: 820px) and (orientation: portrait) {
+  .codex-reader .stage.roomy:not(.portrait) {
+    aspect-ratio: auto;
+    height: min(74vh, 560px);
+  }
+}
+
 .codex-reader .scene {
   position: absolute;
   inset: 0;
