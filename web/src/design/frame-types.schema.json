@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PM Codex lesson document",
+  "description": "A lesson is an ordered list of authored frames. Frame layouts are chosen by `type`; the player must not invent layouts. Coordinates for scene bubbles are authored per frame because they are composed against the illustration.",
+  "type": "object",
+  "required": ["id", "volume", "topic", "title", "shape", "minutes", "frames"],
+  "properties": {
+    "id": { "type": "string", "examples": ["nobody-turns-on-beginner-mode"] },
+    "number": { "type": "integer", "description": "Position in the volume, 1-based" },
+    "volume": { "type": "integer", "minimum": 1, "maximum": 9 },
+    "topic": {
+      "type": "string",
+      "description": "Drives the topic tint pair on shelf cards",
+      "enum": ["Identity", "Why Humans Change", "Value", "Trust", "Systems", "Seeing Reality", "Human Systems", "Synthesis", "Capstone", "Jobs & Progress", "Decision Making", "Attention"]
+    },
+    "title": { "type": "string" },
+    "standfirst": { "type": "string", "description": "One-line hook, shown on the opening frame" },
+    "question": { "type": "string", "description": "The lesson's dilemma in one line; shown on shelf cards in Newsreader italic" },
+    "shape": { "type": "string", "enum": ["Investigation", "Dilemma", "Failure & recovery", "Two paths", "Historical", "Teardown"] },
+    "depth": { "type": "string", "enum": ["Foundations", "Core", "Practitioner"] },
+    "minutes": { "type": "integer" },
+    "judgmentCeiling": { "type": "integer", "description": "Sum of positive deltas; the meter scale is drawn from 0 to this, rounded up to a multiple of 10", "default": 30 },
+    "frames": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/frame" }
+    }
+  },
+  "$defs": {
+    "act": {
+      "type": "string",
+      "description": "Shown in the control bar's left cell",
+      "enum": ["Opening", "The setup", "The evidence", "You make the call", "What happened", "Complete"]
+    },
+    "judgmentDelta": {
+      "type": "object",
+      "description": "Omit entirely on frames that do not move the meter",
+      "required": ["value", "reason"],
+      "properties": {
+        "value": { "type": "integer", "description": "Signed. Positive = gain (amber fill, ink chip), negative = loss (coral fill, coral chip)" },
+        "reason": { "type": "string", "description": "One short lower-case clause, shown under the rail in Newsreader italic. e.g. 'you read the audience, not the label'" },
+        "awardedOn": { "type": "string", "enum": ["enter", "choice"], "default": "enter", "description": "'choice' frames show the delta as a dashed pending fill until the reader locks in" }
+      }
+    },
+    "artwork": {
+      "type": "object",
+      "description": "Every frame that shows illustration. Two crops of one scene plus a focal point.",
+      "required": ["src16x9", "src9x16", "alt"],
+      "properties": {
+        "src16x9": { "type": "string" },
+        "src9x16": { "type": "string" },
+        "lqip": { "type": "string", "description": "Base64 or tiny URL for the transition placeholder" },
+        "focal": {
+          "type": "object",
+          "description": "Fractional coordinates of the character's head, for intermediate aspect crops",
+          "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+        },
+        "cutout": { "type": "boolean", "default": false, "description": "True for character-only art with a transparent background (opening/complete frames compose it over their own floor band)" },
+        "alt": { "type": "string" }
+      }
+    },
+    "frame": {
+      "oneOf": [
+        { "$ref": "#/$defs/openingFrame" },
+        { "$ref": "#/$defs/sceneFrame" },
+        { "$ref": "#/$defs/evidenceFrame" },
+        { "$ref": "#/$defs/decisionFrame" },
+        { "$ref": "#/$defs/principleFrame" },
+        { "$ref": "#/$defs/completeFrame" }
+      ]
+    },
+    "openingFrame": {
+      "type": "object",
+      "required": ["type", "act", "title", "artwork"],
+      "properties": {
+        "type": { "const": "opening" },
+        "act": { "$ref": "#/$defs/act" },
+        "eyebrow": { "type": "string", "description": "Defaults to 'Volume {N} · {topic} · Lesson {number}'" },
+        "title": { "type": "string" },
+        "standfirst": { "type": "string" },
+        "cta": { "type": "string", "default": "Begin" },
+        "artwork": { "$ref": "#/$defs/artwork" }
+      }
+    },
+    "sceneFrame": {
+      "type": "object",
+      "description": "Art-led. Bubbles are composed against the illustration, so each carries its own position.",
+      "required": ["type", "act", "artwork", "bubbles"],
+      "properties": {
+        "type": { "const": "scene" },
+        "act": { "$ref": "#/$defs/act" },
+        "artwork": { "$ref": "#/$defs/artwork" },
+        "judgmentDelta": { "$ref": "#/$defs/judgmentDelta" },
+        "bubbles": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "required": ["kind", "text", "at"],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["narration", "dialogue"],
+                "description": "narration = butter #f5d76e, Newsreader italic, no tail. dialogue = white, Bricolage, tail toward the speaker."
+              },
+              "text": { "type": "string", "maxLength": 200 },
+              "at": {
+                "type": "object",
+                "description": "Fractional position of the bubble's anchor corner within the stage, per aspect. Authored, not computed.",
+                "properties": {
+                  "x": { "type": "number" },
+                  "y": { "type": "number" },
+                  "anchor": { "type": "string", "enum": ["top-left", "top-right", "bottom-left", "bottom-right"] },
+                  "tail": { "type": "string", "enum": ["none", "bottom-left", "bottom-right", "top-left", "top-right"], "default": "none" }
+                }
+              },
+              "maxWidth": { "type": "integer", "description": "px at 16:9 design width; narration ~420, dialogue ~300" }
+            }
+          }
+        }
+      }
+    },
+    "evidenceFrame": {
+      "type": "object",
+      "description": "Art plus a paper data card. Rows are a fixed structure — never free HTML.",
+      "required": ["type", "act", "artwork", "dataCard"],
+      "properties": {
+        "type": { "const": "evidence" },
+        "act": { "$ref": "#/$defs/act" },
+        "artwork": { "$ref": "#/$defs/artwork" },
+        "judgmentDelta": { "$ref": "#/$defs/judgmentDelta" },
+        "bubbles": { "type": "array", "items": { "$ref": "#/$defs/sceneFrame/properties/bubbles/items" }, "maxItems": 1 },
+        "dataCard": {
+          "type": "object",
+          "required": ["title", "rows"],
+          "properties": {
+            "title": { "type": "string", "description": "Uppercase mono on the ink header bar" },
+            "meta": { "type": "string", "description": "Right side of the header, e.g. 'wk 5'" },
+            "rows": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 6,
+              "items": {
+                "type": "object",
+                "required": ["label", "value"],
+                "properties": {
+                  "label": { "type": "string" },
+                  "value": { "type": "string" },
+                  "emphasis": { "type": "boolean", "default": false, "description": "The row that matters: label goes 700 ink" },
+                  "tone": { "type": "string", "enum": ["neutral", "bad", "good"], "default": "neutral", "description": "Colors the value: ink / coral-deep / green" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "decisionFrame": {
+      "type": "object",
+      "description": "Frame 9 in a 13-frame lesson. Advance is locked until an option is committed. Correctness is never shown here.",
+      "required": ["type", "act", "question", "options", "judgmentDelta"],
+      "properties": {
+        "type": { "const": "decision" },
+        "act": { "const": "You make the call" },
+        "eyebrow": { "type": "string", "default": "Your call" },
+        "question": { "type": "string" },
+        "hint": { "type": "string", "default": "The story does not tell you first." },
+        "commitLabel": { "type": "string", "default": "Lock it in" },
+        "artwork": { "$ref": "#/$defs/artwork" },
+        "judgmentDelta": { "$ref": "#/$defs/judgmentDelta" },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["id", "text"],
+            "properties": {
+              "id": { "type": "string" },
+              "text": { "type": "string", "maxLength": 120 },
+              "readsEvidence": { "type": "boolean", "description": "Whether this choice reflects reading the evidence correctly. Scores the frame; NOT surfaced as right/wrong in the UI — the following frames do that work." },
+              "followUp": { "type": "string", "description": "Optional one-line acknowledgement shown in the reason slot after locking in" }
+            }
+          }
+        }
+      }
+    },
+    "principleFrame": {
+      "type": "object",
+      "description": "Split stage: prose on ink, artwork at full brightness in its own column. Prose must never be set over dimmed art.",
+      "required": ["type", "act", "heading", "body"],
+      "properties": {
+        "type": { "const": "principle" },
+        "act": { "$ref": "#/$defs/act" },
+        "eyebrow": { "type": "string", "default": "Codex principle" },
+        "heading": { "type": "string", "description": "The principle as a sentence" },
+        "body": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 3, "description": "Paragraphs, Newsreader roman, 52ch measure" },
+        "takeaway": { "type": "string", "description": "Pinned to the bottom in the amber-washed callout" },
+        "artwork": { "$ref": "#/$defs/artwork" },
+        "judgmentDelta": { "$ref": "#/$defs/judgmentDelta" }
+      }
+    },
+    "completeFrame": {
+      "type": "object",
+      "description": "Paper stage. The score is the content; the next lesson is the loudest element.",
+      "required": ["type", "act", "title"],
+      "properties": {
+        "type": { "const": "complete" },
+        "act": { "const": "Complete" },
+        "eyebrow": { "type": "string", "default": "Lesson complete" },
+        "title": { "type": "string" },
+        "closing": { "type": "string", "description": "Newsreader italic; bridges to the next lesson" },
+        "nextLesson": {
+          "type": "object",
+          "properties": { "id": { "type": "string" }, "title": { "type": "string" } }
+        },
+        "artwork": { "$ref": "#/$defs/artwork" }
+      }
+    }
+  }
+}

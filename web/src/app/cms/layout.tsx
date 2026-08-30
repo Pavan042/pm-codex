@@ -11,7 +11,7 @@ export default function CmsLayout({ children }: { children: React.ReactNode }) {
   assertCmsOpen();
 
   return (
-    <div className="min-h-screen bg-stage">
+    <div className="min-h-screen bg-stage text-ink">
       <header className="border-b border-edge bg-chrome/60 backdrop-blur sticky top-0 z-20">
         <div className="mx-auto max-w-7xl px-6 h-14 flex items-center gap-6">
           <Link href="/cms" className="display text-ink text-[15px]">Codex CMS</Link>
