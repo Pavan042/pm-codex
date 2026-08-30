@@ -1,28 +1,75 @@
 @import "tailwindcss";
 
 /* ============================================================
-   Design tokens — M5 R1.1.
-   The reference values in the spec are calibration, not literal
-   tokens; these are those values promoted to tokens, so there is
-   one place to change them.
+   The Codex design tokens.
+
+   GENERATED — edit src/design/tokens.json and run `npm run tokens`.
+   Every colour, size, radius and shadow the learner-facing site
+   uses comes from here.
+   ============================================================ */
+@import "./tokens.css";
+
+/* ------------------------------------------------------------
+   The one intentional override of a generated token.
+
+   tokens.json names the font families literally ("Bricolage
+   Grotesque", ...) because it is a design document and does not
+   know about the app's font loader. next/font self-hosts those
+   same families and exposes them as CSS variables, so the stacks
+   are re-pointed at the loaded faces here. The families are
+   unchanged; only where they are fetched from is.
+   ------------------------------------------------------------ */
+:root {
+  --font-display: var(--font-display-stack), "Helvetica Neue", sans-serif;
+  --font-mono: var(--font-mono-stack), ui-monospace, monospace;
+  --font-editorial: var(--font-editorial-stack), Georgia, serif;
+}
+
+/* ============================================================
+   CMS tokens — the editorial surface, in the Codex language.
+
+   The CMS is built from Tailwind utility classes (bg-chrome,
+   text-dim, border-edge and so on), roughly 450 of them across
+   fifteen files. Rather than rewrite every one, the tokens those
+   classes resolve to are re-pointed at the paper palette: the
+   whole tool changes language from this block alone.
+
+   The RELATIONSHIPS are preserved, which is why this works at
+   all. On the old dark surface a panel was lighter than the page
+   and an input darker than the panel; on paper a panel is white
+   (still lighter than the page) and an input a warm tint (still
+   recessed). Every utility keeps meaning what it meant.
+
+   These deliberately do NOT reuse --paper/--ink directly. The
+   indirection is the point: the CMS can diverge from the reader
+   later by editing this block, without touching a component.
    ============================================================ */
 :root {
-  --stage:      #0C0F14;   /* near-black. A desaturated scene is the brightest thing on it */
-  --chrome:     #1C242E;   /* panels, cards, nav */
-  --chrome-2:   #161D26;   /* a step below chrome, for insets */
-  --edge:       #2A3543;   /* hairlines, borders */
-  --text:       #E8EEF5;
-  --dim:        #8494A5;
-  --accent:     #8B7BF0;
-  --accent-deep:#5B47D6;
-  --narration:  #F5E27A;
-  --narration-ink: #221E08;
-  --success:    #35C48A;
-  --warn:       #E8A93B;
-  --error:      #E4585B;
+  --stage:      #fbf7f0;   /* page ground — paper */
+  --chrome:     #ffffff;   /* panels, cards, nav */
+  --chrome-2:   #faf5ec;   /* a step below chrome, for insets */
+  --edge:       #e2dbcd;   /* hairlines, borders */
+  --text:       #14110f;   /* primary ink */
+  --dim:        #5d564e;   /* secondary */
 
-  --background: var(--stage);
-  --foreground: var(--text);
+  /* Accent is --coral-deep rather than --coral. The design uses
+     #ff6b4a for a marketing pill with white text, which is 2.9:1
+     — fine for a homepage CTA, not for a tool where the same
+     token is also used as link TEXT fifteen times. #c9552f clears
+     4.5:1 in both roles. */
+  --accent:     #c9552f;
+  --accent-deep:#a8431f;
+
+  --narration:  #f5d76e;
+  --narration-ink: #231d0c;
+
+  /* Status colours are the ones that carry meaning at a glance,
+     so each is chosen to work as text AND as a /10 wash behind
+     text. --warn is --amber-ink, not --amber: amber on white is
+     unreadable at 12px. */
+  --success:    #0b8f6d;
+  --warn:       #8a6410;
+  --error:      #b3401f;
 }
 
 @theme inline {
@@ -39,37 +86,71 @@
   --color-warn: var(--warn);
   --color-error: var(--error);
 
-  --font-sans: var(--font-sans-stack);
+  --font-sans: var(--font-display-stack);
   --font-mono: var(--font-mono-stack);
-  --font-display: var(--font-display-stack);
+  --font-display: var(--font-editorial-stack);
 }
 
+/* The learner-facing default. The CMS sets its own dark ground on
+   its layout wrapper, so this does not leak into it. */
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans-stack), system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-display);
 }
 
-/* M5 R1.3: mono is apparatus — counters, kickers, eyebrows, pills.
-   It should never be mistaken for content. */
+/* Mono is apparatus — counters, kickers, eyebrows, pills. It should
+   never be mistaken for content. Used by the CMS. */
 .eyebrow {
-  font-family: var(--font-mono-stack), ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: .14em;
   text-transform: uppercase;
   color: var(--dim);
 }
 
-/* M5 R1.3: display serif is where the product's voice lives. */
 .display {
-  font-family: var(--font-display-stack), Georgia, serif;
-  font-weight: 600;
-  letter-spacing: -.01em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -.02em;
 }
 
-/* M5 R2.3: interface motion is 200-400ms, ease-out, enter only.
-   The Judgment meter is the one sanctioned exception at ~550ms and
-   lives in the renderer, not here. */
+/* ------------------------------------------------------------
+   The design's signature, applied to the CMS.
+
+   Hard offsets with no blur, and pill radii on the thing that
+   commits. Two rules rather than a restyle: the token remap above
+   already carries the palette and the type, and this is what makes
+   the tool feel like the same object as the reader rather than a
+   differently-coloured admin panel.
+   ------------------------------------------------------------ */
+.cms-primary {
+  border-radius: 999px;
+  box-shadow: 0 3px 0 var(--accent-deep);
+}
+.cms-primary:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--accent-deep);
+}
+.cms-primary:disabled {
+  box-shadow: none;
+  transform: none;
+}
+
+/* Visually hidden, still read aloud. The judgment pill uses this to
+   say what its number means. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .enter { animation: enter 260ms cubic-bezier(.22,.61,.36,1) both; }
 }

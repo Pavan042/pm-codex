@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { LessonReader } from '@/components/reader/lesson-reader';
+import { LessonPlayer } from '@/components/player/player';
+import { adaptLesson } from '@/lib/codex/adapt';
 import { STATUS_TRANSITIONS, getCmsLesson } from '@/lib/cms';
 import { getLessonAssets, getLessonForReview, getLessonNeighbours } from '@/lib/lessons';
 import { statusAction, visibilityAction } from '../../actions';
@@ -83,16 +84,31 @@ export default async function LessonReviewPage({ params }: Props) {
         </div>
       )}
 
-      <LessonReader
-        lesson={lesson}
-        scenes={assets.scenes}
-        cast={assets.cast}
-        next={neighbours.next}
-        homeHref="/cms"
-        lessonHrefBase="/cms/lessons"
-        homeLabel="Back to CMS"
-        showFrameNote
-      />
+      {/* The learner's player, on the learner's paper ground, inside the CMS
+          chrome. It MUST be this component and not a review-only variant — the
+          whole value of this page is catching what only the real renderer shows.
+          The one thing lost against the old preview is the per-frame kind/scene
+          note; the missing-scenes banner above covers the case that mattered. */}
+      <div className="overflow-hidden rounded-xl border border-edge">
+        <LessonPlayer
+          lesson={adaptLesson({
+            lesson,
+            scenes: assets.scenes,
+            cast: assets.cast,
+            topic: lesson.topic ?? meta.moduleTitle ?? null,
+            volumeNumber: lesson.volumeNumber ?? null,
+            volumeTitle: lesson.volumeTitle ?? meta.volumeTitle ?? null,
+            difficulty: lesson.difficulty ?? null,
+            minutes: null,
+            next: neighbours.next
+              ? { id: neighbours.next.id, title: neighbours.next.title }
+              : null,
+          })}
+          homeHref="/cms"
+          nextHref={neighbours.next ? `/cms/lessons/${neighbours.next.id}` : null}
+          progressScope="codex-review"
+        />
+      </div>
 
       {/* The publish controls sit BELOW the frames on purpose: the review gate in
           ARCHITECTURE.md is a human having looked at the lesson, so the button

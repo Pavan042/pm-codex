@@ -1,0 +1,524 @@
+/*
+ * The homepage — design handoff section C, direction 3a.
+ *
+ * "Player first, words second": the live frame runs full width at the top so
+ * the mechanic is the first thing seen, and the pitch sits underneath it. Same
+ * rule as player.css — every value is a token from src/app/tokens.css, and the
+ * only literals are media-query widths, which cannot read var().
+ */
+
+.hm {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-display);
+  min-height: 100vh;
+}
+
+.hm-shell { max-width: 1320px; margin: 0 auto; }
+
+.hm-pad { padding-left: var(--page-gutter); padding-right: var(--page-gutter); }
+
+/* ==================================================================== nav = */
+
+.hm-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-20);
+  padding-top: var(--space-20);
+  padding-bottom: var(--space-20);
+}
+
+.hm-brand { display: flex; align-items: center; gap: var(--space-11); }
+.hm-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-md);
+  background: var(--ink);
+  color: var(--amber);
+  font: 800 14px / 30px var(--font-display);
+  text-align: center;
+}
+.hm-wordmark {
+  font: 700 17px / 1 var(--font-display);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.hm-navlinks {
+  display: flex;
+  align-items: center;
+  gap: var(--space-26);
+  font: 500 14px / 1 var(--font-display);
+  color: var(--ink-60);
+}
+.hm-navlinks a { color: inherit; text-decoration: none; }
+.hm-navlinks a:hover { color: var(--ink); }
+
+.hm-cta-coral {
+  padding: 12px 20px;
+  border-radius: var(--radius-pill);
+  background: var(--coral);
+  color: #fff;
+  font: 700 14px / 1 var(--font-display);
+  box-shadow: var(--shadow-button-coral);
+  text-decoration: none;
+}
+
+/* ============================================================ the player = */
+
+.hm-player-wrap { padding-top: var(--space-16); }
+
+.hm-player {
+  position: relative;
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+  background: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow: var(--shadow-frame-desktop);
+}
+
+.hm-player-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  padding: var(--space-12) var(--space-18);
+  font: 500 11px / 1 var(--font-mono);
+  color: var(--ink-50);
+}
+.hm-player-bar b { color: var(--violet-soft); font-weight: 500; }
+/* The left label is two words and must stay on one line. On a 375px phone the
+   volume string beside it took the room and broke "All lessons" across two
+   11px lines inside a bar built for one. The volume line is the half that can
+   afford to wrap. */
+.hm-player-bar > span:first-child { white-space: nowrap; }
+
+.hm-player-progress { height: 3px; background: var(--ink-line); }
+.hm-player-progress i { display: block; height: 3px; background: var(--violet); }
+
+.hm-player-stage { position: relative; height: 400px; overflow: hidden; }
+
+.hm-player-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-9);
+  padding: var(--space-14) 0 var(--space-16);
+  background: var(--ink-black);
+}
+.hm-pbtn {
+  padding: 9px 16px;
+  border-radius: var(--radius-sm);
+  background: #1b1c1f;
+  color: var(--ink-50);
+  font: 500 12px / 1 var(--font-display);
+  text-decoration: none;
+  border: 0;
+}
+.hm-pbtn--primary { background: var(--paper); color: var(--ink); font-weight: 700; }
+
+/* ============================================================== headline = */
+
+.hm-head {
+  display: grid;
+  grid-template-columns: 1.25fr 0.75fr;
+  gap: var(--space-44);
+  align-items: end;
+  padding-top: var(--space-40);
+  padding-bottom: var(--space-26);
+}
+
+.hm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-9);
+  padding: 7px 13px;
+  border-radius: var(--radius-pill);
+  background: var(--amber-wash);
+  font: 600 12px / 1 var(--font-display);
+  color: var(--amber-ink);
+}
+
+.hm-h1 {
+  margin: var(--space-20) 0 0;
+  max-width: 20ch;
+  font: var(--type-h1-weight) var(--type-h1-size) / var(--type-h1-line) var(--font-display);
+  letter-spacing: var(--type-h1-tracking);
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.hm-standfirst {
+  margin: 0;
+  max-width: 44ch;
+  font: 400 var(--type-body-ui-size) / var(--type-body-ui-line) var(--font-display);
+  color: var(--ink-60);
+  text-wrap: pretty;
+}
+
+.hm-head-ctas {
+  display: flex;
+  align-items: center;
+  gap: var(--space-14);
+  margin-top: var(--space-26);
+  flex-wrap: wrap;
+}
+
+.hm-cta-ink {
+  padding: 15px 24px;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 14.5px / 1 var(--font-display);
+  box-shadow: var(--shadow-button-ink);
+  text-decoration: none;
+}
+.hm-cta-outline {
+  padding: 15px 22px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--rule);
+  color: var(--ink);
+  font: 600 14.5px / 1 var(--font-display);
+  text-decoration: none;
+}
+
+/* ============================================================ stats rule = */
+
+.hm-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid var(--track-dark);
+  border-bottom: 1px solid var(--track-dark);
+  margin-left: var(--page-gutter);
+  margin-right: var(--page-gutter);
+}
+.hm-stat { padding: var(--space-20) 0; }
+.hm-stat b {
+  display: block;
+  font: 800 26px / 1 var(--font-display);
+  color: var(--ink);
+}
+.hm-stat span {
+  display: block;
+  margin-top: var(--space-6);
+  font: 500 11.5px / 1 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-40);
+}
+
+/* ======================================================= how it runs ==== */
+
+.hm-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-20);
+  padding-top: var(--space-34);
+  padding-bottom: var(--space-20);
+}
+.hm-section-head h2 {
+  margin: 0;
+  font: var(--type-section-heading-weight) var(--type-section-heading-size) / 1 var(--font-display);
+  letter-spacing: var(--type-section-heading-tracking);
+  color: var(--ink);
+}
+.hm-section-note { font: 400 13.5px / 1.4 var(--font-display); color: #8b8378; }
+
+.hm-acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-16); }
+
+.hm-act {
+  border-radius: var(--radius-frame);
+  background: #fff;
+  border: 1.5px solid var(--divider);
+  overflow: hidden;
+}
+/* Was the handoff's placeholder hatch — four empty boxes in production. Now
+   the real meter arc; see components/home/meter-arc.tsx. */
+.hm-act-art {
+  aspect-ratio: 16 / 10;
+  background: var(--paper-alt);
+  border-bottom: 1px solid var(--divider);
+  color: var(--ink);
+}
+.hm-arc { display: block; width: 100%; height: 100%; }
+.hm-act-body { padding: var(--space-16) var(--space-18) var(--space-18); }
+.hm-act-frames {
+  font: 600 10.5px / 1 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-40);
+}
+.hm-act-name {
+  margin-top: var(--space-9);
+  font: 700 17px / 1.2 var(--font-display);
+  color: var(--ink);
+}
+.hm-act-delta { color: var(--green); }
+.hm-act-delta[data-sign='loss'] { color: var(--coral-deep); }
+
+/* The clause the reader will see under the rail when this delta lands, so the
+   explainer and the meter say the same words. */
+.hm-act-reason {
+  margin-top: var(--space-6);
+  font: italic 400 13.5px / 1.4 var(--font-editorial);
+  color: var(--ink-60);
+}
+.hm-act[data-decision='true'] .hm-act-reason { color: var(--ink-30); }
+
+/* The decision act is inked, so frame 9 reads as the different thing it is. */
+.hm-act[data-decision='true'] { background: var(--ink); border-color: var(--ink); }
+.hm-act[data-decision='true'] .hm-act-art {
+  background: #1b1815;
+  border-bottom-color: var(--ink-line);
+  color: var(--paper);
+}
+.hm-act[data-decision='true'] .hm-act-frames { color: var(--violet-soft); }
+.hm-act[data-decision='true'] .hm-act-name { color: var(--paper); }
+.hm-act[data-decision='true'] .hm-act-delta { color: var(--green-bright); }
+
+/* ================================================================ shelf = */
+
+.hm-filter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-9);
+  flex-wrap: wrap;
+  padding-top: var(--space-34);
+  padding-bottom: var(--space-9);
+}
+/* The second row sits under the first as a subordinate control, not a peer:
+   the generous top padding of `.hm-filter` between them would read as two
+   unrelated sections. */
+.hm-filter--sub { padding-top: var(--space-9); }
+
+.hm-filter-label {
+  font: 600 13px / 1 var(--font-display);
+  color: var(--ink);
+  margin-right: var(--space-6);
+}
+.hm-pill {
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  background: #fff;
+  border: 1.5px solid #e2dbcd;
+  font: 600 13px / 1 var(--font-display);
+  color: var(--ink-60);
+  cursor: pointer;
+}
+.hm-pill em { font-style: normal; color: var(--ink-30); margin-left: 5px; }
+.hm-pill[data-active='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.hm-pill[data-active='true'] em { color: rgba(255, 255, 255, 0.55); }
+
+.hm-shelf {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-22);
+  padding-top: var(--space-26);
+  padding-bottom: var(--space-46);
+}
+
+.hm-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: #fff;
+  border: 1.5px solid #e7e0d2;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 160ms ease-out, border-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+/* A 1px lift and a border change. No scale transforms — the handoff is explicit. */
+.hm-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--ink-20);
+  box-shadow: var(--shadow-ambient);
+}
+
+.hm-card-art {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--pattern-art-placeholder);
+  background-size: cover;
+  background-position: center;
+}
+.hm-card-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.hm-badge {
+  position: absolute;
+  top: var(--space-12);
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  font: 600 11px / 1 var(--font-mono);
+}
+.hm-badge--num { left: var(--space-12); background: rgba(251, 247, 240, 0.94); color: #3d372f; }
+.hm-badge--depth {
+  right: var(--space-12);
+  background: rgba(20, 17, 15, 0.72);
+  color: #dfd8ca;
+  font-family: var(--font-display);
+}
+
+.hm-card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: var(--space-18) var(--space-20) var(--space-20);
+}
+
+.hm-topic {
+  align-self: flex-start;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  font: 600 11.5px / 1 var(--font-display);
+  background: var(--topic-bg, var(--amber-wash));
+  color: var(--topic-ink, var(--amber-ink));
+}
+
+.hm-card-title {
+  margin: var(--space-12) 0 0;
+  font: var(--type-card-title-weight) var(--type-card-title-size) / var(--type-card-title-line)
+    var(--font-display);
+  letter-spacing: var(--type-card-title-tracking);
+  color: var(--ink);
+}
+
+.hm-card-q {
+  margin: var(--space-9) 0 0;
+  font: italic 400 14.5px / 1.5 var(--font-editorial);
+  color: #6f685f;
+}
+
+.hm-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  margin-top: var(--space-16);
+  padding-top: var(--space-14);
+  border-top: 1px dashed #e7e0d2;
+  font: 500 12.5px / 1 var(--font-mono);
+  color: var(--ink-40);
+}
+.hm-card-foot b { color: var(--green); font-weight: 500; }
+
+.hm-empty {
+  grid-column: 1 / -1;
+  padding: var(--space-44) 0;
+  text-align: center;
+  font: italic 400 16px / 1.5 var(--font-editorial);
+  color: var(--ink-40);
+}
+
+/* ============================================================== volumes = */
+
+.hm-volumes-wrap { padding-bottom: var(--space-46); }
+
+.hm-volumes {
+  border-radius: var(--radius-panel);
+  background: var(--ink);
+  padding: 38px 40px;
+}
+.hm-volumes-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-20);
+}
+.hm-volumes-head h2 {
+  margin: 0;
+  font: 700 30px / 1 var(--font-display);
+  letter-spacing: -0.025em;
+  color: var(--paper);
+}
+.hm-volumes-head span { font: 400 14px / 1 var(--font-display); color: #9a9186; }
+
+.hm-volume-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-12);
+  margin-top: var(--space-22);
+}
+
+.hm-volume {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: var(--space-16) var(--space-18);
+  border-radius: var(--radius-xl);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+/* A published volume is brighter and gets a coloured index chip; a planned one
+   stays muted with an em-dash count. */
+.hm-volume[data-published='true'] { background: rgba(255, 255, 255, 0.08); }
+
+.hm-volume-n {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-md);
+  font: 700 11.5px / 26px var(--font-mono);
+  text-align: center;
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--ink-30);
+}
+.hm-volume[data-published='true'] .hm-volume-n { background: var(--amber); color: var(--ink); }
+
+.hm-volume-name {
+  flex: 1;
+  font: 600 15px / 1.2 var(--font-display);
+  color: var(--ink-30);
+}
+.hm-volume[data-published='true'] .hm-volume-name { color: var(--paper); }
+
+.hm-volume-count { font: 500 12px var(--font-mono); color: #8b8378; }
+
+/* =============================================================== footer = */
+
+.hm-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-20);
+  padding-top: var(--space-22);
+  padding-bottom: var(--space-22);
+  border-top: 1px solid #e7e0d2;
+  font: 400 13px / 1.4 var(--font-display);
+  color: #8b8378;
+}
+.hm-footer a { color: inherit; text-decoration: none; }
+
+/* ========================================================== responsive = */
+
+@media (max-width: 1239px) {
+  .hm-shelf { grid-template-columns: repeat(2, 1fr); }
+  .hm-h1 { font-size: 48px; }
+  .hm-acts { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 1023px) {
+  .hm-pad { padding-left: var(--space-26); padding-right: var(--space-26); }
+  .hm-stats { margin-left: var(--space-26); margin-right: var(--space-26); }
+  .hm-head { grid-template-columns: 1fr; gap: var(--space-22); align-items: start; }
+  .hm-volume-grid { grid-template-columns: repeat(2, 1fr); }
+  .hm-player-stage { height: 320px; }
+}
+
+@media (max-width: 767px) {
+  .hm-pad { padding-left: var(--space-18); padding-right: var(--space-18); }
+  .hm-stats { margin-left: var(--space-18); margin-right: var(--space-18); grid-template-columns: repeat(2, 1fr); }
+  .hm-shelf { grid-template-columns: 1fr; }
+  .hm-acts { grid-template-columns: 1fr; }
+  .hm-volume-grid { grid-template-columns: 1fr; }
+  .hm-h1 { font-size: 36px; }
+  .hm-navlinks a { display: none; }
+  .hm-player-stage { height: 220px; }
+  .hm-volumes { padding: var(--space-22) var(--space-20); }
+  .hm-footer { flex-direction: column; gap: var(--space-9); }
+}

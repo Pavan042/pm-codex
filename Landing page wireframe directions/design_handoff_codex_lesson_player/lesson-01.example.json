@@ -1,0 +1,158 @@
+{
+  "id": "nobody-turns-on-beginner-mode",
+  "number": 1,
+  "volume": 1,
+  "topic": "Identity",
+  "title": "Nobody Turns On Beginner Mode",
+  "standfirst": "A feature that measurably helps new users, and almost nobody switches it on.",
+  "question": "Make it invisible to teammates, or scrap it and rebuild the first run?",
+  "shape": "Failure & recovery",
+  "depth": "Foundations",
+  "minutes": 7,
+  "judgmentCeiling": 30,
+  "frames": [
+    {
+      "type": "opening",
+      "act": "Opening",
+      "eyebrow": "Volume I · Identity · Lesson 1",
+      "title": "Nobody Turns On Beginner Mode",
+      "standfirst": "A feature that helps new users, and almost nobody switches it on.",
+      "cta": "Begin",
+      "artwork": { "src16x9": "art/l01/f01-16x9.webp", "src9x16": "art/l01/f01-9x16.webp", "cutout": true, "focal": { "x": 0.68, "y": 0.42 }, "alt": "Maya standing, arms at her sides" }
+    },
+    {
+      "type": "scene",
+      "act": "The setup",
+      "artwork": { "src16x9": "art/l01/f02-16x9.webp", "src9x16": "art/l01/f02-9x16.webp", "focal": { "x": 0.5, "y": 0.46 }, "alt": "Maya in the open-plan office, hands on hips" },
+      "judgmentDelta": { "value": 5, "reason": "you read the setup", "awardedOn": "enter" },
+      "bubbles": [
+        { "kind": "narration", "text": "New users struggle for about three weeks. Beginner mode cuts that to four days for anyone who uses it.", "at": { "x": 0.04, "y": 0.06, "anchor": "top-left" }, "maxWidth": 420 },
+        { "kind": "dialogue", "text": "Tested it with nine people. Every one of them got there faster.", "at": { "x": 0.72, "y": 0.28, "anchor": "top-right", "tail": "bottom-left" }, "maxWidth": 300 }
+      ]
+    },
+    {
+      "type": "scene",
+      "act": "The setup",
+      "artwork": { "src16x9": "art/l01/f03-16x9.webp", "src9x16": "art/l01/f03-9x16.webp", "alt": "The setting screen with Beginner mode toggled on" },
+      "bubbles": [
+        { "kind": "narration", "text": "It ships behind a toggle in workspace settings, visible to everyone on the team.", "at": { "x": 0.04, "y": 0.06, "anchor": "top-left" }, "maxWidth": 420 }
+      ]
+    },
+    {
+      "type": "evidence",
+      "act": "The evidence",
+      "artwork": { "src16x9": "art/l01/f04-16x9.webp", "src9x16": "art/l01/f04-9x16.webp", "focal": { "x": 0.44, "y": 0.5 }, "alt": "Maya at her desk five weeks later, hands to her face" },
+      "judgmentDelta": { "value": -4, "reason": "the adoption number was there to be read", "awardedOn": "enter" },
+      "bubbles": [
+        { "kind": "narration", "text": "Five weeks after launch.", "at": { "x": 0.04, "y": 0.06, "anchor": "top-left" }, "maxWidth": 260 }
+      ],
+      "dataCard": {
+        "title": "Beginner mode adoption",
+        "meta": "wk 5",
+        "rows": [
+          { "label": "Eligible new users", "value": "1,870" },
+          { "label": "Turned it on", "value": "2%", "emphasis": true, "tone": "bad" },
+          { "label": "Turned it on then off within a day", "value": "61% of those" },
+          { "label": "Time to competence, users of it", "value": "4 days", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "type": "scene",
+      "act": "The evidence",
+      "artwork": { "src16x9": "art/l01/f05-16x9.webp", "src9x16": "art/l01/f05-9x16.webp", "alt": "Maya reviewing session recordings" },
+      "bubbles": [
+        { "kind": "narration", "text": "She watches the sessions. New users open the settings page, hover the toggle, and leave it alone.", "at": { "x": 0.04, "y": 0.06, "anchor": "top-left" }, "maxWidth": 420 }
+      ]
+    },
+    {
+      "type": "scene",
+      "act": "The evidence",
+      "artwork": { "src16x9": "art/l01/f06-16x9.webp", "src9x16": "art/l01/f06-9x16.webp", "alt": "Two colleagues at a shared screen" },
+      "bubbles": [
+        { "kind": "dialogue", "text": "I'd rather work it out than have it sitting there next to my name.", "at": { "x": 0.7, "y": 0.24, "anchor": "top-right", "tail": "bottom-left" }, "maxWidth": 300 }
+      ]
+    },
+    {
+      "type": "evidence",
+      "act": "The evidence",
+      "artwork": { "src16x9": "art/l01/f07-16x9.webp", "src9x16": "art/l01/f07-9x16.webp", "alt": "Maya comparing account types" },
+      "dataCard": {
+        "title": "Enablement by account type",
+        "meta": "wk 5",
+        "rows": [
+          { "label": "Shared workspace", "value": "2%", "tone": "bad" },
+          { "label": "Solo account", "value": "34%", "emphasis": true, "tone": "good" },
+          { "label": "Trial, no colleagues yet", "value": "29%" }
+        ]
+      }
+    },
+    {
+      "type": "scene",
+      "act": "The evidence",
+      "artwork": { "src16x9": "art/l01/f08-16x9.webp", "src9x16": "art/l01/f08-9x16.webp", "alt": "Maya at the whiteboard, the two numbers side by side" },
+      "bubbles": [
+        { "kind": "narration", "text": "The same feature. Seventeen times the uptake when nobody is watching.", "at": { "x": 0.04, "y": 0.06, "anchor": "top-left" }, "maxWidth": 420 }
+      ]
+    },
+    {
+      "type": "decision",
+      "act": "You make the call",
+      "eyebrow": "Your call",
+      "question": "Ramp-up drops from three weeks to four days, and 2 percent enable it. What is the barrier?",
+      "hint": "The story does not tell you first.",
+      "commitLabel": "Lock it in",
+      "artwork": { "src16x9": "art/l01/f09-16x9.webp", "src9x16": "art/l01/f09-9x16.webp", "alt": "The office, held" },
+      "judgmentDelta": { "value": 8, "reason": "you read the audience, not the label", "awardedOn": "choice" },
+      "options": [
+        { "id": "discovery", "text": "Users cannot find the setting", "readsEvidence": false, "followUp": "Discovery was fine — they found it and hovered it." },
+        { "id": "audience", "text": "Enabling it tells colleagues something the user does not want said", "readsEvidence": true, "followUp": "The solo-account number was the tell." },
+        { "id": "naming", "text": "The name sounds condescending", "readsEvidence": false, "followUp": "A rename leaves the audience in place." }
+      ]
+    },
+    {
+      "type": "principle",
+      "act": "What happened",
+      "eyebrow": "Codex principle",
+      "heading": "People refuse what contradicts how they are seen.",
+      "body": [
+        "A feature is not only what it does. It is also what using it says about the person using it — and if that statement is expensive enough, they will pay in wasted time rather than make it.",
+        "The price is set by the audience, not the feature. The same mode is free to enable on a private account and costly in a shared workspace where colleagues can see the setting — which is why adoption looked fine in testing with nine individuals."
+      ],
+      "takeaway": "So the fix is rarely a rename. Remove the audience — make the setting invisible, or on by default — and the cost disappears without touching what the feature does.",
+      "artwork": { "src16x9": "art/l01/f10-16x9.webp", "src9x16": "art/l01/f10-9x16.webp", "alt": "The quiet office, evening" }
+    },
+    {
+      "type": "scene",
+      "act": "What happened",
+      "artwork": { "src16x9": "art/l01/f11-16x9.webp", "src9x16": "art/l01/f11-9x16.webp", "alt": "Maya shipping the change" },
+      "bubbles": [
+        { "kind": "narration", "text": "They made the setting private and left the label alone.", "at": { "x": 0.04, "y": 0.06, "anchor": "top-left" }, "maxWidth": 420 }
+      ]
+    },
+    {
+      "type": "evidence",
+      "act": "What happened",
+      "artwork": { "src16x9": "art/l01/f12-16x9.webp", "src9x16": "art/l01/f12-9x16.webp", "alt": "The dashboard, four weeks after the change" },
+      "judgmentDelta": { "value": 10, "reason": "story closed", "awardedOn": "enter" },
+      "dataCard": {
+        "title": "After the setting went private",
+        "meta": "wk 9",
+        "rows": [
+          { "label": "Turned it on", "value": "31%", "emphasis": true, "tone": "good" },
+          { "label": "On, then off within a day", "value": "9% of those" },
+          { "label": "Time to competence, all new users", "value": "9 days", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "type": "complete",
+      "act": "Complete",
+      "eyebrow": "Lesson complete",
+      "title": "Nobody Turns On Beginner Mode",
+      "closing": "The cost of using a feature is set by who can see you using it. Next: when the identity a product confers is part of what customers are buying.",
+      "nextLesson": { "id": "the-faster-tool-nobody-switched-to", "title": "The Faster Tool Nobody Switched To" },
+      "artwork": { "src16x9": "art/l01/f13-16x9.webp", "src9x16": "art/l01/f13-9x16.webp", "cutout": true, "alt": "Maya, thinking" }
+    }
+  ]
+}

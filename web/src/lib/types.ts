@@ -75,6 +75,12 @@ export type Lesson = {
   title: string;
   arcType: ArcType | null;
   premiseSituation: string | null;
+  /** `L100`..`L400`. Becomes the Codex depth badge. */
+  difficulty?: string | null;
+  /** The module's title, which is the Codex topic. Null if the module is unapproved. */
+  topic?: string | null;
+  volumeNumber?: number | null;
+  volumeTitle?: string | null;
   frames: Frame[];
 };
 

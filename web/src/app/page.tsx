@@ -1,200 +1,295 @@
 import Link from 'next/link';
-import { SiteFooter, SiteHeader } from '@/components/site/site-chrome';
-import { LessonBrowser } from '@/components/site/lesson-browser';
-import { volumeColour } from '@/components/site/volume-palette';
-import { listPublicLessons, listVolumes, type PublicLesson } from '@/lib/lessons';
-
-export const metadata = {
-  title: "The Product Manager's Codex",
-  description:
-    'Product judgment, one short illustrated story at a time. Every lesson is a comic with a real decision in it.',
-};
+import { Shelf } from '@/components/home/shelf';
+import { FrameBody } from '@/components/player/frames';
+import { adaptLesson } from '@/lib/codex/adapt';
+import { getLibraryIndex } from '@/lib/codex/library';
+import { DECISION_BONUS } from '@/lib/codex/judgment';
+import { FALLBACK_ARC, MeterArc } from '@/components/home/meter-arc';
+import { getLesson, getLessonAssets } from '@/lib/lessons';
+import { roman } from '@/lib/codex/taxonomy';
+import type { CodexFrame } from '@/lib/codex/types';
+import '@/components/home/home.css';
+import '@/components/player/player.css';
 
 /**
- * The homepage — a featured lesson over the whole library.
+ * The homepage — design handoff section C, direction 3a.
  *
- * The library is HERE, not one click away behind a "browse" button. A reader
- * who lands on a hero and a teaser row has to guess whether there is anything
- * for them; a reader who lands on the grid can see the range and dive at
- * whatever depth or topic they want. `/lessons` still exists and is the
- * volume-ordered view — that is the sub-menu, not the front door.
+ * "Player first, words second." A real frame from a real lesson runs full width
+ * above the pitch, so the first thing a visitor sees is the thing the product
+ * actually is. It is a still, not a running player: the mechanic is legible
+ * from one frame, and shipping the whole state machine here would cost every
+ * visitor the player's JavaScript to look at a picture.
  *
- * Reads through the publishable key like every learner surface, so RLS decides
- * what appears: published AND public, and nothing else.
+ * Everything on this route is a server component except the shelf, which owns
+ * the shape filter.
  */
-export default async function Home() {
-  const [lessons, volumes] = await Promise.all([listPublicLessons(), listVolumes()]);
-  const featured: PublicLesson | undefined = lessons[0];
+export const revalidate = 300;
 
-  const perVolume = new Map<number, number>();
-  for (const l of lessons) {
-    if (l.volumeNumber) perVolume.set(l.volumeNumber, (perVolume.get(l.volumeNumber) ?? 0) + 1);
+/**
+ * The "how a lesson runs" row.
+ *
+ * Describes the meter as it actually behaves: it follows the story frame by
+ * frame from the lesson's own authored values, and the reader's call bends it
+ * for the rest of the lesson. Only the two numbers are live, pulled from
+ * DECISION_BONUS so the page cannot advertise a figure the player disagrees
+ * with — an earlier hand-written version had already drifted.
+ */
+const ACTS = [
+  {
+    id: 'setup',
+    name: 'The setup',
+    delta: 'climbing',
+    tone: 'gain',
+    reason: 'the read looks good, and the meter says so',
+  },
+  {
+    id: 'turn',
+    name: 'The evidence',
+    delta: 'falling',
+    sign: 'loss',
+    tone: 'loss',
+    reason: 'the numbers disagree, and it drops below the line',
+  },
+  {
+    id: 'call',
+    name: 'You make the call',
+    delta: `+${DECISION_BONUS.correct} / ${DECISION_BONUS.incorrect}`,
+    decision: true,
+    tone: 'call',
+    reason: 'the one move on the meter that is yours',
+  },
+  {
+    id: 'after',
+    name: 'What happened',
+    delta: 'recovering',
+    tone: 'gain',
+    reason: 'and your call rides along with it to the end',
+  },
+] as const;
+
+export default async function HomePage() {
+  const index = await getLibraryIndex();
+  const first = index.lessons[0] ?? null;
+
+  // The demo still: the first scene frame of the first published lesson, which
+  // is the frame type that shows the mechanic best — art with narration over it.
+  let demo: { frame: CodexFrame; title: string; topic: string; volume: number } | null = null;
+  /** The demo lesson's per-frame meter, for the "how a lesson runs" cards. */
+  let arc: number[] = FALLBACK_ARC;
+  let decisionAt = -1;
+  if (first) {
+    const lesson = await getLesson(first.id);
+    if (lesson) {
+      const assets = await getLessonAssets(lesson);
+      const codex = adaptLesson({
+        lesson,
+        scenes: assets.scenes,
+        cast: assets.cast,
+        topic: lesson.topic ?? null,
+        volumeNumber: lesson.volumeNumber ?? null,
+        volumeTitle: lesson.volumeTitle ?? null,
+        difficulty: lesson.difficulty ?? null,
+        minutes: null,
+      });
+      const frame =
+        codex.frames.find((f) => f.type === 'scene' && f.bubbles.length > 0) ??
+        codex.frames[1] ??
+        codex.frames[0];
+      if (frame) {
+        demo = { frame, title: codex.title, topic: String(codex.topic), volume: codex.volume };
+      }
+      arc = codex.frames.map((f) => f.storyMeter);
+      decisionAt = codex.frames.findIndex((f) => f.type === 'decision');
+    }
   }
 
-  return (
-    <>
-      <SiteHeader />
+  /*
+   * Which stretch of the curve belongs to each act.
+   *
+   * Read off the SHAPE of the real curve rather than fixed frame numbers, so
+   * each highlight matches the word on its card. An earlier version ran "the
+   * evidence" from the first evidence frame all the way to the decision, which
+   * covered the collapse AND the recovery — a segment labelled "falling" that
+   * ended higher than it started.
+   *
+   *   the setup      up to the last high point before the collapse
+   *   the evidence   that high point down to the lowest point   (falling)
+   *   the call       the decision frame, a single point
+   *   what happened  the lowest point to the end                (recovering)
+   */
+  const end = arc.length - 1;
+  const low = arc.indexOf(Math.min(...arc));
+  const peak = arc.slice(0, Math.max(1, low)).reduce(
+    (best, v, i, a) => (v >= a[best] ? i : best), 0,
+  );
+  const call = decisionAt >= 0 ? decisionAt : Math.round(end * 0.7);
 
-      <main className="flex-1">
-        {/* ---------- featured ---------- */}
-        <section className="relative overflow-hidden border-b border-edge/60">
-          <FeaturedBackdrop lesson={featured} />
-          <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-6 py-16 md:grid-cols-[1.15fr_1fr] md:py-20">
-            <div>
-              <p className="eyebrow mb-4">
-                {featured ? 'Featured lesson' : 'A curriculum in nine volumes'}
-              </p>
-              <h1 className="display max-w-2xl text-4xl leading-[1.08] md:text-[44px]">
-                {featured
-                  ? featured.title
-                  : 'Product judgment is learned from decisions, not definitions.'}
-              </h1>
-              <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-dim">
-                {featured?.premise ??
-                  'Every lesson here is a short illustrated story. A PM has a call to make, makes it, and lives with it — and you make the same call before you see how it lands.'}
-              </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                {featured ? (
-                  <Link
-                    href={`/lessons/${featured.id}`}
-                    className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-deep"
-                  >
-                    Read it now — free
-                  </Link>
-                ) : (
-                  <Link
-                    href="/setup"
-                    className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-deep"
-                  >
-                    Setup check
-                  </Link>
-                )}
-                <a
-                  href="#library"
-                  className="rounded-lg border border-edge px-5 py-2.5 text-sm text-dim transition-colors hover:border-dim hover:text-ink"
-                >
-                  Browse the library
-                </a>
+  const SEGMENTS: Record<string, { from: number; to: number }> = {
+    setup: { from: 0, to: Math.max(1, peak) },
+    turn: { from: Math.max(0, peak), to: Math.max(peak + 1, low) },
+    call: { from: call, to: call },
+    after: { from: Math.min(low, end), to: end },
+  };
+
+  const published = index.totalLessons;
+  const medianFrames =
+    index.lessons.length > 0
+      ? [...index.lessons.map((l) => l.frameCount)].sort((a, b) => a - b)[
+          Math.floor(index.lessons.length / 2)
+        ]
+      : 13;
+
+  return (
+    <main className="hm">
+      <div className="hm-shell">
+        {/* ------------------------------------------------------------ nav */}
+        <nav className="hm-nav hm-pad">
+          <div className="hm-brand">
+            <span className="hm-mark" aria-hidden>C</span>
+            <Link href="/" className="hm-wordmark">The PM Codex</Link>
+          </div>
+          <div className="hm-navlinks">
+            <a href="#lessons">Lessons</a>
+            <a href="#volumes">Volumes</a>
+            <a href="#how">How scoring works</a>
+            {first && (
+              <Link href={`/lessons/${first.id}`} className="hm-cta-coral">Read free →</Link>
+            )}
+          </div>
+        </nav>
+
+        {/* --------------------------------------------------------- player */}
+        {demo && first && (
+          <div className="hm-player-wrap hm-pad">
+            <div className="hm-player">
+              <div className="hm-player-bar">
+                <span>← All lessons</span>
+                <b>
+                  Volume {roman(demo.volume)} · {demo.topic} · {demo.title}
+                </b>
+              </div>
+              <div className="hm-player-progress"><i style={{ width: '22%' }} /></div>
+              <div className="hm-player-stage">
+                <FrameBody frame={demo.frame} aspect="16:9" />
+                <span className="cx-frame-counter">
+                  {String(demo.frame.ordinal).padStart(2, '0')} /{' '}
+                  {String(first.frameCount).padStart(2, '0')}
+                </span>
+              </div>
+              <div className="hm-player-foot">
+                <span className="hm-pbtn">← Back</span>
+                <Link href={`/lessons/${first.id}`} className="hm-pbtn hm-pbtn--primary">
+                  Advance →
+                </Link>
               </div>
             </div>
-
-            <p className="max-w-sm text-sm leading-relaxed text-dim md:justify-self-end">
-              <span className="text-ink">The Product Manager&apos;s Codex</span> is a curriculum in
-              nine volumes. Each lesson is a short illustrated story with a real decision in it —
-              you make the call before you see how it lands. No lecture, no glossary.
-            </p>
           </div>
-        </section>
-
-        {/* ---------- the whole library ---------- */}
-        <section id="library" className="mx-auto max-w-6xl scroll-mt-20 px-6 py-12">
-          <LessonBrowser lessons={lessons} heading="The library" />
-        </section>
-
-        {lessons.length === 0 && (
-          <section className="mx-auto max-w-6xl px-6 pb-12">
-            <div className="rounded-2xl border border-warn/30 bg-warn/[0.07] px-6 py-8">
-              <p className="display text-lg">No lessons are public yet</p>
-              <p className="mt-2 max-w-lg text-sm leading-relaxed text-dim">
-                A lesson shows up here only when it is both <strong className="text-ink">published</strong>{' '}
-                and <strong className="text-ink">public</strong>. Those are separate switches on
-                purpose — publishing does not expose. Flip both in the CMS, or run{' '}
-                <Link href="/setup" className="text-accent hover:underline">
-                  the setup check
-                </Link>{' '}
-                if you suspect the database connection instead.
-              </p>
-            </div>
-          </section>
         )}
 
-        {/* ---------- the curriculum map ---------- */}
-        {volumes.length > 0 && (
-          <section className="mx-auto max-w-6xl px-6 pb-16">
-            <div className="mb-5">
-              <h2 className="display text-xl">The nine volumes</h2>
-              <p className="mt-1.5 max-w-xl text-sm text-dim">
-                They run in order: humans before products, products before metrics, metrics before
-                strategy. A volume with no count yet is planned, not written.
-              </p>
+        {/* ------------------------------------------------------- headline */}
+        <div className="hm-head hm-pad">
+          <div>
+            <span className="hm-chip">Free to read · no account needed</span>
+            <h1 className="hm-h1">Product judgment, one illustrated story at a time.</h1>
+          </div>
+          <div>
+            <p className="hm-standfirst">
+              Thirteen frames, seven minutes, one real product decision. Somewhere in the
+              middle you make the call — then the story tells you what actually happened.
+            </p>
+            <div className="hm-head-ctas">
+              {first && (
+                <Link href={`/lessons/${first.id}`} className="hm-cta-ink">
+                  Read lesson {String(first.displayNumber).padStart(2, '0')}
+                </Link>
+              )}
+              <a href="#lessons" className="hm-cta-outline">Browse all {published}</a>
             </div>
-            <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {volumes.map((v) => {
-                const c = volumeColour(v.number);
-                const n = perVolume.get(v.number) ?? 0;
-                const inner = (
-                  <>
+          </div>
+        </div>
+
+        {/* ---------------------------------------------------- stats rule */}
+        <div className="hm-stats">
+          <div className="hm-stat"><b>7 min</b><span>per lesson</span></div>
+          <div className="hm-stat"><b>{medianFrames}</b><span>frames</span></div>
+          <div className="hm-stat"><b>1</b><span>real decision</span></div>
+          <div className="hm-stat"><b>{published}</b><span>published</span></div>
+        </div>
+
+        {/* -------------------------------------------------- how it runs */}
+        <div className="hm-pad" id="how">
+          <div className="hm-section-head">
+            <h2>How a lesson runs</h2>
+            <span className="hm-section-note">
+              The meter follows the story, frame by frame. Your call is the one
+              move on it that is yours.
+            </span>
+          </div>
+          <div className="hm-acts">
+            {ACTS.map((a) => (
+              <div
+                className="hm-act"
+                key={a.id}
+                data-decision={'decision' in a && a.decision ? 'true' : undefined}
+              >
+                <div className="hm-act-art">
+                  <MeterArc
+                    values={arc}
+                    segment={SEGMENTS[a.id]}
+                    tone={a.tone as 'gain' | 'loss' | 'call'}
+                  />
+                </div>
+                <div className="hm-act-body">
+                  <div className="hm-act-name">
+                    {a.name}{' '}
                     <span
-                      aria-hidden
-                      className="absolute inset-y-0 left-0 w-1"
-                      style={{ backgroundColor: c.from }}
-                    />
-                    <span className="font-mono text-xs tabular-nums text-dim">
-                      {String(v.number).padStart(2, '0')}
+                      className="hm-act-delta"
+                      data-sign={'sign' in a ? a.sign : undefined}
+                    >
+                      {a.delta}
                     </span>
-                    <span className={`flex-1 text-sm ${n > 0 ? 'text-ink' : 'text-dim'}`}>
-                      {v.title}
-                    </span>
-                    <span className="font-mono text-[11px] tabular-nums text-dim">
-                      {n > 0 ? n : '—'}
-                    </span>
-                  </>
-                );
-                return (
-                  <li key={v.number}>
-                    {n > 0 ? (
-                      <Link
-                        href={`/lessons?volume=${v.number}`}
-                        className="relative flex items-center gap-3 overflow-hidden rounded-xl border border-edge bg-chrome/40 py-3 pl-5 pr-4 transition-colors hover:border-dim/50"
-                      >
-                        {inner}
-                      </Link>
-                    ) : (
-                      <div className="relative flex items-center gap-3 overflow-hidden rounded-xl border border-edge/60 bg-chrome/20 py-3 pl-5 pr-4 opacity-70">
-                        {inner}
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-        )}
-      </main>
+                  </div>
+                  <div className="hm-act-reason">{a.reason}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
 
-      <SiteFooter />
-    </>
-  );
-}
+        {/* ------------------------------------------------ filter + shelf */}
+        <Shelf lessons={index.lessons} shapes={index.shapes} />
 
-/**
- * The featured lesson's artwork, blown up and pushed well back.
- *
- * Heavily blurred and dimmed on purpose: this sits behind live text, and the
- * scene images are 768x432, so at hero width an unblurred one would be visibly
- * soft anyway. Blurring turns that limitation into the intended effect and buys
- * the contrast the headline needs.
- */
-function FeaturedBackdrop({ lesson }: { lesson: PublicLesson | undefined }) {
-  const c = volumeColour(lesson?.volumeNumber ?? null);
-  return (
-    <div aria-hidden className="absolute inset-0">
-      {lesson?.coverUrl && (
-        <div
-          className="absolute inset-0 bg-cover bg-center"
-          style={{
-            backgroundImage: `url("${lesson.coverUrl}")`,
-            filter: 'saturate(40%) brightness(45%) blur(28px)',
-            transform: 'scale(1.1)',
-          }}
-        />
-      )}
-      <div
-        className="absolute inset-0"
-        style={{
-          background: `radial-gradient(120% 90% at 22% 40%, ${c.from}3D 0%, transparent 62%), linear-gradient(to bottom, rgba(12,15,20,0.72) 0%, var(--stage) 92%)`,
-        }}
-      />
-    </div>
+        {/* -------------------------------------------------------- volumes */}
+        <div className="hm-volumes-wrap hm-pad" id="volumes">
+          <div className="hm-volumes">
+            <div className="hm-volumes-head">
+              <h2>The nine volumes</h2>
+              <span>Humans → products → metrics → strategy</span>
+            </div>
+            <div className="hm-volume-grid">
+              {index.volumes.map((v) => (
+                <div
+                  className="hm-volume"
+                  key={v.number}
+                  data-published={v.published > 0 ? 'true' : undefined}
+                >
+                  <span className="hm-volume-n">{String(v.number).padStart(2, '0')}</span>
+                  <span className="hm-volume-name">{v.title}</span>
+                  <span className="hm-volume-count">
+                    {v.published > 0 ? v.published : '—'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* --------------------------------------------------------- footer */}
+        <footer className="hm-footer hm-pad">
+          <span>The PM Codex — product judgment, one illustrated story at a time.</span>
+          <Link href="/setup">Setup check</Link>
+        </footer>
+      </div>
+    </main>
   );
 }

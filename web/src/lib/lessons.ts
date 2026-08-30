@@ -65,9 +65,16 @@ function toFrames(rows: unknown[]): Frame[] {
 /* eslint-disable @typescript-eslint/no-explicit-any -- the two clients are
    generically different types; this module only ever calls .from().select(). */
 async function readLesson(db: SupabaseClient<any, any, any>, id: number): Promise<Lesson | null> {
+  // The module/volume embed is here rather than in a second query because the
+  // Codex player needs a lesson's topic and volume on every frame (the header
+  // and the opening eyebrow both set them), and a second round trip per page
+  // view to fetch two strings is not worth the isolation.
   const { data: lesson, error: lErr } = await db
     .from('lessons')
-    .select('id, number, title, arc_type, premise_situation')
+    .select(`
+      id, number, title, arc_type, premise_situation, difficulty,
+      modules ( number, title, volumes ( number, title ) )
+    `)
     .eq('id', id)
     .maybeSingle();
 
@@ -82,12 +89,21 @@ async function readLesson(db: SupabaseClient<any, any, any>, id: number): Promis
 
   if (fErr) throw fErr;
 
+  const mod = lesson.modules as unknown as
+    { number: number; title: string; volumes: { number: number; title: string } | null } | null;
+
   return {
     id: lesson.id,
     number: lesson.number,
     title: lesson.title,
     arcType: lesson.arc_type,
     premiseSituation: lesson.premise_situation,
+    difficulty: lesson.difficulty ?? null,
+    // A module title IS the Codex topic — "Seeing Reality", "Identity" and the
+    // rest are module names in this curriculum and topic names in the design.
+    topic: mod?.title ?? null,
+    volumeNumber: mod?.volumes?.number ?? null,
+    volumeTitle: mod?.volumes?.title ?? null,
     frames: toFrames(rows ?? []),
   };
 }
