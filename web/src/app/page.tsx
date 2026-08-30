@@ -3,7 +3,7 @@ import { Shelf } from '@/components/home/shelf';
 import { FrameBody } from '@/components/player/frames';
 import { adaptLesson } from '@/lib/codex/adapt';
 import { getLibraryIndex } from '@/lib/codex/library';
-import { DECISION_SCORING, RULES } from '@/lib/codex/judgment';
+import { DECISION_BONUS } from '@/lib/codex/judgment';
 import { getLesson, getLessonAssets } from '@/lib/lessons';
 import { roman } from '@/lib/codex/taxonomy';
 import type { CodexFrame } from '@/lib/codex/types';
@@ -25,26 +25,42 @@ import '@/components/player/player.css';
 export const revalidate = 300;
 
 /**
- * The "how a lesson runs" row, derived from the scoring rules themselves.
+ * The "how a lesson runs" row.
  *
- * It used to be a hand-written list, and it drifted the moment the rules
- * changed — the page advertised a −4 on the evidence that the player no longer
- * awards. Reading `RULES` means the explainer cannot disagree with the meter.
+ * Describes the meter as it actually behaves: it follows the story frame by
+ * frame from the lesson's own authored values, and the reader's call bends it
+ * for the rest of the lesson. Only the two numbers are live, pulled from
+ * DECISION_BONUS so the page cannot advertise a figure the player disagrees
+ * with — an earlier hand-written version had already drifted.
  */
-const ACTS = RULES.map((r) => ({
-  id: r.id,
-  name: r.label,
-  reason: r.reason,
-  delta: `+${r.value}`,
-  /** The call is the one the reader decides, so it is the one drawn on ink. */
-  decision: r.awardedOn === 'choice',
-  /** ...and the only one that can go the other way. */
-  penalty: r.awardedOn === 'choice'
-    ? `${Math.round(r.value * DECISION_SCORING.incorrect)}`
-    : null,
-  /** `once: false` rules score on every matching frame, which is worth saying. */
-  repeats: !r.once,
-}));
+const ACTS = [
+  {
+    id: 'setup',
+    name: 'The setup',
+    delta: 'climbing',
+    reason: 'the read looks good, and the meter says so',
+  },
+  {
+    id: 'turn',
+    name: 'The evidence',
+    delta: 'falling',
+    sign: 'loss',
+    reason: 'the numbers disagree, and it drops below the line',
+  },
+  {
+    id: 'call',
+    name: 'You make the call',
+    delta: `+${DECISION_BONUS.correct} / ${DECISION_BONUS.incorrect}`,
+    decision: true,
+    reason: 'the one move on the meter that is yours',
+  },
+  {
+    id: 'after',
+    name: 'What happened',
+    delta: 'recovering',
+    reason: 'and your call rides along with it to the end',
+  },
+] as const;
 
 export default async function HomePage() {
   const index = await getLibraryIndex();
@@ -167,8 +183,8 @@ export default async function HomePage() {
           <div className="hm-section-head">
             <h2>How a lesson runs</h2>
             <span className="hm-section-note">
-              Everything the lesson shows you earns judgment. The call is the only
-              thing you can get wrong.
+              The meter follows the story, frame by frame. Your call is the one
+              move on it that is yours.
             </span>
           </div>
           <div className="hm-acts">
@@ -176,19 +192,18 @@ export default async function HomePage() {
               <div
                 className="hm-act"
                 key={a.id}
-                data-decision={a.decision ? 'true' : undefined}
+                data-decision={'decision' in a && a.decision ? 'true' : undefined}
               >
                 <div className="hm-act-art" />
                 <div className="hm-act-body">
-                  <div className="hm-act-frames">
-                    {a.repeats ? 'every one of them' : 'once a lesson'}
-                  </div>
                   <div className="hm-act-name">
                     {a.name}{' '}
-                    <span className="hm-act-delta">{a.delta}</span>
-                    {a.penalty && (
-                      <span className="hm-act-delta" data-sign="loss"> / {a.penalty}</span>
-                    )}
+                    <span
+                      className="hm-act-delta"
+                      data-sign={'sign' in a ? a.sign : undefined}
+                    >
+                      {a.delta}
+                    </span>
                   </div>
                   <div className="hm-act-reason">{a.reason}</div>
                 </div>

@@ -20,7 +20,7 @@
  * it, so it is pure, synchronous and trivially testable.
  */
 import type { Frame, Lesson } from '@/lib/types';
-import { applyJudgment, judgmentCeiling } from './judgment';
+import { DECISION_BONUS, meterRange } from './judgment';
 import { depthFromDifficulty, shapeFromArc } from './taxonomy';
 import type {
   Act, Artwork, Bubble, CastFigure, CodexFrame, CodexLesson, DataRow,
@@ -195,10 +195,11 @@ function adaptFrame(
   frame: Frame,
   act: Act,
   input: AdaptInput,
+  storyMeter: number,
   storyMeterDelta: number,
 ): CodexFrame {
   const artwork = artworkFor(frame, input);
-  const base = { ordinal: frame.ordinal, act };
+  const base = { ordinal: frame.ordinal, act, storyMeter };
   const p = frame.payload ?? {};
 
   switch (FRAME_TYPE_BY_KIND[frame.kind]) {
@@ -248,8 +249,12 @@ function adaptFrame(
         hint: 'The story does not tell you first.',
         commitLabel: 'Lock it in',
         artwork,
-        // Replaced by applyJudgment; a decision frame must always carry one.
-        judgmentDelta: { value: 0, reason: '', awardedOn: 'choice' },
+        // The reader's bonus, applied to every frame from here on once locked.
+        judgmentDelta: {
+          value: DECISION_BONUS.correct,
+          reason: 'you read the evidence, not the label',
+          awardedOn: 'choice',
+        },
         options: (p.options ?? []).map((o) => ({
           id: o.key,
           text: o.label,
@@ -333,12 +338,21 @@ export function adaptLesson(input: AdaptInput): CodexLesson {
   const { lesson } = input;
   const acts = deriveActs(lesson.frames);
 
+  /*
+   * The story meter, carried forward.
+   *
+   * Title frames and a few others leave `meter` null, which means "unchanged"
+   * rather than "zero" — reading a null as 0 would drop the rail to the middle
+   * every time the author simply had nothing new to say.
+   */
+  let running = 0;
   const frames = lesson.frames.map((f, i) => {
-    const prev = lesson.frames[i - 1]?.meter ?? 0;
-    return adaptFrame(f, acts[i], input, (f.meter ?? 0) - prev);
+    const previous = running;
+    if (f.meter != null) running = f.meter;
+    return adaptFrame(f, acts[i], input, running, running - previous);
   });
 
-  const scored = applyJudgment(carryCast(frames));
+  const scored = carryCast(frames);
   const decision = scored.find((f) => f.type === 'decision');
 
   return {
@@ -355,7 +369,7 @@ export function adaptLesson(input: AdaptInput): CodexLesson {
     shape: shapeFromArc(lesson.arcType),
     depth: depthFromDifficulty(input.difficulty),
     minutes: input.minutes ?? Math.max(5, Math.round(lesson.frames.length / 2)),
-    judgmentCeiling: judgmentCeiling(scored),
+    meterRange: meterRange(scored),
     frames: scored,
   };
 }

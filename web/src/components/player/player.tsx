@@ -19,7 +19,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import type { CodexLesson } from '@/lib/codex/types';
-import { DECISION_REASONS, DECISION_SCORING } from '@/lib/codex/judgment';
+import { DECISION_REASONS, decisionBonus } from '@/lib/codex/judgment';
 import { roman } from '@/lib/codex/taxonomy';
 import { FrameBody } from './frames';
 import { InlineRail, JudgmentGutter, TotalPill, computeMeter } from './judgment-meter';
@@ -40,20 +40,17 @@ type State = {
    */
   ready: boolean;
   i: number;
-  /** ordinal -> value banked. Keyed so Back/Advance cannot double-count. */
-  awarded: Record<number, number>;
-  /** ordinal -> the clause shown under the rail once banked. */
-  reasons: Record<number, string>;
+  /** The current frame's pending pick, before it is committed. */
   selected: string | null;
+  /** Whether the current frame's decision has been committed. */
   locked: boolean;
   /**
    * ordinal -> the option the reader committed on that decision frame.
    *
    * Separate from `selected`, which is only the CURRENT frame's pending pick and
    * is cleared on every move. Without this, walking back past an answered
-   * decision and returning to it re-opened the question — while its delta was
-   * still counted — so the meter showed a total the frame said had not been
-   * earned yet. A committed call is a fact about the lesson, not about where the
+   * decision and returning re-opened the question while its bonus stayed
+   * applied. A committed call is a fact about the lesson, not about where the
    * reader happens to be standing.
    */
   choices: Record<number, string>;
@@ -71,24 +68,11 @@ type Action =
   | { type: 'hydrate'; state: Partial<State> };
 
 const initial = (): State => ({
-  ready: false, i: 0, awarded: {}, reasons: {}, selected: null, locked: false,
-  choices: {}, aspect: '16:9',
+  ready: false, i: 0, selected: null, locked: false, choices: {}, aspect: '16:9',
 });
 
 function makeReducer(lesson: CodexLesson) {
   const frames = lesson.frames;
-
-  /** Bank any `enter` delta the frame at `i` carries. Idempotent by ordinal. */
-  const bankOnEnter = (s: State, i: number): State => {
-    const f = frames[i];
-    const d = f?.judgmentDelta;
-    if (!d || d.awardedOn !== 'enter' || s.awarded[f.ordinal] !== undefined) return s;
-    return {
-      ...s,
-      awarded: { ...s.awarded, [f.ordinal]: d.value },
-      reasons: { ...s.reasons, [f.ordinal]: d.reason },
-    };
-  };
 
   /**
    * Move to frame `i` and restore what is true about it.
@@ -96,14 +80,15 @@ function makeReducer(lesson: CodexLesson) {
    * The single entry point for landing on a frame, from either direction. A
    * decision the reader has already called comes back committed, showing their
    * choice — arriving at it must not depend on which way they walked in.
+   *
+   * Nothing is "banked" here any more. The meter's value at a frame is that
+   * frame's authored story meter plus the reader's bonus, both of which are
+   * facts rather than an accumulating tally, so there is nothing to accrue.
    */
   const arrive = (s: State, i: number): State => {
     const f = frames[i];
     const chosen = f ? s.choices[f.ordinal] : undefined;
-    return bankOnEnter(
-      { ...s, i, selected: chosen ?? null, locked: chosen !== undefined },
-      i,
-    );
+    return { ...s, i, selected: chosen ?? null, locked: chosen !== undefined };
   };
 
   return function reduce(s: State, a: Action): State {
@@ -133,22 +118,7 @@ function makeReducer(lesson: CodexLesson) {
       case 'commit': {
         const f = frames[s.i];
         if (f?.type !== 'decision' || !s.selected || s.locked) return s;
-        const option = f.options.find((o) => o.id === s.selected);
-        const scale = option?.readsEvidence
-          ? DECISION_SCORING.correct
-          : DECISION_SCORING.incorrect;
-        return {
-          ...s,
-          locked: true,
-          choices: { ...s.choices, [f.ordinal]: s.selected },
-          awarded: { ...s.awarded, [f.ordinal]: Math.round(f.judgmentDelta.value * scale) },
-          reasons: {
-            ...s.reasons,
-            [f.ordinal]: option?.readsEvidence
-              ? (DECISION_REASONS.correct ?? f.judgmentDelta.reason)
-              : DECISION_REASONS.incorrect,
-          },
-        };
+        return { ...s, locked: true, choices: { ...s.choices, [f.ordinal]: s.selected } };
       }
 
       case 'aspect':
@@ -216,43 +186,57 @@ export function LessonPlayer({
       window.localStorage.setItem(
         storageKey,
         JSON.stringify({
-          i: s.i, awarded: s.awarded, reasons: s.reasons,
-          selected: s.selected, locked: s.locked, choices: s.choices,
+          i: s.i, selected: s.selected, locked: s.locked, choices: s.choices,
         }),
       );
     } catch { /* see above */ }
-  }, [storageKey, s.ready, s.i, s.awarded, s.reasons, s.selected, s.locked, s.choices]);
-
-  /* ---- bank the opening frame's delta, and any frame arrived at directly ---- */
-
-  useEffect(() => { dispatch({ type: 'enter', i: s.i }); }, [s.i]);
+  }, [storageKey, s.ready, s.i, s.selected, s.locked, s.choices]);
 
   /* ---- the meter ---- */
 
-  const banked = useMemo(() => {
-    const upTo = frame?.ordinal ?? 0;
-    return Object.entries(s.awarded)
-      .filter(([ord]) => Number(ord) <= upTo)
-      .reduce((n, [, v]) => n + v, 0);
-  }, [s.awarded, frame?.ordinal]);
+  /**
+   * The reader's bonus: an OFFSET, not a one-off award.
+   *
+   * Applied from the decision frame onward, so every frame after the call sits
+   * higher or lower for the rest of the lesson. That is the point — the reader's
+   * judgment visibly changes how the story lands, rather than adding a number
+   * once and being forgotten.
+   */
+  const bonus = useMemo(() => {
+    const decision = frames.find((f) => f.type === 'decision');
+    if (decision?.type !== 'decision') return { value: 0, from: Infinity, reason: null as string | null };
 
-  // A decision that has not been committed is PENDING: the rail previews where
-  // it could reach, dashed, and says nothing about why. Everything else shows
-  // what was actually awarded on this frame, with the clause that earned it.
+    const chosen = s.choices[decision.ordinal];
+    if (chosen === undefined) return { value: 0, from: decision.ordinal, reason: null };
+
+    const option = decision.options.find((o) => o.id === chosen);
+    const reads = option?.readsEvidence ?? false;
+    return {
+      value: decisionBonus(reads),
+      from: decision.ordinal,
+      reason: reads
+        ? (DECISION_REASONS.correct ?? decision.judgmentDelta.reason)
+        : DECISION_REASONS.incorrect,
+    };
+  }, [frames, s.choices]);
+
+  /** What the rail reads on a given frame, bonus included once it applies. */
+  const valueAt = useCallback(
+    (f: (typeof frames)[number] | undefined) =>
+      f ? f.storyMeter + (f.ordinal >= bonus.from ? bonus.value : 0) : 0,
+    [bonus],
+  );
+
   const open = isDecision && !s.locked;
-  const awardedHere = frame && s.awarded[frame.ordinal] !== undefined
-    ? s.awarded[frame.ordinal]
-    : null;
 
   const meter = computeMeter({
-    ceiling: lesson.judgmentCeiling,
-    total: banked,
-    pendingValue: open && frame?.type === 'decision' ? frame.judgmentDelta.value : null,
-    awardedHere,
-    // Withheld while the question is open — showing the frame's reason early
-    // would tell the reader what the right answer rewards.
-    reason: open ? null : (frame ? s.reasons[frame.ordinal] ?? null : null),
-    isComplete: frame?.type === 'complete',
+    value: valueAt(frame),
+    previous: s.i > 0 ? valueAt(frames[s.i - 1]) : null,
+    range: lesson.meterRange,
+    pending: open,
+    // Withheld while the question is open — the clause would tell the reader
+    // what the right answer rewards before they have answered.
+    reason: open ? null : (isDecision ? bonus.reason : null),
   });
 
   /* ---- controls ---- */
@@ -289,18 +273,24 @@ export function LessonPlayer({
 
   /* ---- the completion breakdown ---- */
 
-  const breakdown = useMemo(
-    () =>
-      frames
-        .filter((f) => s.awarded[f.ordinal] !== undefined && s.awarded[f.ordinal] !== 0)
-        .map((f) => ({
-          label: s.reasons[f.ordinal] ?? f.act,
-          value: `${s.awarded[f.ordinal] > 0 ? '+' : ''}${s.awarded[f.ordinal]}`,
-        })),
-    [frames, s.awarded, s.reasons],
-  );
+  /**
+   * Where the lesson took the meter, and what the reader's call did to it.
+   *
+   * Three lines rather than a tally of awards, because there is no tally any
+   * more: the arc is the story's, and the reader contributed exactly one number.
+   */
+  const decisionFrame = frames.find((f) => f.type === 'decision');
+  const last = frames[frames.length - 1];
+  const low = Math.min(...frames.map((f) => f.storyMeter));
+  const total = valueAt(last);
 
-  const total = Object.values(s.awarded).reduce((n, v) => n + v, 0);
+  const breakdown = [
+    { label: 'lowest point', value: `${low}` },
+    { label: 'where it ended', value: `${last.storyMeter > 0 ? '+' : ''}${last.storyMeter}` },
+    ...(decisionFrame && s.choices[decisionFrame.ordinal] !== undefined
+      ? [{ label: 'your call', value: `${bonus.value > 0 ? '+' : ''}${bonus.value}` }]
+      : []),
+  ];
 
   if (!frame) return null;
 
@@ -344,7 +334,7 @@ export function LessonPlayer({
         <div className="cx-row">
           <JudgmentGutter
             meter={meter}
-            ceiling={lesson.judgmentCeiling}
+            range={lesson.meterRange}
             isComplete={frame.type === 'complete'}
           />
 

@@ -107,7 +107,7 @@ function LessonCard({ lesson: l }: { lesson: ShelfLesson }) {
 
         <div className="hm-card-foot">
           <span>{l.minutes} min · {l.frameCount} frames</span>
-          <b>+{l.stake} judgment</b>
+          <b>{l.swing} pt swing</b>
         </div>
       </div>
     </Link>

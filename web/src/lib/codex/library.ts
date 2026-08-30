@@ -6,9 +6,8 @@
  *   the lesson's question  — the decision frame states the dilemma better than
  *                            anything else in the record, so the shelf card
  *                            borrows it. One query over quiz frames only.
- *   the judgment stake     — the ceiling, which depends only on WHICH frame
- *                            types a lesson has, never on their contents. One
- *                            query returning three small columns.
+ *   the emotional swing    — how far the authored per-frame meter travels, low
+ *                            to high. One query returning three small columns.
  *   shape / depth / topic  — already in the catalogue row; translated here.
  *
  * Both extra queries are indexed lookups over `lesson_frames` and run in
@@ -18,7 +17,7 @@
  */
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { listPublicLessons, listVolumes, type VolumeRow } from '@/lib/lessons';
-import { RULES } from './judgment';
+import { DECISION_BONUS } from './judgment';
 import { depthFromDifficulty, shapeFromArc } from './taxonomy';
 import type { Depth, Shape } from './types';
 
@@ -45,9 +44,17 @@ export type ShelfLesson = {
   volumeNumber: number | null;
   coverUrl: string | null;
   coverSceneKey: string | null;
-  /** The most judgment this lesson can award. Drives "+23 judgment" on the card. */
-  stake: number;
+  /**
+   * How far the meter travels in this lesson: its authored high minus its low.
+   *
+   * A better card figure than "what you can earn", which is the same +8 on every
+   * lesson. The swing varies with how badly the story goes wrong before it comes
+   * right, which is exactly what a reader choosing between lessons wants to know.
+   */
+  swing: number;
 };
+
+export const CALL_WORTH = DECISION_BONUS;
 
 export type LibraryIndex = {
   lessons: ShelfLesson[];
@@ -56,40 +63,21 @@ export type LibraryIndex = {
   totalLessons: number;
 };
 
-/** Which curriculum frame kind satisfies which Codex frame type, for the stake. */
-const KIND_TO_TYPE: Record<string, string> = {
-  panel: 'scene', device: 'evidence', quiz: 'decision',
-  principle: 'principle', framework: 'framework',
-};
-
 /**
- * A lesson's ceiling, from its frame kinds alone.
+ * A lesson's emotional swing, from its authored per-frame meter.
  *
- * Replays `applyJudgment`'s rules against the kinds present rather than against
- * real frames, so it stays correct when those rules change — the rules are
- * imported, not copied. It is deliberately the ONLY place that reasons about
- * scoring without a lesson document in hand, and it must agree with
- * `judgmentCeiling` for every lesson.
+ * The meter is hand-written per frame and is what drives the rail in the player
+ * (see lib/codex/judgment.ts). Low to high is the distance the story travels.
  */
-function stakeFor(kinds: { ordinal: number; kind: string }[]): number {
-  const frames = [...kinds]
-    .sort((a, b) => a.ordinal - b.ordinal)
-    .map((k) => ({ ordinal: k.ordinal, type: KIND_TO_TYPE[k.kind] ?? k.kind }));
-
-  const spent = new Set<string>();
-  let best = 0;
-
-  for (const frame of frames) {
-    for (const rule of RULES) {
-      if (rule.once && spent.has(rule.id)) continue;
-      // `match` only reads `type`, which is all a kind row gives us.
-      if (!rule.match(frame as unknown as Parameters<typeof rule.match>[0])) continue;
-      spent.add(rule.id);
-      if (rule.value > 0) best += rule.value;
-      break;
-    }
+function swingFor(meters: (number | null)[]): number {
+  let running = 0;
+  const values: number[] = [];
+  for (const m of meters) {
+    if (m != null) running = m;
+    values.push(running);
   }
-  return best;
+  if (values.length === 0) return 0;
+  return Math.max(...values) - Math.min(...values);
 }
 
 export async function getLibraryIndex(): Promise<LibraryIndex> {
@@ -99,7 +87,7 @@ export async function getLibraryIndex(): Promise<LibraryIndex> {
     listPublicLessons(),
     listVolumes(),
     db.from('lesson_frames').select('lesson_id, payload').eq('kind', 'quiz'),
-    db.from('lesson_frames').select('lesson_id, ordinal, kind'),
+    db.from('lesson_frames').select('lesson_id, ordinal, meter'),
   ]);
 
   const questionByLesson = new Map<number, string>();
@@ -110,12 +98,12 @@ export async function getLibraryIndex(): Promise<LibraryIndex> {
     }
   }
 
-  const kindsByLesson = new Map<number, { ordinal: number; kind: string }[]>();
+  const metersByLesson = new Map<number, { ordinal: number; meter: number | null }[]>();
   for (const r of kinds.data ?? []) {
     const id = r.lesson_id as number;
-    const list = kindsByLesson.get(id) ?? [];
-    list.push({ ordinal: r.ordinal as number, kind: r.kind as string });
-    kindsByLesson.set(id, list);
+    const list = metersByLesson.get(id) ?? [];
+    list.push({ ordinal: r.ordinal as number, meter: r.meter as number | null });
+    metersByLesson.set(id, list);
   }
 
   // Curriculum order: volume, then module, then position within the module.
@@ -145,7 +133,11 @@ export async function getLibraryIndex(): Promise<LibraryIndex> {
     volumeNumber: r.volumeNumber,
     coverUrl: r.coverUrl,
     coverSceneKey: r.coverSceneKey,
-    stake: stakeFor(kindsByLesson.get(r.id) ?? []),
+    swing: swingFor(
+      (metersByLesson.get(r.id) ?? [])
+        .sort((a, b) => a.ordinal - b.ordinal)
+        .map((m) => m.meter),
+    ),
   }));
 
   const publishedByVolume = new Map<number, number>();

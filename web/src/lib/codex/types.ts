@@ -140,6 +140,15 @@ type FrameBase = {
   /** 1-based position in the lesson. */
   ordinal: number;
   act: Act;
+  /**
+   * The authored standing of the story at this frame — `lesson_frames.meter`.
+   *
+   * This is what drives the meter, and it is the reason the rail moves on
+   * nearly every frame instead of at a handful of abstract moments. Signed:
+   * negative means the protagonist's read of the situation is going badly.
+   * Carried forward from the previous frame when a frame does not set it.
+   */
+  storyMeter: number;
   judgmentDelta?: JudgmentDelta;
 };
 
@@ -230,8 +239,8 @@ export type CodexLesson = {
   shape: Shape | null;
   depth: Depth | null;
   minutes: number;
-  /** Sum of positive deltas. The rail is drawn 0..ceiling, rounded up to a ten. */
-  judgmentCeiling: number;
+  /** The extent of this lesson's rail, widened for the reader's bonus. */
+  meterRange: { min: number; max: number };
   frames: CodexFrame[];
 };
 
