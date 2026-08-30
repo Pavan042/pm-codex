@@ -286,7 +286,10 @@ export default async function HomePage() {
 
         {/* --------------------------------------------------------- footer */}
         <footer className="hm-footer hm-pad">
-          <span>The PM Codex — product judgment, one illustrated story at a time.</span>
+          <div>
+            <p>The PM Codex — product judgment, one illustrated story at a time.</p>
+            <p className="hm-byline">Written and built by Pavan Chaudhari.</p>
+          </div>
           <Link href="/setup">Setup check</Link>
         </footer>
       </div>
