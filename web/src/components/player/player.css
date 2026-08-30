@@ -1110,14 +1110,46 @@
     padding: var(--space-12) 0;
   }
   .cx-header { display: none; }
-  .cx-split { grid-template-columns: 1.1fr 1fr; }
-  .cx-decision-panel { left: 28px; right: 28px; width: auto; }
-  .cx-data-card { right: 28px; width: 340px; }
 }
 
-/* ============================ <768px: the mobile spec (section B) ======= */
+/* ================= <1024px: the compact composition (section B) ========= */
 
-@media (max-width: 767px) {
+/*
+ * ONE COMPACT LAYOUT FOR EVERYTHING WITHOUT A GUTTER, not just for phones.
+ *
+ * This block used to start at 767px, and the 768–1023 band kept the desktop
+ * composition — floating bubbles, side-by-side splits, an inset decision panel
+ * — on a stage far too small to hold it. At 850px that meant a decision panel
+ * taller than its own stage with the third option cut off, bubbles crowding
+ * each other, and a completion column squeezed into four-line wraps. All three
+ * were invisible to testing at exactly 768 and exactly 1240.
+ *
+ * The gutter already disappears at 1024, so that is the honest line: below it
+ * the player is a single column and every rule here applies. The shell is
+ * capped so a 1000px tablet gets the same column a phone does rather than a
+ * stretched one.
+ */
+@media (max-width: 1023px) {
+  .cx-shell { max-width: 560px; }
+
+  /*
+   * HEIGHT FROM THE VIEWPORT, NOT FROM A RATIO.
+   *
+   * A fixed portrait ratio does not know how tall the window is: a 560px column
+   * at 9:16 is 996px, so on an 800px-high tablet the frame ran off the bottom.
+   * Adding `max-height` to fix that was worse — with `aspect-ratio` still set,
+   * the browser preserves the ratio by shrinking the WIDTH, so the stage
+   * collapsed to 324px inside a 500px frame and sat between two black bars.
+   *
+   * So the compact stage takes the full width of its column and a height the
+   * window can actually show. The art is `cover`, so the crop simply adjusts;
+   * everything inside is positioned in percentages of the stage and follows.
+   */
+  .cx-stage {
+    aspect-ratio: auto;
+    height: min(72vh, 640px);
+    max-height: none;
+  }
   /* The stage is 9:16 here whatever the aspect toggle says, so the cast shrink
      factor has to follow the stage rather than the toggle. */
   /*
@@ -1178,7 +1210,6 @@
    */
   .cx-stage[data-frame='scene'],
   .cx-stage[data-frame='evidence'] {
-    aspect-ratio: 3 / 4;
     --cx-fig-shrink: 1;
     --cx-fig-pct: 72%;
   }
@@ -1239,14 +1270,27 @@
     vertical-align: 1px;
   }
 
-  /* The card sits over the art's upper half, clear of the faces. */
+  /*
+   * The card sits UNDER the art, not over it.
+   *
+   * Floated at the top it covered better than half the frame and left a strip
+   * of the character's legs — the picture may as well not have been there. The
+   * room shortens to make honest room for the card, and the narration follows
+   * below both.
+   */
+  .cx-stage[data-frame='evidence'] .cx-scene-band { height: 44%; }
   .cx-stage[data-frame='evidence'] .cx-data-card {
-    top: var(--space-12);
+    top: calc(44% + var(--space-9));
+    left: var(--space-12);
+    right: var(--space-12);
     bottom: auto;
-    max-height: 52%;
+    width: auto;
+    transform: none;
+    max-height: 34%;
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+  .cx-stage[data-frame='evidence'] .cx-speech { top: 80%; }
 
   .cx-player {
     min-height: 100dvh;
@@ -1270,7 +1314,8 @@
     border-radius: var(--radius-xl);
     box-shadow: var(--shadow-frame-mobile);
   }
-  .cx-stage { aspect-ratio: 9 / 16; height: auto; }
+  /* The stage's height is set at the top of this block, from the viewport.
+     Re-declaring a ratio here would undo it — see the note there. */
 
   .cx-ticks { gap: var(--player-progress-tick-gap-mobile); }
   .cx-tick { height: var(--player-progress-tick-height-mobile); background: var(--ink-line); }
@@ -1341,6 +1386,10 @@
     right: 0;
     bottom: 0;
     top: var(--player-decision-sheet-top-mobile);
+    /* A long question with four options is taller than the sheet. It scrolls
+       rather than hiding the last option below the fold. */
+    overflow-y: auto;
+    overscroll-behavior: contain;
     width: auto;
     padding: var(--space-22) var(--space-20);
     border: 0;
