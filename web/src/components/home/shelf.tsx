@@ -1,33 +1,114 @@
 'use client';
 
 /**
- * The lesson shelf and its shape filter.
+ * The lesson shelf and its filters.
  *
  * The only interactive part of the homepage, so it is the only part that ships
  * JavaScript. Filtering is client-side over an array the server already sent —
  * 27 cards is far below the point where anything cleverer than `filter` earns
- * its complexity, and doing it on the client keeps the shelf instant and the
- * page cacheable.
+ * its complexity, and doing it on the client keeps the shelf instant.
+ *
+ * TWO CONFIGURATIONS, ONE COMPONENT. The homepage shows shape alone and leaves
+ * the URL untouched; the catalogue adds a volume row and mirrors both filters
+ * into the query string. That second behaviour is not new — the catalogue this
+ * shelf replaced filtered on `?volume=` and `?arc=` as plain links, so a
+ * filtered view could be linked to and bookmarked. Those exact parameter names
+ * are kept, so links made against the old catalogue still resolve. Holding the filters in
+ * component state alone silently dropped that, along with volume itself.
+ *
+ * The URL is WRITTEN here but not READ: the page reads `searchParams` on the
+ * server and hands the result down as `initial*`. Reading it in the client would
+ * mean `useSearchParams`, which drags a Suspense boundary in with it for a value
+ * the server already had.
  */
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import type { ShelfLesson } from '@/lib/codex/library';
 import type { Shape } from '@/lib/codex/types';
-import { topicSlug } from '@/lib/codex/taxonomy';
-import { sceneFallback } from '@/components/reader/scene-fallbacks';
+import { arcFromShape, roman, topicSlug } from '@/lib/codex/taxonomy';
+import { sceneFallback } from '@/lib/codex/scene-fallbacks';
+
+export type ShelfVolume = { number: number; title: string; published: number };
 
 export function Shelf({
-  lessons, shapes,
+  lessons,
+  shapes,
+  volumes,
+  syncUrl = false,
+  initialShape = null,
+  initialVolume = null,
 }: {
   lessons: ShelfLesson[];
   shapes: { name: Shape; count: number }[];
+  /**
+   * Volumes to offer, or omitted for a shape-only shelf.
+   *
+   * The caller passes only volumes that actually have published lessons. That
+   * is the rule the old catalogue wrote down and this keeps: a rail offering
+   * eight filters which all return "nothing here" describes the seed data
+   * rather than the curriculum a reader can read.
+   */
+  volumes?: ShelfVolume[];
+  /** Mirror the filters into `?volume=` and `?arc=`. */
+  syncUrl?: boolean;
+  initialShape?: Shape | null;
+  initialVolume?: number | null;
 }) {
-  const [active, setActive] = useState<Shape | null>(null);
+  const router = useRouter();
+  const [shape, setShape] = useState<Shape | null>(initialShape);
+  const [volume, setVolume] = useState<number | null>(initialVolume);
 
   const shown = useMemo(
-    () => (active ? lessons.filter((l) => l.shape === active) : lessons),
-    [lessons, active],
+    () =>
+      lessons.filter(
+        (l) =>
+          (shape == null || l.shape === shape) &&
+          (volume == null || l.volumeNumber === volume),
+      ),
+    [lessons, shape, volume],
   );
+
+  const apply = useCallback(
+    (next: { shape?: Shape | null; volume?: number | null }) => {
+      const s = next.shape === undefined ? shape : next.shape;
+      const v = next.volume === undefined ? volume : next.volume;
+      setShape(s);
+      setVolume(v);
+      if (!syncUrl) return;
+
+      const q = new URLSearchParams();
+      if (v != null) q.set('volume', String(v));
+      // The arc key, not the display name — see arcFromShape.
+      const arc = arcFromShape(s);
+      if (arc) q.set('arc', arc);
+      const qs = q.toString();
+      // `replace`, not `push`: flipping through six filters should not bury the
+      // page the reader arrived from under six history entries. `scroll: false`
+      // keeps the shelf where it is instead of jumping to the top of the page.
+      router.replace(qs ? `/lessons?${qs}` : '/lessons', { scroll: false });
+    },
+    [router, shape, volume, syncUrl],
+  );
+
+  /**
+   * Counts on the pills answer "how many would I get if I pressed this", so
+   * each one counts against every filter EXCEPT itself. A count that ignored
+   * the other row would promise eleven lessons and deliver two.
+   */
+  const shapeCount = (name: Shape) =>
+    lessons.filter(
+      (l) => l.shape === name && (volume == null || l.volumeNumber === volume),
+    ).length;
+  const volumeCount = (n: number) =>
+    lessons.filter(
+      (l) => l.volumeNumber === n && (shape == null || l.shape === shape),
+    ).length;
+
+  const allShapesCount =
+    volume == null ? lessons.length : lessons.filter((l) => l.volumeNumber === volume).length;
+  const allVolumesCount =
+    shape == null ? lessons.length : lessons.filter((l) => l.shape === shape).length;
 
   return (
     <>
@@ -36,30 +117,55 @@ export function Shelf({
         <button
           type="button"
           className="hm-pill"
-          data-active={active === null ? 'true' : undefined}
-          onClick={() => setActive(null)}
+          data-active={shape === null ? 'true' : undefined}
+          onClick={() => apply({ shape: null })}
         >
-          All <em>{lessons.length}</em>
+          All <em>{allShapesCount}</em>
         </button>
         {shapes.map((s) => (
           <button
             key={s.name}
             type="button"
             className="hm-pill"
-            data-active={active === s.name ? 'true' : undefined}
-            onClick={() => setActive(active === s.name ? null : s.name)}
+            data-active={shape === s.name ? 'true' : undefined}
+            onClick={() => apply({ shape: shape === s.name ? null : s.name })}
           >
-            {s.name} <em>{s.count}</em>
+            {s.name} <em>{shapeCount(s.name)}</em>
           </button>
         ))}
       </div>
+
+      {volumes && volumes.length > 0 && (
+        <div className="hm-filter hm-filter--sub hm-pad">
+          <span className="hm-filter-label">Volume</span>
+          <button
+            type="button"
+            className="hm-pill"
+            data-active={volume === null ? 'true' : undefined}
+            onClick={() => apply({ volume: null })}
+          >
+            All <em>{allVolumesCount}</em>
+          </button>
+          {volumes.map((v) => (
+            <button
+              key={v.number}
+              type="button"
+              className="hm-pill"
+              data-active={volume === v.number ? 'true' : undefined}
+              onClick={() => apply({ volume: volume === v.number ? null : v.number })}
+            >
+              {roman(v.number)} · {v.title} <em>{volumeCount(v.number)}</em>
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="hm-shelf hm-pad">
         {shown.map((l) => (
           <LessonCard key={l.id} lesson={l} />
         ))}
         {shown.length === 0 && (
-          <p className="hm-empty">No lessons of that shape are published yet.</p>
+          <p className="hm-empty">Nothing is published under that combination yet.</p>
         )}
       </div>
     </>

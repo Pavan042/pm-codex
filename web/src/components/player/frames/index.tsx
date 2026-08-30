@@ -18,7 +18,7 @@ import type {
   Artwork, Bubble, CastFigure, CodexFrame, CompleteFrame, DecisionFrame, EvidenceFrame,
   FrameworkFrame, OpeningFrame, PrincipleFrame, SceneFrame,
 } from '@/lib/codex/types';
-import { sceneFallback } from '@/components/reader/scene-fallbacks';
+import { sceneFallback } from '@/lib/codex/scene-fallbacks';
 import { CastLayer } from './cast';
 
 /* ------------------------------------------------------------- artwork -- */

@@ -61,6 +61,20 @@ export function shapeFromArc(arc: string | null | undefined): Shape | null {
   return arc ? (SHAPE_BY_ARC[arc] ?? null) : null;
 }
 
+/**
+ * The arc key behind a shape name — the inverse of SHAPE_BY_ARC.
+ *
+ * Used for the catalogue's `?arc=` parameter. The shape NAMES are display
+ * strings with spaces and an ampersand in them ("Failure & recovery"), so
+ * putting them in a URL means percent-encoding the reader can neither read nor
+ * type; the arc key is also what the previous catalogue's links carried, so old
+ * bookmarks keep working.
+ */
+export function arcFromShape(shape: Shape | null | undefined): string | null {
+  if (!shape) return null;
+  return Object.entries(SHAPE_BY_ARC).find(([, name]) => name === shape)?.[0] ?? null;
+}
+
 export function depthFromDifficulty(d: string | null | undefined): Depth | null {
   if (!d) return null;
   // Difficulty is occasionally a range ("L200-L300"); the lower bound governs.

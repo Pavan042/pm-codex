@@ -1,4 +1,12 @@
 /**
+ * Per-key CSS gradients and the cast sizing constants.
+ *
+ * This file lived under `components/reader/` until the reader it was written
+ * for was deleted. Nothing else in that directory survived, but this did — the
+ * shelf and the player both read from it — so it moved here rather than being
+ * the last inhabitant of a folder named after something that no longer exists.
+ * The sizing notes below are the expensive part and are unchanged.
+ *
  * Per-key CSS gradients, used when a scene has no approved image.
  *
  * `storage_path IS NULL` is a NORMAL STEADY STATE, not a backlog — generation is
@@ -9,7 +17,7 @@
  * Every fallback is built the same way: a WALL behind, a FLOOR band in front, and
  * a horizon seam between them at 40% — the same two-fifths the generated scenes
  * are prompted for, because that is where a bottom-anchored cutout's eye level
- * lands (see REF_H / FIG_PCT in the reader).
+ * lands (see REF_H / FIG_PCT below, and their use in player/frames/cast.tsx).
  *
  * THE FLOOR IS THE PART THAT MATTERS. The first version of this map was a single
  * dark fade per key. It looked fine empty, but a figure standing on it had no

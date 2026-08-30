@@ -32,7 +32,7 @@
  * declaratively because it depends on rendered text metrics.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
-import { BUBBLE_GAP, FIG_MAX_W, FIG_PCT, REF_H, REF_W } from '@/components/reader/scene-fallbacks';
+import { BUBBLE_GAP, FIG_MAX_W, FIG_PCT, REF_H, REF_W } from '@/lib/codex/scene-fallbacks';
 import type { CastFigure } from '@/lib/codex/types';
 
 /** Clearance kept between a bubble and the stage edge. */
