@@ -30,6 +30,8 @@ export type MeterState = {
   zero: number;
   /** Where the value sits, as a fraction from the bottom of the rail. */
   at: number;
+  /** Where the delta chip sits: `at`, held inside the rail. See CHIP_INSET. */
+  chipAt: number;
   /** Colours the rail and the chip — about the MOVE this frame made. */
   sign: 'gain' | 'loss' | 'closing' | 'pending' | 'none';
   /** Colours the running number — about WHERE the meter now stands. */
@@ -84,6 +86,21 @@ function numberTone(
   return 'live';
 }
 
+/**
+ * How close the delta chip may come to either end of the rail.
+ *
+ * The chip is centred on its position (`translateY(-50%)`), so at `at === 1` half
+ * of it hangs above the track — where it lands on top of the running total and
+ * the two numbers overlap. A reader who calls the decision right in a lesson
+ * that already peaks at +12 reaches the ceiling exactly, so this is the ordinary
+ * best case rather than an edge one, and the same applies at the floor.
+ *
+ * The chip is a label ON the rail, not a second reading OF it: the fill and the
+ * scale already say the value has topped out, so pinning the label just inside
+ * the end loses nothing.
+ */
+const CHIP_INSET = 0.045;
+
 export function computeMeter({
   value, delta, range, pending, previewValue, isComplete = false, atStart = false, reason,
 }: {
@@ -118,6 +135,7 @@ export function computeMeter({
     value,
     zero: railFraction(0, range),
     at: railFraction(shown, range),
+    chipAt: Math.min(1 - CHIP_INSET, Math.max(CHIP_INSET, railFraction(shown, range))),
     sign: railSign({ delta, value, pending, isComplete }),
     tone: numberTone({ value, atStart, isComplete }),
     chip: pending
@@ -168,7 +186,7 @@ export function JudgmentGutter({ meter, range }: { meter: MeterState; range: Met
             className="cx-delta-chip"
             data-sign={meter.sign}
             data-animate={meter.sign === 'pending' ? undefined : 'true'}
-            style={{ bottom: `${meter.at * 100}%` }}
+            style={{ bottom: `${meter.chipAt * 100}%` }}
           >
             {meter.chip}
           </span>

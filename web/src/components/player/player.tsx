@@ -16,7 +16,7 @@
  * swallowed presses and, worse, walked straight past the decision gate. A
  * reducer evaluates each input against the state React is actually holding.
  */
-import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { CodexLesson } from '@/lib/codex/types';
 import { DECISION_BONUS, DECISION_REASONS, decisionBonus } from '@/lib/codex/judgment';
@@ -26,6 +26,24 @@ import { InlineRail, JudgmentGutter, TotalPill, computeMeter } from './judgment-
 import './player.css';
 
 type Aspect = '16:9' | '9:16';
+
+/**
+ * The stage is always landscape.
+ *
+ * There WAS a 16:9 / 9:16 toggle here, and it is gone deliberately. It only
+ * ever appeared above 1024px — the compact layout hid it — so it was a desktop
+ * control for previewing a phone, and the phone layout it previewed is not the
+ * one a phone actually gets: below 1024px the stage takes its height from the
+ * viewport and story frames stay landscape on purpose (see player.css, "STORY
+ * FRAMES KEEP 16:9 ON A PHONE"). So the toggle showed readers a composition the
+ * product never renders. Its place in the control bar is now the fullscreen
+ * button, which is what a reader actually wanted from it.
+ *
+ * `StageArt` still understands both aspects and `Artwork` still carries
+ * `src9x16`; bringing portrait back is a matter of feeding this a value again,
+ * not of rebuilding the renderers.
+ */
+const STAGE_ASPECT: Aspect = '16:9';
 
 type State = {
   /**
@@ -54,7 +72,6 @@ type State = {
    * reader happens to be standing.
    */
   choices: Record<number, string>;
-  aspect: Aspect;
 };
 
 type Action =
@@ -63,12 +80,11 @@ type Action =
   | { type: 'back' }
   | { type: 'select'; id: string }
   | { type: 'commit' }
-  | { type: 'aspect'; value: Aspect }
   | { type: 'restart' }
   | { type: 'hydrate'; state: Partial<State> };
 
 const initial = (): State => ({
-  ready: false, i: 0, selected: null, locked: false, choices: {}, aspect: '16:9',
+  ready: false, i: 0, selected: null, locked: false, choices: {},
 });
 
 function makeReducer(lesson: CodexLesson) {
@@ -121,13 +137,81 @@ function makeReducer(lesson: CodexLesson) {
         return { ...s, locked: true, choices: { ...s.choices, [f.ordinal]: s.selected } };
       }
 
-      case 'aspect':
-        return { ...s, aspect: a.value };
-
       case 'restart':
-        return { ...initial(), aspect: s.aspect };
+        // `ready` is carried, not reset. The effect that sets it runs once per
+        // lesson, so a restart that cleared it would leave saving switched off
+        // for the rest of the visit and quietly stop recording progress.
+        return { ...initial(), ready: s.ready };
     }
   };
+}
+
+/* ------------------------------------------------------------------ full screen */
+
+/**
+ * Reading with nothing else on the screen — and, on a phone, held upright.
+ *
+ * Three things the Fullscreen API does not let us assume:
+ *
+ *   IT MAY NOT EXIST. iOS Safari has no element fullscreen (only `<video>`),
+ *   so `requestFullscreen` is simply absent there. The button is not rendered
+ *   at all in that case rather than rendered and dead — a control that does
+ *   nothing when tapped is worse than no control.
+ *
+ *   ORIENTATION LOCK IS SEPARATE, AND ALLOWED TO FAIL. `screen.orientation.lock`
+ *   only resolves inside fullscreen, only on devices that can rotate, and
+ *   rejects on desktop. The rejection is expected, not exceptional: the reader
+ *   asked for full screen, and they get it whether or not the lock takes.
+ *
+ *   THE BROWSER CAN EXIT WITHOUT US. Esc, the system gesture, or a route change
+ *   all leave fullscreen, so the flag is read back from `fullscreenElement` on
+ *   the browser's own event rather than toggled optimistically — otherwise the
+ *   button goes on offering "Exit full screen" after the reader has already left.
+ */
+function useFullscreen(ref: React.RefObject<HTMLElement | null>) {
+  const [on, setOn] = useState(false);
+  const [supported, setSupported] = useState(false);
+
+  useEffect(() => {
+    setSupported(
+      typeof document !== 'undefined' &&
+      document.fullscreenEnabled === true &&
+      typeof ref.current?.requestFullscreen === 'function',
+    );
+  }, [ref]);
+
+  useEffect(() => {
+    const sync = () => setOn(document.fullscreenElement != null);
+    document.addEventListener('fullscreenchange', sync);
+    return () => {
+      document.removeEventListener('fullscreenchange', sync);
+      // Leaving the lesson must not strand the device in a locked orientation.
+      try { screen.orientation?.unlock?.(); } catch { /* not supported here */ }
+    };
+  }, []);
+
+  const toggle = useCallback(async () => {
+    try {
+      if (document.fullscreenElement) {
+        try { screen.orientation?.unlock?.(); } catch { /* see above */ }
+        await document.exitFullscreen();
+        return;
+      }
+      await ref.current?.requestFullscreen({ navigationUI: 'hide' });
+      // Portrait on anything that can turn. Awaited separately so that a
+      // rejection here cannot undo the fullscreen the reader did get.
+      try {
+        await (screen.orientation as ScreenOrientation & {
+          lock?: (o: string) => Promise<void>;
+        })?.lock?.('portrait');
+      } catch { /* desktop, or a device that will not lock. Expected. */ }
+    } catch {
+      // A refused fullscreen request (no user gesture, an iframe without
+      // allowfullscreen) leaves the reader exactly where they were.
+    }
+  }, [ref]);
+
+  return { on, supported, toggle };
 }
 
 export type PlayerProps = {
@@ -152,6 +236,8 @@ export function LessonPlayer({
   const router = useRouter();
   const reducer = useMemo(() => makeReducer(lesson), [lesson]);
   const [s, dispatch] = useReducer(reducer, undefined, initial);
+  const playerRef = useRef<HTMLDivElement | null>(null);
+  const fs = useFullscreen(playerRef);
 
   const frames = lesson.frames;
   const frame = frames[s.i];
@@ -338,7 +424,7 @@ export function LessonPlayer({
   const tapZonesLive = TAPPABLE.has(frame.type);
 
   return (
-    <div className="cx-player" data-aspect={s.aspect}>
+    <div className="cx-player" ref={playerRef} data-fullscreen={fs.on ? 'true' : undefined}>
       <div className="cx-shell">
         {/* ---- desktop header ---- */}
         <header className="cx-header">
@@ -392,7 +478,7 @@ export function LessonPlayer({
                 <div className="cx-stage-inner" key={frame.ordinal}>
                   <FrameBody
                     frame={frame}
-                    aspect={s.aspect}
+                    aspect={STAGE_ASPECT}
                     selected={s.selected}
                     locked={s.locked}
                     onSelect={(id) => dispatch({ type: 'select', id })}
@@ -451,15 +537,16 @@ export function LessonPlayer({
                     Advance →
                   </button>
                 </div>
-                <button
-                  type="button"
-                  className="cx-aspect"
-                  onClick={() =>
-                    dispatch({ type: 'aspect', value: s.aspect === '16:9' ? '9:16' : '16:9' })
-                  }
-                >
-                  {s.aspect}
-                </button>
+                {fs.supported && (
+                  <button
+                    type="button"
+                    className="cx-fullscreen"
+                    onClick={fs.toggle}
+                    aria-pressed={fs.on}
+                  >
+                    {fs.on ? 'Exit full screen' : 'Full screen'}
+                  </button>
+                )}
               </div>
             </div>
 
