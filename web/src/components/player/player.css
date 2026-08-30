@@ -281,6 +281,14 @@
   background: var(--ink);
   overflow: hidden;
 }
+.cx-player[data-aspect='9:16'] { --cx-fig-shrink: 0.623; }
+.cx-player[data-aspect='9:16'] .cx-stage {
+  height: auto;
+  aspect-ratio: 9 / 16;
+  max-height: 78vh;
+  margin: 0 auto;
+  width: auto;
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .cx-stage > .cx-stage-inner {
@@ -386,7 +394,7 @@
   cursor: not-allowed;
 }
 
-.cx-fullscreen {
+.cx-aspect {
   justify-self: end;
   padding: 8px 12px;
   border-radius: var(--radius-sm);
@@ -1320,7 +1328,7 @@
   /* Controls move to the thumb zone; the in-frame bar keeps the act name and
      takes over the frame counter, which over a bottom sheet would otherwise sit
      on top of the prose. */
-  .cx-controls { grid-template-columns: 1fr auto auto; }
+  .cx-controls { grid-template-columns: 1fr auto; }
   .cx-buttons { display: none; }
   .cx-frame-counter { display: none; }
   .cx-counter-bar {
@@ -1472,29 +1480,5 @@
     padding: 11px 13px;
   }
 
-  .cx-fullscreen { grid-column: 3; padding: 8px 10px; }
-}
-
-
-/* ---------------------------------------------------- full screen ----- */
-
-/*
- * The browser paints its own backdrop behind a fullscreen element, and it is
- * black by default — the paper shell would sit in a dark surround and the
- * gutter's ink-on-paper contrast would read as a mistake. So the player takes
- * the page's own background and the whole height it has been given.
- */
-.cx-player:fullscreen {
-  background: var(--paper);
-  width: 100%;
-  height: 100%;
-  overflow: auto;
-  padding: var(--space-14) 0;
-}
-.cx-player:fullscreen .cx-shell { margin: auto; }
-/* One line of chrome less to read past, now that the browser's is gone too. */
-.cx-player:fullscreen .cx-header { border-bottom-color: transparent; }
-.cx-fullscreen[aria-pressed='true'] {
-  border-color: var(--amber-strong);
-  color: var(--amber);
+  .cx-aspect { display: none; }
 }
