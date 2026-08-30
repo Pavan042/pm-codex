@@ -8,7 +8,7 @@ import { statusAction, visibilityAction } from '../../actions';
 
 type Props = { params: Promise<{ id: string }> };
 
-export const metadata = { title: 'Review — Codex CMS' };
+export const metadata = { title: 'Review' };
 
 /**
  * M9's frame review surface — the link every row on /cms has pointed at.

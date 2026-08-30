@@ -5,6 +5,14 @@ import {
 } from '@/lib/cms';
 import { statusAction, visibilityAction } from './actions';
 
+/**
+ * `absolute`, because a layout's `default` is still a page title to its parent:
+ * without this the CMS index inherited "Codex CMS" from the layout and the ROOT
+ * template then wrapped it, so the one page named after the CMS was the one page
+ * that also carried the reader-facing site name.
+ */
+export const metadata = { title: { absolute: 'Codex CMS' } };
+
 const STATUS_STYLE: Record<LessonStatus, string> = {
   draft: 'bg-ink/5 text-dim border-edge',
   in_review: 'bg-warn/15 text-warn border-warn/30',

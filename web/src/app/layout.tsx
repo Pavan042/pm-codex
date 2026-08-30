@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, IBM_Plex_Mono, Newsreader } from 'next/font/google
 import { GoogleAnalytics } from '@next/third-parties/google';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
+import { SITE_URL } from '@/lib/site';
 import './globals.css';
 
 /**
@@ -58,8 +59,35 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "The Product Manager's Codex",
+  /**
+   * `metadataBase` is what makes every other absolute URL on the site correct.
+   * Without it Next resolves Open Graph and canonical URLs against localhost
+   * and warns at build; with it, one env var moves the whole site to a real
+   * domain. See lib/site.ts.
+   */
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "The Product Manager's Codex",
+    // Pages set their own title; this frames it without each one repeating the
+    // site name and drifting in how it does so.
+    template: "%s — The Product Manager's Codex",
+  },
   description: 'Product judgment, one short illustrated story at a time.',
+  applicationName: "The Product Manager's Codex",
+  authors: [{ name: 'Pavan Chaudhari', url: 'https://www.linkedin.com/in/pavan-chaudhari-441498185/' }],
+  creator: 'Pavan Chaudhari',
+  openGraph: {
+    type: 'website',
+    siteName: "The Product Manager's Codex",
+    title: "The Product Manager's Codex",
+    description: 'Product judgment, one short illustrated story at a time.',
+    url: SITE_URL,
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: "The Product Manager's Codex",
+    description: 'Product judgment, one short illustrated story at a time.',
+  },
 };
 
 /**

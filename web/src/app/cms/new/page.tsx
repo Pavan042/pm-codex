@@ -8,7 +8,7 @@ import { NewLessonForm } from './new-lesson-form';
  * A lesson is drafted, never published: the generated frames land as a draft
  * and the review gate is a human looking at them on `/cms/lessons/{id}`.
  */
-export const metadata = { title: 'New lesson — Codex CMS' };
+export const metadata = { title: 'New lesson' };
 
 // Nothing in the CMS may be statically cached — see cms/layout.tsx.
 export const dynamic = 'force-dynamic';

@@ -6,7 +6,7 @@ import { getLesson, getLessonAssets, getLessonNeighbours } from '@/lib/lessons';
 
 type Props = { params: Promise<{ id: string }> };
 
-export const metadata = { title: 'Lesson — The Product Manager\'s Codex' };
+export const metadata = { title: 'Lesson' };
 
 /**
  * The learner's player. ARCHITECTURE.md's second flow: NO MODEL RUNS HERE.

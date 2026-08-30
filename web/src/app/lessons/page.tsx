@@ -10,7 +10,7 @@ import '@/components/home/home.css';
 type Props = { searchParams: Promise<{ volume?: string; arc?: string }> };
 
 export const metadata = {
-  title: 'All lessons — The Product Manager\'s Codex',
+  title: 'All lessons',
   description: 'Every published lesson, filterable by volume and by the shape of the story.',
 };
 

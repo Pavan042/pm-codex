@@ -8,7 +8,7 @@ import {
 } from '@/lib/images/scenes';
 import { LocalSdStatus } from './local-status';
 
-export const metadata = { title: 'Scenes — Codex CMS' };
+export const metadata = { title: 'Scenes' };
 
 function StateCell({ live, drafts }: { live: boolean; drafts: number }) {
   if (live) {

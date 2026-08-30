@@ -1,7 +1,18 @@
 import Link from 'next/link';
 import { assertCmsOpen } from '@/lib/cms';
 
-export const metadata = { title: 'CMS — The Product Manager\'s Codex' };
+/**
+ * The CMS names itself.
+ *
+ * A nested template overrides the root one, so a page here reads
+ * "Scenes — Codex CMS" rather than picking up the reader-facing site name.
+ * The pages below it therefore set a bare noun and nothing repeats: before
+ * this, each page carried its own "— Codex CMS" AND inherited the root
+ * template, so the tab read a suffix twice.
+ */
+export const metadata = {
+  title: { default: 'Codex CMS', template: '%s — Codex CMS' },
+};
 
 // Nothing in the CMS may be statically cached: it is a view of live editorial
 // state, and a cached draft list is a lie the moment anything is published.

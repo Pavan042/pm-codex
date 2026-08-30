@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { getCounts } from '@/lib/lessons';
 import { isConfigured } from '@/lib/supabase/env';
 
-export const metadata = { title: 'Setup check — The Product Manager\'s Codex' };
+export const metadata = { title: 'Setup check' };
 
 /**
  * Setup / health page. Not a product screen — it exists so the first thing you

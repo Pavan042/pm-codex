@@ -16,7 +16,7 @@ import { BatchGenerate } from './batch-generate';
 
 type Props = { params: Promise<{ id: string }> };
 
-export const metadata = { title: 'Lesson scenes — Codex CMS' };
+export const metadata = { title: 'Lesson scenes' };
 
 /**
  * Kinds that composite artwork over a scene (M7 R5.1).
