@@ -13,8 +13,12 @@
  * still: it cannot show a story going wrong, and going wrong is the middle act
  * of every lesson here.
  *
- * Both presentations are driven from one computed object so they can never
- * disagree about what the number is.
+ * EVERY presentation reads one computed object. The gutter, the inline rail and
+ * the top-bar pill used to each derive their own colours, and they disagreed:
+ * eleven frames into lesson 1 the rail was amber for a gain while the number
+ * beside it was greyed out as "unscored". Two questions are being asked — what
+ * this frame DID (the rail) and where the meter STANDS (the number) — so
+ * `computeMeter` answers both, once.
  */
 import type { MeterRange } from '@/lib/codex/judgment';
 import { railFraction, scaleMarks } from '@/lib/codex/judgment';
@@ -26,16 +30,62 @@ export type MeterState = {
   zero: number;
   /** Where the value sits, as a fraction from the bottom of the rail. */
   at: number;
-  /** Colours the fill and the chip. */
+  /** Colours the rail and the chip — about the MOVE this frame made. */
   sign: 'gain' | 'loss' | 'closing' | 'pending' | 'none';
-  /** The move since the previous frame, if any. */
+  /** Colours the running number — about WHERE the meter now stands. */
+  tone: 'idle' | 'live' | 'negative' | 'closing';
+  /** The move this frame made, formatted. Null when it did not move. */
   chip: string | null;
   /** The clause under the rail. */
   reason: string | null;
 };
 
+/**
+ * The rail's colour: what this frame DID.
+ *
+ * Early returns rather than the nested ternary this replaces. That expression
+ * was five levels deep and had already hidden one bug — a `delta === 0`
+ * fallthrough that turned the rail grey at the exact moment of completion,
+ * because most lessons end by repeating the previous frame's value.
+ */
+function railSign(
+  { delta, value, pending, isComplete }:
+  { delta: number; value: number; pending: boolean; isComplete: boolean },
+): MeterState['sign'] {
+  if (pending) return 'pending';
+  if (isComplete && value >= 0) return 'closing';
+  if (delta < 0) return 'loss';
+  if (delta > 0) return 'gain';
+  // A frame that did not move the meter is still standing somewhere.
+  if (value < 0) return 'loss';
+  if (value > 0) return 'gain';
+  return 'none';
+}
+
+/**
+ * The number's colour: WHERE the meter stands.
+ *
+ * Deliberately a different question from the rail's. A frame can be a step
+ * backwards (coral rail) while the reader is still well above the line (ink
+ * number), and both statements are true at once.
+ *
+ * `idle` is only the opening frame. A story legitimately passes back through
+ * zero mid-lesson — lesson 1 does at frame 11 — and greying the number there
+ * said "nothing has happened yet" eleven frames in, while the rail beside it
+ * was amber. Zero is a position on the scale, not an absence of one.
+ */
+function numberTone(
+  { value, atStart, isComplete }:
+  { value: number; atStart: boolean; isComplete: boolean },
+): MeterState['tone'] {
+  if (isComplete) return 'closing';
+  if (value < 0) return 'negative';
+  if (atStart && value === 0) return 'idle';
+  return 'live';
+}
+
 export function computeMeter({
-  value, delta, range, pending, previewValue, isComplete, reason,
+  value, delta, range, pending, previewValue, isComplete = false, atStart = false, reason,
 }: {
   value: number;
   /**
@@ -43,47 +93,35 @@ export function computeMeter({
    *
    * The player decides what a frame's move MEANS: on an ordinary frame it is
    * the story's step, on a committed decision it is the reader's bonus and
-   * nothing else. Deriving it here from the previous value produced a chip that
-   * was the two blended together.
+   * nothing else. Deriving it here produced a chip that was the two blended.
    */
   delta: number;
   range: MeterRange;
   /** True on a decision the reader has not committed yet. */
   pending: boolean;
-  /** Where a correct call would reach. Previewed dashed while pending. */
+  /** Where a correct call would reach. Required when `pending`. */
   previewValue?: number;
-  /** The last frame. Closes the rail in green, per the handoff. */
   isComplete?: boolean;
+  /** The first frame, where a zero really does mean "not started". */
+  atStart?: boolean;
   reason: string | null;
 }): MeterState {
-  const shown = pending && previewValue !== undefined ? previewValue : value;
+  // Pending without a preview would silently render "+0?" — say so instead.
+  if (pending && previewValue === undefined) {
+    throw new Error('computeMeter: a pending decision needs previewValue.');
+  }
 
-  /*
-   * A frame that does not MOVE the meter is still standing somewhere.
-   *
-   * The sign used to fall through to 'none' — a grey rail — whenever delta was
-   * zero, and most lessons end by repeating the previous frame's value. So the
-   * rail turned grey at the exact moment of completion, after a whole lesson of
-   * amber. Colour follows the movement when there is one and the VALUE when
-   * there is not; only a true zero is neutral.
-   */
-  const sign: MeterState['sign'] = pending
-    ? 'pending'
-    : isComplete && value >= 0
-      ? 'closing'
-      : delta < 0 || (delta === 0 && value < 0)
-        ? 'loss'
-        : delta > 0 || (delta === 0 && value > 0)
-          ? 'gain'
-          : 'none';
+  const shown = pending ? (previewValue as number) : value;
+  const stake = pending ? (previewValue as number) - value : 0;
 
   return {
     value,
     zero: railFraction(0, range),
     at: railFraction(shown, range),
-    sign,
+    sign: railSign({ delta, value, pending, isComplete }),
+    tone: numberTone({ value, atStart, isComplete }),
     chip: pending
-      ? `+${(previewValue ?? value) - value}?`
+      ? `${stake > 0 ? '+' : ''}${stake}?`
       : delta === 0 ? null : `${delta > 0 ? '+' : ''}${delta}`,
     reason,
   };
@@ -101,21 +139,14 @@ function fillBox(m: MeterState): { bottom: number; height: number } {
 }
 
 /** The desktop gutter: label, running value, rail, scale marks, reason line. */
-export function JudgmentGutter({
-  meter, range, isComplete,
-}: {
-  meter: MeterState;
-  range: MeterRange;
-  isComplete: boolean;
-}) {
+export function JudgmentGutter({ meter, range }: { meter: MeterState; range: MeterRange }) {
   const marks = scaleMarks(range);
   const box = fillBox(meter);
-  const state = isComplete ? 'complete' : meter.value === 0 ? 'unscored' : 'scored';
 
   return (
     <div className="cx-gutter">
       <div className="cx-gutter-label">Judgment</div>
-      <div className="cx-total" data-state={state} data-sign={meter.value < 0 ? 'loss' : undefined}>
+      <div className="cx-total" data-tone={meter.tone}>
         {meter.value > 0 ? `+${meter.value}` : meter.value}
       </div>
 
@@ -174,7 +205,7 @@ export function InlineRail({ meter }: { meter: MeterState }) {
 /** ...and the running value as a pill in the mobile top bar. */
 export function TotalPill({ meter }: { meter: MeterState }) {
   return (
-    <span className="cx-total-pill" data-sign={meter.value < 0 ? 'loss' : meter.value > 0 ? 'gain' : undefined}>
+    <span className="cx-total-pill" data-tone={meter.tone} data-sign={meter.sign}>
       <i />
       {meter.value > 0 ? `+${meter.value}` : meter.value}
       <span className="sr-only"> judgment</span>

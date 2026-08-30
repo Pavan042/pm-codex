@@ -254,6 +254,7 @@ export function LessonPlayer({
     // dashed. It shows the stake without saying which option carries it.
     previewValue: open ? currentValue + DECISION_BONUS.correct : undefined,
     isComplete: frame?.type === 'complete',
+    atStart: s.i === 0,
     // The clause is withheld until they answer — it would otherwise tell them
     // what the right answer rewards.
     reason: open ? null : (isDecision ? bonus.reason : null),
@@ -360,11 +361,7 @@ export function LessonPlayer({
         </div>
 
         <div className="cx-row">
-          <JudgmentGutter
-            meter={meter}
-            range={lesson.meterRange}
-            isComplete={frame.type === 'complete'}
-          />
+          <JudgmentGutter meter={meter} range={lesson.meterRange} />
 
           <div>
             <div className="cx-ticks" role="progressbar" aria-valuenow={s.i + 1}

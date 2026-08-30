@@ -133,8 +133,10 @@
   color: var(--ink-40);
 }
 
-/* --ink-40, not --ink-20, for the unscored state: a zero the reader cannot
-   quite see reads as a broken meter rather than as an empty one. */
+/* Coloured by `tone` — where the meter STANDS — which is a different question
+   from the rail's `sign`, i.e. what this frame DID. A step backwards on a story
+   that is still well above the line is a coral rail and an ink number, and both
+   are true. */
 .cx-total {
   margin-top: 6px;
   font: 800 34px / 1 var(--font-display);
@@ -143,10 +145,10 @@
   font-variant-numeric: tabular-nums;
   transition: color var(--motion-meter-fill-duration) var(--motion-meter-fill-easing);
 }
-.cx-total[data-state='scored'] { color: var(--ink); }
-.cx-total[data-state='complete'] { color: var(--green); }
-/* Below the line the number is the story going wrong, and says so. */
-.cx-total[data-sign='loss'] { color: var(--coral-deep); }
+.cx-total[data-tone='idle'] { color: var(--ink-40); }
+.cx-total[data-tone='live'] { color: var(--ink); }
+.cx-total[data-tone='negative'] { color: var(--coral-deep); }
+.cx-total[data-tone='closing'] { color: var(--green); }
 
 .cx-rail {
   position: relative;
@@ -1036,10 +1038,11 @@
   border-radius: 50%;
   background: var(--amber-strong);
 }
-.cx-total-pill[data-sign='loss'] { background: #ffe9e3; border-color: var(--coral-deep); }
+.cx-total-pill[data-tone='negative'] { background: #ffe9e3; border-color: var(--coral-deep); }
+.cx-total-pill[data-tone='closing'] { border-color: var(--green); }
 .cx-total-pill[data-sign='loss'] i { background: var(--coral-deep); }
-.cx-total-pill[data-sign='gain'] i { background: var(--green); }
-.cx-total-pill[data-sign='gain'] { border-color: var(--green); }
+.cx-total-pill[data-sign='closing'] i { background: var(--green); }
+.cx-total-pill[data-sign='gain'] i { background: var(--amber-strong); }
 
 /* The inline rail replaces the gutter below 1024px: 5px on the frame's inside
    left edge, above the artwork and any sheet. */
