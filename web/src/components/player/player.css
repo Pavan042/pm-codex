@@ -649,7 +649,9 @@
   right: 44px;
   top: 50%;
   transform: translateY(-50%);
-  width: 392px;
+  /* Capped for the same reason as the decision panel: anchored to the right at
+     a fixed width, it hung 41px off the LEFT edge of the 9:16 stage. */
+  width: min(392px, calc(100% - 88px));
   border-radius: var(--radius-xl);
   background: var(--paper);
   border: 2px solid var(--ink);
@@ -708,7 +710,12 @@
   left: 44px;
   top: 44px;
   bottom: 44px;
-  width: 600px;
+  /* 600px is the panel's designed width against a 16:9 stage, which is ~1062px
+     wide at this breakpoint. The 9:16 preview gives it a 395px stage, and a
+     fixed width there put the question and every option 249px OUTSIDE the
+     frame. The cap keeps the intended width wherever there is room for it and
+     mirrors the 44px inset on the right when there is not. */
+  width: min(600px, calc(100% - 88px));
   display: flex;
   flex-direction: column;
   padding: 34px 36px;
@@ -716,6 +723,12 @@
   background: var(--paper);
   border: 2px solid #0a0908;
   box-shadow: var(--shadow-decision-panel);
+  /* The same guard the mobile sheet has always had, for the same reason: a
+     narrow panel wraps the question onto more lines, and the commit button
+     was pushed past the panel's own bottom edge. Invisible while the content
+     fits, which is every lesson at 16:9. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
   z-index: 4;
 }
 
@@ -1444,7 +1457,17 @@
     max-width: none;
   }
   .cx-opening-title { font-size: var(--type-m-frame-title-size); }
-  .cx-opening-figure { right: 50%; transform: translateX(50%); bottom: 46%; width: 150px; height: 250px; }
+  /* The height is capped against the stage, not fixed. Standing 46% up a
+     409px stage — which is what a 320px-wide phone gets — a 250px figure
+     started 29px ABOVE the top edge and lost its head to the crop. `contain`
+     keeps the pose's proportions inside whatever height is left. */
+  .cx-opening-figure {
+    right: 50%;
+    transform: translateX(50%);
+    bottom: 46%;
+    width: 150px;
+    height: min(250px, 52%);
+  }
   .cx-opening-floor { height: 46%; }
   .cx-standfirst { font-size: 15px; }
 

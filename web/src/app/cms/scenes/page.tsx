@@ -153,7 +153,7 @@ export default async function ScenesIndex() {
           `model-check.tsx` and `checkModels()` are both still here for whenever
           billing exists. */}
 
-      <div className="rounded-xl border border-edge overflow-hidden">
+      <div className="rounded-xl border border-edge overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-chrome/50 text-left">
             <tr className="border-b border-edge">

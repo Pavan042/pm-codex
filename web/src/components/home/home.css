@@ -89,6 +89,11 @@
   color: var(--ink-50);
 }
 .hm-player-bar b { color: var(--violet-soft); font-weight: 500; }
+/* The left label is two words and must stay on one line. On a 375px phone the
+   volume string beside it took the room and broke "All lessons" across two
+   11px lines inside a bar built for one. The volume line is the half that can
+   afford to wrap. */
+.hm-player-bar > span:first-child { white-space: nowrap; }
 
 .hm-player-progress { height: 3px; background: var(--ink-line); }
 .hm-player-progress i { display: block; height: 3px; background: var(--violet); }
