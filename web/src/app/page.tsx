@@ -145,7 +145,7 @@ export default async function HomePage() {
         {/* ------------------------------------------------------------ nav */}
         <nav className="hm-nav hm-pad">
           <div className="hm-brand">
-            <span className="hm-mark" aria-hidden>C</span>
+            <span className="hm-mark" aria-hidden>PC</span>
             <Link href="/" className="hm-wordmark">The PM Codex</Link>
           </div>
           <div className="hm-navlinks">

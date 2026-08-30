@@ -30,13 +30,17 @@
 }
 
 .hm-brand { display: flex; align-items: center; gap: var(--space-11); }
+/* Two letters in a 30px square, where there used to be one. The size is fixed
+   because it sits in a row with the wordmark and must not change the nav's
+   height; the type comes down and the tracking tightens to fit instead. */
 .hm-mark {
   width: 30px;
   height: 30px;
   border-radius: var(--radius-md);
   background: var(--ink);
   color: var(--amber);
-  font: 800 14px / 30px var(--font-display);
+  font: 800 12px / 30px var(--font-display);
+  letter-spacing: -0.02em;
   text-align: center;
 }
 .hm-wordmark {
