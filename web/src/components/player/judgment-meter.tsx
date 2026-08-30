@@ -27,7 +27,7 @@ export type MeterState = {
   /** Where the value sits, as a fraction from the bottom of the rail. */
   at: number;
   /** Colours the fill and the chip. */
-  sign: 'gain' | 'loss' | 'pending' | 'none';
+  sign: 'gain' | 'loss' | 'closing' | 'pending' | 'none';
   /** The move since the previous frame, if any. */
   chip: string | null;
   /** The clause under the rail. */
@@ -35,24 +35,56 @@ export type MeterState = {
 };
 
 export function computeMeter({
-  value, previous, range, pending, reason,
+  value, delta, range, pending, previewValue, isComplete, reason,
 }: {
   value: number;
-  /** The displayed value on the frame before this one. */
-  previous: number | null;
+  /**
+   * The move this frame represents — passed in, not derived.
+   *
+   * The player decides what a frame's move MEANS: on an ordinary frame it is
+   * the story's step, on a committed decision it is the reader's bonus and
+   * nothing else. Deriving it here from the previous value produced a chip that
+   * was the two blended together.
+   */
+  delta: number;
   range: MeterRange;
   /** True on a decision the reader has not committed yet. */
   pending: boolean;
+  /** Where a correct call would reach. Previewed dashed while pending. */
+  previewValue?: number;
+  /** The last frame. Closes the rail in green, per the handoff. */
+  isComplete?: boolean;
   reason: string | null;
 }): MeterState {
-  const delta = previous === null ? 0 : value - previous;
+  const shown = pending && previewValue !== undefined ? previewValue : value;
+
+  /*
+   * A frame that does not MOVE the meter is still standing somewhere.
+   *
+   * The sign used to fall through to 'none' — a grey rail — whenever delta was
+   * zero, and most lessons end by repeating the previous frame's value. So the
+   * rail turned grey at the exact moment of completion, after a whole lesson of
+   * amber. Colour follows the movement when there is one and the VALUE when
+   * there is not; only a true zero is neutral.
+   */
+  const sign: MeterState['sign'] = pending
+    ? 'pending'
+    : isComplete && value >= 0
+      ? 'closing'
+      : delta < 0 || (delta === 0 && value < 0)
+        ? 'loss'
+        : delta > 0 || (delta === 0 && value > 0)
+          ? 'gain'
+          : 'none';
 
   return {
     value,
     zero: railFraction(0, range),
-    at: railFraction(value, range),
-    sign: pending ? 'pending' : delta < 0 ? 'loss' : delta > 0 ? 'gain' : value < 0 ? 'loss' : 'none',
-    chip: delta === 0 ? null : `${delta > 0 ? '+' : ''}${delta}`,
+    at: railFraction(shown, range),
+    sign,
+    chip: pending
+      ? `+${(previewValue ?? value) - value}?`
+      : delta === 0 ? null : `${delta > 0 ? '+' : ''}${delta}`,
     reason,
   };
 }

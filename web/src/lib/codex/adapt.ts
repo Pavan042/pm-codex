@@ -348,7 +348,20 @@ export function adaptLesson(input: AdaptInput): CodexLesson {
   let running = 0;
   const frames = lesson.frames.map((f, i) => {
     const previous = running;
-    if (f.meter != null) running = f.meter;
+    /*
+     * THE STORY PAUSES AT THE DECISION.
+     *
+     * A quiz frame carries its own authored meter like any other, but applying
+     * it means the rail moves at the exact moment the reader is being asked to
+     * decide — for something they did not do — and then the commit blends the
+     * two. In one lesson that showed a "-2" while the question was open and a
+     * "+6" after a call worth +8: neither number meant anything.
+     *
+     * Holding the previous value makes the decision frame's ONLY movement the
+     * reader's own, which is what the whole mechanic rests on. The authored
+     * value is not lost; the next frame picks the arc back up.
+     */
+    if (f.meter != null && f.kind !== 'quiz') running = f.meter;
     return adaptFrame(f, acts[i], input, running, running - previous);
   });
 

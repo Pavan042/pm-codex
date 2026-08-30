@@ -230,7 +230,15 @@
   border: 1.5px solid var(--divider);
   overflow: hidden;
 }
-.hm-act-art { aspect-ratio: 16 / 10; background: var(--pattern-art-placeholder); }
+/* Was the handoff's placeholder hatch — four empty boxes in production. Now
+   the real meter arc; see components/home/meter-arc.tsx. */
+.hm-act-art {
+  aspect-ratio: 16 / 10;
+  background: var(--paper-alt);
+  border-bottom: 1px solid var(--divider);
+  color: var(--ink);
+}
+.hm-arc { display: block; width: 100%; height: 100%; }
 .hm-act-body { padding: var(--space-16) var(--space-18) var(--space-18); }
 .hm-act-frames {
   font: 600 10.5px / 1 var(--font-mono);
@@ -257,7 +265,11 @@
 
 /* The decision act is inked, so frame 9 reads as the different thing it is. */
 .hm-act[data-decision='true'] { background: var(--ink); border-color: var(--ink); }
-.hm-act[data-decision='true'] .hm-act-art { background: var(--pattern-art-placeholder-warm); }
+.hm-act[data-decision='true'] .hm-act-art {
+  background: #1b1815;
+  border-bottom-color: var(--ink-line);
+  color: var(--paper);
+}
 .hm-act[data-decision='true'] .hm-act-frames { color: var(--violet-soft); }
 .hm-act[data-decision='true'] .hm-act-name { color: var(--paper); }
 .hm-act[data-decision='true'] .hm-act-delta { color: var(--green-bright); }

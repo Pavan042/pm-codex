@@ -141,7 +141,7 @@ export type FrameProps = {
   onCommit?: () => void;
   /** Complete frames only. */
   total?: number;
-  breakdown?: { label: string; value: string }[];
+  breakdown?: { label: string; value: string; tone?: string }[];
   onRestart?: () => void;
   onAllLessons?: () => void;
   nextHref?: string;
@@ -322,7 +322,7 @@ function Complete({
           <div className="cx-score-total">{total >= 0 ? `+${total}` : total}</div>
           <div className="cx-score-rows">
             {breakdown.map((b, i) => (
-              <div className="cx-score-row" key={i}>
+              <div className="cx-score-row" key={i} data-tone={b.tone}>
                 <span>{b.label}</span>
                 <b>{b.value}</b>
               </div>

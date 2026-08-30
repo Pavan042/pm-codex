@@ -4,6 +4,7 @@ import { FrameBody } from '@/components/player/frames';
 import { adaptLesson } from '@/lib/codex/adapt';
 import { getLibraryIndex } from '@/lib/codex/library';
 import { DECISION_BONUS } from '@/lib/codex/judgment';
+import { FALLBACK_ARC, MeterArc } from '@/components/home/meter-arc';
 import { getLesson, getLessonAssets } from '@/lib/lessons';
 import { roman } from '@/lib/codex/taxonomy';
 import type { CodexFrame } from '@/lib/codex/types';
@@ -38,6 +39,7 @@ const ACTS = [
     id: 'setup',
     name: 'The setup',
     delta: 'climbing',
+    tone: 'gain',
     reason: 'the read looks good, and the meter says so',
   },
   {
@@ -45,6 +47,7 @@ const ACTS = [
     name: 'The evidence',
     delta: 'falling',
     sign: 'loss',
+    tone: 'loss',
     reason: 'the numbers disagree, and it drops below the line',
   },
   {
@@ -52,12 +55,14 @@ const ACTS = [
     name: 'You make the call',
     delta: `+${DECISION_BONUS.correct} / ${DECISION_BONUS.incorrect}`,
     decision: true,
+    tone: 'call',
     reason: 'the one move on the meter that is yours',
   },
   {
     id: 'after',
     name: 'What happened',
     delta: 'recovering',
+    tone: 'gain',
     reason: 'and your call rides along with it to the end',
   },
 ] as const;
@@ -69,6 +74,9 @@ export default async function HomePage() {
   // The demo still: the first scene frame of the first published lesson, which
   // is the frame type that shows the mechanic best — art with narration over it.
   let demo: { frame: CodexFrame; title: string; topic: string; volume: number } | null = null;
+  /** The demo lesson's per-frame meter, for the "how a lesson runs" cards. */
+  let arc: number[] = FALLBACK_ARC;
+  let decisionAt = -1;
   if (first) {
     const lesson = await getLesson(first.id);
     if (lesson) {
@@ -90,8 +98,38 @@ export default async function HomePage() {
       if (frame) {
         demo = { frame, title: codex.title, topic: String(codex.topic), volume: codex.volume };
       }
+      arc = codex.frames.map((f) => f.storyMeter);
+      decisionAt = codex.frames.findIndex((f) => f.type === 'decision');
     }
   }
+
+  /*
+   * Which stretch of the curve belongs to each act.
+   *
+   * Read off the SHAPE of the real curve rather than fixed frame numbers, so
+   * each highlight matches the word on its card. An earlier version ran "the
+   * evidence" from the first evidence frame all the way to the decision, which
+   * covered the collapse AND the recovery — a segment labelled "falling" that
+   * ended higher than it started.
+   *
+   *   the setup      up to the last high point before the collapse
+   *   the evidence   that high point down to the lowest point   (falling)
+   *   the call       the decision frame, a single point
+   *   what happened  the lowest point to the end                (recovering)
+   */
+  const end = arc.length - 1;
+  const low = arc.indexOf(Math.min(...arc));
+  const peak = arc.slice(0, Math.max(1, low)).reduce(
+    (best, v, i, a) => (v >= a[best] ? i : best), 0,
+  );
+  const call = decisionAt >= 0 ? decisionAt : Math.round(end * 0.7);
+
+  const SEGMENTS: Record<string, { from: number; to: number }> = {
+    setup: { from: 0, to: Math.max(1, peak) },
+    turn: { from: Math.max(0, peak), to: Math.max(peak + 1, low) },
+    call: { from: call, to: call },
+    after: { from: Math.min(low, end), to: end },
+  };
 
   const published = index.totalLessons;
   const medianFrames =
@@ -194,7 +232,13 @@ export default async function HomePage() {
                 key={a.id}
                 data-decision={'decision' in a && a.decision ? 'true' : undefined}
               >
-                <div className="hm-act-art" />
+                <div className="hm-act-art">
+                  <MeterArc
+                    values={arc}
+                    segment={SEGMENTS[a.id]}
+                    tone={a.tone as 'gain' | 'loss' | 'call'}
+                  />
+                </div>
                 <div className="hm-act-body">
                   <div className="hm-act-name">
                     {a.name}{' '}

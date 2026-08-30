@@ -19,7 +19,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import type { CodexLesson } from '@/lib/codex/types';
-import { DECISION_REASONS, decisionBonus } from '@/lib/codex/judgment';
+import { DECISION_BONUS, DECISION_REASONS, decisionBonus } from '@/lib/codex/judgment';
 import { roman } from '@/lib/codex/taxonomy';
 import { FrameBody } from './frames';
 import { InlineRail, JudgmentGutter, TotalPill, computeMeter } from './judgment-meter';
@@ -229,13 +229,33 @@ export function LessonPlayer({
 
   const open = isDecision && !s.locked;
 
+  /*
+   * What this frame's move MEANS.
+   *
+   * On an ordinary frame it is the story's step. On a decision it is the
+   * reader's bonus and nothing else — the story is held there (see adapt.ts),
+   * so the only thing that can move the rail is the call. Passing this in
+   * explicitly is what stopped the decision frame reporting the two blended
+   * together: a "-2" while the question was open, and a "+6" after a call
+   * worth +8.
+   */
+  const previousValue = s.i > 0 ? valueAt(frames[s.i - 1]) : 0;
+  const currentValue = valueAt(frame);
+  const delta = isDecision
+    ? (s.locked ? bonus.value : 0)
+    : currentValue - previousValue;
+
   const meter = computeMeter({
-    value: valueAt(frame),
-    previous: s.i > 0 ? valueAt(frames[s.i - 1]) : null,
+    value: currentValue,
+    delta,
     range: lesson.meterRange,
     pending: open,
-    // Withheld while the question is open — the clause would tell the reader
-    // what the right answer rewards before they have answered.
+    // While the question is open the rail previews where a good call reaches,
+    // dashed. It shows the stake without saying which option carries it.
+    previewValue: open ? currentValue + DECISION_BONUS.correct : undefined,
+    isComplete: frame?.type === 'complete',
+    // The clause is withheld until they answer — it would otherwise tell them
+    // what the right answer rewards.
     reason: open ? null : (isDecision ? bonus.reason : null),
   });
 
@@ -285,10 +305,18 @@ export function LessonPlayer({
   const total = valueAt(last);
 
   const breakdown = [
-    { label: 'lowest point', value: `${low}` },
-    { label: 'where it ended', value: `${last.storyMeter > 0 ? '+' : ''}${last.storyMeter}` },
+    { label: 'lowest point', value: `${low}`, tone: low < 0 ? 'bad' : 'neutral' },
+    {
+      label: 'where it ended',
+      value: `${last.storyMeter > 0 ? '+' : ''}${last.storyMeter}`,
+      tone: last.storyMeter < 0 ? 'bad' : 'good',
+    },
     ...(decisionFrame && s.choices[decisionFrame.ordinal] !== undefined
-      ? [{ label: 'your call', value: `${bonus.value > 0 ? '+' : ''}${bonus.value}` }]
+      ? [{
+          label: 'your call',
+          value: `${bonus.value > 0 ? '+' : ''}${bonus.value}`,
+          tone: bonus.value < 0 ? 'bad' : 'good',
+        }]
       : []),
   ];
 

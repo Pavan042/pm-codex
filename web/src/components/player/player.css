@@ -193,6 +193,8 @@
     bottom var(--motion-meter-fill-duration) var(--motion-meter-fill-easing);
 }
 .cx-rail-fill[data-sign='loss'] { background: var(--coral-deep); }
+/* The lesson closes in green — the handoff's one colour reserved for arrival. */
+.cx-rail-fill[data-sign='closing'] { background: var(--green); }
 .cx-rail-fill[data-sign='none'] { background: var(--ink-20); }
 /* A pending delta is shown, not animated — the handoff is explicit. */
 .cx-rail-fill[data-sign='pending'] {
@@ -213,6 +215,7 @@
 }
 .cx-delta-chip[data-sign='loss'] { background: var(--coral-deep); color: #fff; }
 .cx-delta-chip[data-sign='pending'] { background: var(--green); color: #fff; }
+.cx-delta-chip[data-sign='closing'] { background: var(--green); color: #fff; }
 
 @media (prefers-reduced-motion: no-preference) {
   .cx-delta-chip[data-animate='true'] {
@@ -943,7 +946,11 @@
   font: 500 12px / 1.4 var(--font-mono);
   color: var(--ink-60);
 }
+/* The sign carries the meaning. A -10 low point set in the same ink as a +12
+   gain reads as three neutral facts; it is the shape of the story. */
 .cx-score-row b { color: var(--ink); font-weight: 600; }
+.cx-score-row[data-tone='bad'] b { color: var(--coral-deep); }
+.cx-score-row[data-tone='good'] b { color: var(--green); }
 
 .cx-closing {
   margin: var(--space-20) 0 0;
@@ -1052,6 +1059,7 @@
     bottom var(--motion-meter-fill-duration) var(--motion-meter-fill-easing);
 }
 .cx-inline-rail i[data-sign='loss'] { background: var(--coral-deep); }
+.cx-inline-rail i[data-sign='closing'] { background: var(--green); }
 .cx-inline-rail i[data-sign='none'] { background: rgba(255, 255, 255, 0.35); }
 .cx-inline-rail i[data-sign='pending'] { background: var(--pattern-pending-rail); transition: none; }
 
