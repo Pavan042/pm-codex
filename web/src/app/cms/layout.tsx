@@ -14,15 +14,26 @@ export default function CmsLayout({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-stage text-ink">
       <header className="border-b border-edge bg-chrome/60 backdrop-blur sticky top-0 z-20">
         <div className="mx-auto max-w-7xl px-6 h-14 flex items-center gap-6">
-          <Link href="/cms" className="display text-ink text-[15px]">Codex CMS</Link>
+          {/* The reader's mark, so the two surfaces are visibly the same product.
+              Amber on ink, exactly as the homepage nav draws it. */}
+          <Link href="/cms" className="flex items-center gap-2.5 text-ink">
+            <span
+              aria-hidden
+              className="grid h-[30px] w-[30px] place-items-center rounded-[9px] bg-ink text-[14px] font-extrabold"
+              style={{ color: 'var(--amber)' }}
+            >
+              C
+            </span>
+            <span className="display text-[17px]">Codex CMS</span>
+          </Link>
           <nav className="flex items-center gap-1 text-sm">
-            <Link href="/cms" className="px-3 py-1.5 rounded-md text-dim hover:text-ink hover:bg-white/5 transition-colors">
+            <Link href="/cms" className="px-3 py-1.5 rounded-md text-dim hover:text-ink hover:bg-ink/5 transition-colors">
               Lessons
             </Link>
-            <Link href="/cms/new" className="px-3 py-1.5 rounded-md text-dim hover:text-ink hover:bg-white/5 transition-colors">
+            <Link href="/cms/new" className="px-3 py-1.5 rounded-md text-dim hover:text-ink hover:bg-ink/5 transition-colors">
               New lesson
             </Link>
-            <Link href="/cms/scenes" className="px-3 py-1.5 rounded-md text-dim hover:text-ink hover:bg-white/5 transition-colors">
+            <Link href="/cms/scenes" className="px-3 py-1.5 rounded-md text-dim hover:text-ink hover:bg-ink/5 transition-colors">
               Scenes
             </Link>
           </nav>

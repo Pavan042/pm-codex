@@ -24,8 +24,8 @@ type Props = { params: Promise<{ key: string }> };
 const STATUS_STYLE: Record<RevisionStatus, string> = {
   draft: 'border-warn/30 bg-warn/15 text-warn',
   approved: 'border-success/30 bg-success/15 text-success',
-  rejected: 'border-edge bg-white/5 text-dim line-through',
-  superseded: 'border-edge bg-white/5 text-dim/60',
+  rejected: 'border-edge bg-ink/5 text-dim line-through',
+  superseded: 'border-edge bg-ink/5 text-dim/60',
 };
 
 function Pill({ status }: { status: RevisionStatus }) {

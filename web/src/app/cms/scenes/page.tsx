@@ -167,7 +167,7 @@ export default async function ScenesIndex() {
           </thead>
           <tbody>
             {ordered.map(({ scene, framesUsing, drafts, total }) => (
-              <tr key={scene.id} className="border-b border-edge/60 last:border-0 hover:bg-white/[0.02]">
+              <tr key={scene.id} className="border-b border-edge/60 last:border-0 hover:bg-ink/[0.03]">
                 <td className="px-4 py-3">
                   <Link href={`/cms/scenes/${scene.key}`} className="font-mono text-[13px] text-ink hover:text-accent transition-colors">
                     {scene.key}

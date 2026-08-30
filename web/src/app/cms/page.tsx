@@ -6,10 +6,10 @@ import {
 import { statusAction, visibilityAction } from './actions';
 
 const STATUS_STYLE: Record<LessonStatus, string> = {
-  draft: 'bg-white/5 text-dim border-edge',
+  draft: 'bg-ink/5 text-dim border-edge',
   in_review: 'bg-warn/15 text-warn border-warn/30',
   published: 'bg-success/15 text-success border-success/30',
-  archived: 'bg-white/5 text-dim/60 border-edge line-through',
+  archived: 'bg-ink/5 text-dim/60 border-edge line-through',
 };
 
 function StatusPill({ status }: { status: LessonStatus }) {
@@ -95,7 +95,7 @@ export default async function CmsIndex({
         </div>
         <Link
           href="/cms/new"
-          className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-deep transition-colors"
+          className="cms-primary rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-deep transition-colors"
         >
           New lesson
         </Link>
@@ -208,7 +208,7 @@ export default async function CmsIndex({
               </tr>
             )}
             {lessons.map((l) => (
-              <tr key={l.id} className="border-b border-edge/60 last:border-0 hover:bg-white/[0.02]">
+              <tr key={l.id} className="border-b border-edge/60 last:border-0 hover:bg-ink/[0.03]">
                 <td className="px-4 py-3 tabular-nums text-dim">{l.number ?? '—'}</td>
                 <td className="px-4 py-3">
                   <Link href={`/cms/lessons/${l.id}`} className="text-ink hover:text-accent transition-colors">

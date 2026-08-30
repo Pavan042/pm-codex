@@ -86,7 +86,7 @@ export function BatchGenerate({
         <button
           type="submit"
           disabled={pending || missingCount === 0 || Boolean(blocked)}
-          className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-deep transition-colors disabled:opacity-50"
+          className="cms-primary rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-deep transition-colors disabled:opacity-50"
         >
           {pending
             ? 'Generating — several images, this takes minutes…'

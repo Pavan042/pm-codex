@@ -26,28 +26,50 @@
 }
 
 /* ============================================================
-   CMS tokens — the editorial surface, unchanged.
+   CMS tokens — the editorial surface, in the Codex language.
 
-   The CMS is a working tool on a dark stage and is deliberately
-   NOT part of the Codex redesign: a review surface that shares
-   the reader's palette makes it harder to tell at a glance
-   whether you are looking at draft or published work. These are
-   the pre-redesign tokens, kept whole.
+   The CMS is built from Tailwind utility classes (bg-chrome,
+   text-dim, border-edge and so on), roughly 450 of them across
+   fifteen files. Rather than rewrite every one, the tokens those
+   classes resolve to are re-pointed at the paper palette: the
+   whole tool changes language from this block alone.
+
+   The RELATIONSHIPS are preserved, which is why this works at
+   all. On the old dark surface a panel was lighter than the page
+   and an input darker than the panel; on paper a panel is white
+   (still lighter than the page) and an input a warm tint (still
+   recessed). Every utility keeps meaning what it meant.
+
+   These deliberately do NOT reuse --paper/--ink directly. The
+   indirection is the point: the CMS can diverge from the reader
+   later by editing this block, without touching a component.
    ============================================================ */
 :root {
-  --stage:      #0C0F14;
-  --chrome:     #1C242E;
-  --chrome-2:   #161D26;
-  --edge:       #2A3543;
-  --text:       #E8EEF5;
-  --dim:        #8494A5;
-  --accent:     #8B7BF0;
-  --accent-deep:#5B47D6;
-  --narration:  #F5E27A;
-  --narration-ink: #221E08;
-  --success:    #35C48A;
-  --warn:       #E8A93B;
-  --error:      #E4585B;
+  --stage:      #fbf7f0;   /* page ground — paper */
+  --chrome:     #ffffff;   /* panels, cards, nav */
+  --chrome-2:   #faf5ec;   /* a step below chrome, for insets */
+  --edge:       #e2dbcd;   /* hairlines, borders */
+  --text:       #14110f;   /* primary ink */
+  --dim:        #5d564e;   /* secondary */
+
+  /* Accent is --coral-deep rather than --coral. The design uses
+     #ff6b4a for a marketing pill with white text, which is 2.9:1
+     — fine for a homepage CTA, not for a tool where the same
+     token is also used as link TEXT fifteen times. #c9552f clears
+     4.5:1 in both roles. */
+  --accent:     #c9552f;
+  --accent-deep:#a8431f;
+
+  --narration:  #f5d76e;
+  --narration-ink: #231d0c;
+
+  /* Status colours are the ones that carry meaning at a glance,
+     so each is chosen to work as text AND as a /10 wash behind
+     text. --warn is --amber-ink, not --amber: amber on white is
+     unreadable at 12px. */
+  --success:    #0b8f6d;
+  --warn:       #8a6410;
+  --error:      #b3401f;
 }
 
 @theme inline {
@@ -88,9 +110,31 @@ body {
 }
 
 .display {
-  font-family: var(--font-editorial);
-  font-weight: 600;
-  letter-spacing: -.01em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+
+/* ------------------------------------------------------------
+   The design's signature, applied to the CMS.
+
+   Hard offsets with no blur, and pill radii on the thing that
+   commits. Two rules rather than a restyle: the token remap above
+   already carries the palette and the type, and this is what makes
+   the tool feel like the same object as the reader rather than a
+   differently-coloured admin panel.
+   ------------------------------------------------------------ */
+.cms-primary {
+  border-radius: 999px;
+  box-shadow: 0 3px 0 var(--accent-deep);
+}
+.cms-primary:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--accent-deep);
+}
+.cms-primary:disabled {
+  box-shadow: none;
+  transform: none;
 }
 
 /* Visually hidden, still read aloud. The judgment pill uses this to

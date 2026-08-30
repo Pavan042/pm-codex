@@ -29,32 +29,32 @@ export default async function SetupPage() {
 
   return (
     <main className="mx-auto max-w-2xl px-6 py-16 font-sans">
-      <p className="mb-2 text-xs uppercase tracking-[0.14em] text-violet-400">
+      <p className="mb-2 text-xs uppercase tracking-[0.14em] text-accent">
         The Product Manager&apos;s Codex
       </p>
-      <h1 className="mb-3 text-2xl font-semibold text-zinc-100">Setup check</h1>
-      <p className="mb-8 text-sm text-zinc-500">
-        <Link href="/" className="text-violet-400 hover:underline">
+      <h1 className="mb-3 text-2xl font-semibold text-ink">Setup check</h1>
+      <p className="mb-8 text-sm text-dim/70">
+        <Link href="/" className="text-accent hover:underline">
           ← Back to the site
         </Link>
       </p>
 
       {!configured && (
-        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-5 text-sm leading-relaxed text-amber-200">
+        <div className="rounded-lg border border-warn/30 bg-warn/10 p-5 text-sm leading-relaxed text-warn">
           <p className="mb-3 font-semibold">Your Supabase keys aren&apos;t filled in yet.</p>
           <p className="mb-3">
-            Open <code className="rounded bg-black/40 px-1.5 py-0.5">web/.env.local</code> and
+            Open <code className="rounded bg-ink/[0.06] px-1.5 py-0.5">web/.env.local</code> and
             replace two placeholders: <code>NEXT_PUBLIC_SUPABASE_URL</code> and{' '}
             <code>NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code>. Both are in the Supabase dashboard
             under <em>Project Settings → API Keys</em> — the URL is on the API page, and the
             publishable key is the one starting <code>sb_publishable_</code>.
           </p>
-          <p className="mb-3 text-amber-200/70">
+          <p className="mb-3 text-warn/80">
             Then <strong>restart the dev server</strong> — Next.js reads environment variables at
             boot, not per request, so saving alone won&apos;t change this page. Stop it with{' '}
             <code>Ctrl+C</code> and run <code>npm run dev</code> again.
           </p>
-          <p className="text-amber-200/70">
+          <p className="text-warn/80">
             Leave <code>SUPABASE_SECRET_KEY</code> empty. Nothing on the learner path needs it, and
             it bypasses every RLS policy you just verified.
           </p>
@@ -62,9 +62,9 @@ export default async function SetupPage() {
       )}
 
       {failure && (
-        <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-5 text-sm text-red-200">
+        <div className="rounded-lg border border-error/40 bg-error/10 p-5 text-sm text-error">
           <p className="mb-2 font-semibold">Connected, but the query failed.</p>
-          <pre className="overflow-x-auto whitespace-pre-wrap text-xs text-red-200/80">
+          <pre className="overflow-x-auto whitespace-pre-wrap text-xs text-error/80">
             {failure}
           </pre>
         </div>
@@ -75,31 +75,31 @@ export default async function SetupPage() {
           <table className="w-full border-collapse text-sm">
             <tbody>
               {Object.entries(counts).map(([table, n]) => (
-                <tr key={table} className="border-t border-zinc-800">
-                  <td className="py-2.5 text-zinc-400">{table}</td>
-                  <td className="py-2.5 text-right font-mono tabular-nums text-zinc-100">
+                <tr key={table} className="border-t border-edge">
+                  <td className="py-2.5 text-dim">{table}</td>
+                  <td className="py-2.5 text-right font-mono tabular-nums text-ink">
                     {String(n)}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <div className="mt-6 space-y-3 text-xs leading-relaxed text-zinc-500">
+          <div className="mt-6 space-y-3 text-xs leading-relaxed text-dim/70">
             <p>
               Read with the publishable key and <strong>no signed-in user</strong>, so these are
               the counts an anonymous visitor can see.
             </p>
             <p>
-              <strong className="text-zinc-300">Non-zero is the correct result now.</strong> These
+              <strong className="text-ink">Non-zero is the correct result now.</strong> These
               six tables are the curriculum spine and the shared artwork index — a table of
               contents, not learner data — and{' '}
               <code>db/migrations/002-add-lesson-visibility.sql</code> granted anonymous reads on
               them so a crawler or a not-yet-signed-up reader can navigate to a lesson at all. A{' '}
-              <strong className="text-zinc-300">zero here means something is wrong</strong>: either
+              <strong className="text-ink">zero here means something is wrong</strong>: either
               the seed never ran, or that migration did not.
             </p>
             <p>
-              One caveat on <span className="text-zinc-400">lessons</span>: it counts only rows that
+              One caveat on <span className="text-dim">lessons</span>: it counts only rows that
               are <code>published</code> <em>and</em> <code>public</code>, because that is the whole
               anon policy. A draft, or a published members-only lesson, is invisible from here by
               design and is not missing.
