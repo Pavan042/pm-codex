@@ -46,6 +46,17 @@ type State = {
   reasons: Record<number, string>;
   selected: string | null;
   locked: boolean;
+  /**
+   * ordinal -> the option the reader committed on that decision frame.
+   *
+   * Separate from `selected`, which is only the CURRENT frame's pending pick and
+   * is cleared on every move. Without this, walking back past an answered
+   * decision and returning to it re-opened the question — while its delta was
+   * still counted — so the meter showed a total the frame said had not been
+   * earned yet. A committed call is a fact about the lesson, not about where the
+   * reader happens to be standing.
+   */
+  choices: Record<number, string>;
   aspect: Aspect;
 };
 
@@ -60,7 +71,8 @@ type Action =
   | { type: 'hydrate'; state: Partial<State> };
 
 const initial = (): State => ({
-  ready: false, i: 0, awarded: {}, reasons: {}, selected: null, locked: false, aspect: '16:9',
+  ready: false, i: 0, awarded: {}, reasons: {}, selected: null, locked: false,
+  choices: {}, aspect: '16:9',
 });
 
 function makeReducer(lesson: CodexLesson) {
@@ -78,13 +90,29 @@ function makeReducer(lesson: CodexLesson) {
     };
   };
 
+  /**
+   * Move to frame `i` and restore what is true about it.
+   *
+   * The single entry point for landing on a frame, from either direction. A
+   * decision the reader has already called comes back committed, showing their
+   * choice — arriving at it must not depend on which way they walked in.
+   */
+  const arrive = (s: State, i: number): State => {
+    const f = frames[i];
+    const chosen = f ? s.choices[f.ordinal] : undefined;
+    return bankOnEnter(
+      { ...s, i, selected: chosen ?? null, locked: chosen !== undefined },
+      i,
+    );
+  };
+
   return function reduce(s: State, a: Action): State {
     switch (a.type) {
       case 'hydrate':
         return { ...s, ...a.state, ready: true };
 
       case 'enter':
-        return bankOnEnter(s, a.i);
+        return arrive(s, a.i);
 
       case 'advance': {
         const f = frames[s.i];
@@ -92,22 +120,12 @@ function makeReducer(lesson: CodexLesson) {
         // The decision gate. Advance is dead until the choice is committed.
         if (f.type === 'decision' && !s.locked) return s;
         if (s.i >= frames.length - 1) return s;
-        const next = s.i + 1;
-        return bankOnEnter(
-          { ...s, i: next, selected: null, locked: false },
-          next,
-        );
+        return arrive(s, s.i + 1);
       }
 
-      case 'back': {
+      case 'back':
         if (s.i === 0) return s;
-        const prev = s.i - 1;
-        const f = frames[prev];
-        // Returning to a decision restores the committed choice rather than
-        // reopening it — the reader made the call, and the story has moved on.
-        const wasLocked = f?.type === 'decision' && s.awarded[f.ordinal] !== undefined;
-        return { ...s, i: prev, selected: null, locked: wasLocked };
-      }
+        return arrive(s, s.i - 1);
 
       case 'select':
         return s.locked ? s : { ...s, selected: a.id };
@@ -122,6 +140,7 @@ function makeReducer(lesson: CodexLesson) {
         return {
           ...s,
           locked: true,
+          choices: { ...s.choices, [f.ordinal]: s.selected },
           awarded: { ...s.awarded, [f.ordinal]: Math.round(f.judgmentDelta.value * scale) },
           reasons: {
             ...s.reasons,
@@ -198,11 +217,11 @@ export function LessonPlayer({
         storageKey,
         JSON.stringify({
           i: s.i, awarded: s.awarded, reasons: s.reasons,
-          selected: s.selected, locked: s.locked,
+          selected: s.selected, locked: s.locked, choices: s.choices,
         }),
       );
     } catch { /* see above */ }
-  }, [storageKey, s.ready, s.i, s.awarded, s.reasons, s.selected, s.locked]);
+  }, [storageKey, s.ready, s.i, s.awarded, s.reasons, s.selected, s.locked, s.choices]);
 
   /* ---- bank the opening frame's delta, and any frame arrived at directly ---- */
 

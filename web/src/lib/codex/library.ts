@@ -65,30 +65,31 @@ const KIND_TO_TYPE: Record<string, string> = {
 /**
  * A lesson's ceiling, from its frame kinds alone.
  *
- * This replays `applyJudgment`'s rules against the kinds present rather than
- * against real frames, so it stays correct when those rules change — the rules
- * are imported, not copied. It is deliberately the ONLY place that reasons
- * about scoring without a lesson document in hand.
+ * Replays `applyJudgment`'s rules against the kinds present rather than against
+ * real frames, so it stays correct when those rules change — the rules are
+ * imported, not copied. It is deliberately the ONLY place that reasons about
+ * scoring without a lesson document in hand, and it must agree with
+ * `judgmentCeiling` for every lesson.
  */
 function stakeFor(kinds: { ordinal: number; kind: string }[]): number {
   const frames = [...kinds]
     .sort((a, b) => a.ordinal - b.ordinal)
     .map((k) => ({ ordinal: k.ordinal, type: KIND_TO_TYPE[k.kind] ?? k.kind }));
 
-  const claimed = new Set<number>();
-  let gains = 0;
+  const spent = new Set<string>();
+  let best = 0;
 
-  for (const rule of RULES) {
-    // Each rule's `find` only reads `type` and `ordinal`, which is all we have.
-    const hit = rule.find(
-      frames as unknown as Parameters<typeof rule.find>[0],
-      claimed,
-    );
-    if (!hit) continue;
-    claimed.add(hit.ordinal);
-    if (rule.value > 0) gains += rule.value;
+  for (const frame of frames) {
+    for (const rule of RULES) {
+      if (rule.once && spent.has(rule.id)) continue;
+      // `match` only reads `type`, which is all a kind row gives us.
+      if (!rule.match(frame as unknown as Parameters<typeof rule.match>[0])) continue;
+      spent.add(rule.id);
+      if (rule.value > 0) best += rule.value;
+      break;
+    }
   }
-  return gains;
+  return best;
 }
 
 export async function getLibraryIndex(): Promise<LibraryIndex> {

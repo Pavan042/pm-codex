@@ -5,103 +5,119 @@
  * THIS IS THE FILE TO EDIT IF THE SCORING FEELS WRONG.
  * ============================================================================
  *
- * The design handoff shows a lesson whose judgment deltas are hand-authored per
- * frame. None of the 27 lessons in this curriculum carry that data yet, and
- * hand-authoring 27 lessons before anything can be seen on screen is the wrong
- * order to do the work in. So deltas are DERIVED from the shape a lesson
- * already has, using the rules below, and any lesson may later override the
- * derivation by carrying its own deltas (see `authoredDeltas`).
+ * The design handoff shows a lesson whose deltas are hand-authored per frame.
+ * None of the lessons in this curriculum carry that data, so deltas are DERIVED
+ * from the shape a lesson already has, using the rules below. Any lesson may
+ * later override the derivation by carrying its own deltas.
  *
- * The derivation is modelled on lesson 1 of the handoff, which scores four
- * moments and nothing else:
+ * THE RULE THE WHOLE THING OBEYS: the reader can see why the number moved.
  *
- *     first scene      +5   "you read the setup"
- *     first evidence   -4   "the number was there to be read"
- *     the decision     +8   awarded on the reader's choice
- *     last evidence   +10   "story closed"
+ * The first version of this file modelled the handoff's own lesson literally —
+ * +5 on arriving at the setup, −4 on arriving at the first evidence frame, +8
+ * for the call, +10 on arriving at the end. Three problems, all of which a
+ * reader feels immediately:
  *
- * Three of those four are awarded simply for ARRIVING at the frame. That is not
- * an oversight in the design — the meter is mostly the story's own rhythm, and
- * exactly one moment in a lesson depends on what the reader actually did. That
- * one moment is the decision, which is the point of the whole player.
+ *   1. The rail could never fill. The scale was drawn to the positives rounded
+ *      up to a ten (30) while the most anyone could reach was 19, so a perfect
+ *      read still finished the lesson two-thirds up a bar.
  *
- * To change how lessons score, edit `RULES` and `DECISION_SCORING`. Nothing
- * else reads these numbers.
+ *   2. The −4 was unearned. It landed for ARRIVING at a frame, under a reason
+ *      line that said the number "was there to be read" — blaming the reader
+ *      for missing something they were never given a chance to act on.
+ *
+ *   3. It moved four times in sixteen frames, so most of a lesson felt inert.
+ *
+ * So the meter now works one way, and it can be said in a sentence: YOU EARN
+ * JUDGMENT FOR THE THINGS THE LESSON SHOWS YOU, AND THE CALL IS THE ONLY THING
+ * YOU CAN GET WRONG. Everything awarded on entering a frame is a gain; the
+ * decision is the one delta that depends on the reader, and it is the only
+ * place the meter can fall.
+ *
+ * To change the scoring, edit `RULES` and `DECISION_SCORING`. Nothing else in
+ * the codebase reads these numbers — the shelf's "+N judgment" and the
+ * homepage's explainer are both computed from this file.
  */
 import type { CodexFrame, JudgmentDelta } from './types';
 
-/**
- * The four scoring moments, in the order they are looked for.
- *
- * `find` picks the frame each rule attaches to, out of the frames that no
- * earlier rule has claimed. A rule that finds nothing is skipped silently — a
- * lesson with no evidence frames simply scores in fewer places.
- */
-export const RULES: {
+export type ScoringRule = {
   id: string;
+  /** Shown on the homepage's "how a lesson runs" row. */
+  label: string;
   value: number;
   reason: string;
   awardedOn: JudgmentDelta['awardedOn'];
-  find: (frames: CodexFrame[], claimed: Set<number>) => CodexFrame | undefined;
-}[] = [
+  /** True = the first matching frame only. False = every matching frame. */
+  once: boolean;
+  match: (frame: CodexFrame) => boolean;
+};
+
+/**
+ * The scoring moments, in priority order.
+ *
+ * A frame takes at most one delta: the first rule that matches it wins. Rules
+ * are checked in this order for every frame, in reading order.
+ */
+export const RULES: ScoringRule[] = [
   {
     id: 'setup',
+    label: 'The setup',
+    value: 3,
+    reason: 'you have the setup',
+    awardedOn: 'enter',
+    once: true,
+    match: (f) => f.type === 'scene',
+  },
+  {
+    // Not once. A lesson with three pieces of evidence is asking more of the
+    // reader than one with a single chart, and the meter should say so — this
+    // is also what makes the ceiling differ between lessons.
+    id: 'evidence',
+    label: 'The evidence',
+    value: 4,
+    reason: 'you read the evidence',
+    awardedOn: 'enter',
+    once: false,
+    match: (f) => f.type === 'evidence',
+  },
+  {
+    id: 'principle',
+    label: 'The principle',
     value: 5,
-    reason: 'you read the setup',
+    reason: 'the principle lands',
     awardedOn: 'enter',
-    find: (frames, claimed) =>
-      frames.find((f) => f.type === 'scene' && !claimed.has(f.ordinal)),
+    once: true,
+    match: (f) => f.type === 'principle' || f.type === 'framework',
   },
   {
-    id: 'missed-signal',
-    value: -4,
-    reason: 'the number was there to be read',
-    awardedOn: 'enter',
-    find: (frames, claimed) =>
-      frames.find((f) => f.type === 'evidence' && !claimed.has(f.ordinal)),
-  },
-  {
-    id: 'the-call',
+    // The only reader-dependent delta in a lesson, and deliberately the largest.
+    id: 'call',
+    label: 'You make the call',
     value: 8,
     reason: 'you read the evidence, not the label',
     awardedOn: 'choice',
-    find: (frames, claimed) =>
-      frames.find((f) => f.type === 'decision' && !claimed.has(f.ordinal)),
-  },
-  {
-    id: 'closed',
-    value: 10,
-    reason: 'story closed',
-    awardedOn: 'enter',
-    // The last evidence frame is where a lesson shows what the change did. If a
-    // lesson has only one, it was already claimed above, so fall back to the
-    // principle — the other place a lesson lands its point.
-    find: (frames, claimed) => {
-      const evidence = [...frames].reverse().find(
-        (f) => f.type === 'evidence' && !claimed.has(f.ordinal),
-      );
-      if (evidence) return evidence;
-      return [...frames].reverse().find(
-        (f) => (f.type === 'principle' || f.type === 'framework') && !claimed.has(f.ordinal),
-      );
-    },
+    once: true,
+    match: (f) => f.type === 'decision',
   },
 ];
 
 /**
  * How a decision frame's delta responds to the reader's actual choice.
  *
- * The handoff is emphatic that the player never marks an answer right or wrong
- * — the frames that follow do that work. So this awards the full delta for a
- * choice that reads the evidence and nothing for one that does not, and lets
- * the option's own follow-up line carry the acknowledgement. The reader sees a
- * meter that did or did not move, and a sentence; never a tick or a cross.
+ * A wrong call COSTS judgment rather than merely failing to earn it. That is
+ * what makes this a judgment meter and not a progress bar: the only delta the
+ * reader controls is the only one that can go backwards, so a falling rail
+ * always means something they did.
+ *
+ * The handoff is still obeyed where it matters — nothing here marks the answer
+ * right or wrong. The reader sees a number move and a clause; the frames that
+ * follow do the explaining.
  */
 export const DECISION_SCORING = {
   /** Multiplier on the frame's delta when the chosen option reads the evidence. */
   correct: 1,
-  /** ...and when it does not. Zero, deliberately: an unearned gain is a lie. */
-  incorrect: 0,
+  /** ...and when it does not. Negative: an unearned gain is a lie, and a
+   *  nil result is indistinguishable from the meter being broken. */
+  incorrect: -0.5,
 };
 
 /**
@@ -110,12 +126,10 @@ export const DECISION_SCORING = {
  * NOT the option's `followUp`, even though the schema offers that slot for it.
  * This curriculum's options carry feedback written for the previous reader,
  * which opens with a verdict — "Right. They can't see a banner..." — and the
- * handoff is emphatic that the player never marks an answer right or wrong:
- * the frames that follow do that work. A rail that announces the verdict
- * collapses the mechanic one frame early.
+ * handoff is emphatic that the player never marks an answer right or wrong.
+ * A rail that announces the verdict collapses the mechanic one frame early.
  *
- * So the rail gets a short clause in the design's own voice. `correct: null`
- * means "use the frame's own authored reason".
+ * `correct: null` means "use the frame's own authored reason".
  */
 export const DECISION_REASONS = {
   correct: null as string | null,
@@ -142,18 +156,21 @@ export function applyJudgment(
     );
   }
 
-  const claimed = new Set<number>();
+  const spent = new Set<string>();
   const deltas = new Map<number, JudgmentDelta>();
 
-  for (const rule of RULES) {
-    const frame = rule.find(frames, claimed);
-    if (!frame) continue;
-    claimed.add(frame.ordinal);
-    deltas.set(frame.ordinal, {
-      value: rule.value,
-      reason: rule.reason,
-      awardedOn: rule.awardedOn,
-    });
+  for (const frame of frames) {
+    for (const rule of RULES) {
+      if (rule.once && spent.has(rule.id)) continue;
+      if (!rule.match(frame)) continue;
+      spent.add(rule.id);
+      deltas.set(frame.ordinal, {
+        value: rule.value,
+        reason: rule.reason,
+        awardedOn: rule.awardedOn,
+      });
+      break;                              // one delta per frame
+    }
   }
 
   return frames.map((f) =>
@@ -162,18 +179,17 @@ export function applyJudgment(
 }
 
 /**
- * The top of the meter's scale.
+ * The top of the meter's scale — the most this lesson can award.
  *
- * Per the schema: the sum of the positive deltas, rounded up to a multiple of
- * ten. Losses are not subtracted from the ceiling — the scale shows what was
- * available to earn, not what remains.
+ * DELIBERATELY NOT the schema's "sum of the positive deltas, rounded up to a
+ * multiple of ten". That rounding is why the rail could never fill: it drew a
+ * scale to 30 that nothing could reach. A reader who gets everything right
+ * should end the lesson with a full bar, so the ceiling is exactly the maximum
+ * reachable total and nothing else.
  */
 export function judgmentCeiling(frames: CodexFrame[]): number {
-  const gains = frames.reduce(
-    (n, f) => n + Math.max(0, f.judgmentDelta?.value ?? 0),
-    0,
-  );
-  return Math.max(10, Math.ceil(gains / 10) * 10);
+  const best = frames.reduce((n, f) => n + Math.max(0, f.judgmentDelta?.value ?? 0), 0);
+  return Math.max(1, best);
 }
 
 /** The three labels beside the rail: 0 at the bottom, half, ceiling at the top. */

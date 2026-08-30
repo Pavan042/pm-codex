@@ -197,9 +197,9 @@
   /* ---------- player metrics ---------- */
   --player-gutter-width: 74px;
   --player-gutter-gap: 20px;
-  --player-rail-width-desktop: 9px;
-  --player-rail-width-mobile: 5px;
-  --player-rail-inset-mobile: 10px;
+  --player-rail-width-desktop: 12px;
+  --player-rail-width-mobile: 7px;
+  --player-rail-inset-mobile: 9px;
   --player-meter-rail-height: 520px;
   --player-stage-height16x9: 602px;
   --player-stage-width16x9: 1070px;

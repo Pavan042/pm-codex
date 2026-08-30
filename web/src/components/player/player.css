@@ -133,11 +133,13 @@
   color: var(--ink-40);
 }
 
+/* --ink-40, not --ink-20, for the unscored state: a zero the reader cannot
+   quite see reads as a broken meter rather than as an empty one. */
 .cx-total {
   margin-top: 6px;
-  font: 800 32px / 1 var(--font-display);
+  font: 800 34px / 1 var(--font-display);
   letter-spacing: -0.04em;
-  color: var(--ink-20);
+  color: var(--ink-40);
   font-variant-numeric: tabular-nums;
   transition: color var(--motion-meter-fill-duration) var(--motion-meter-fill-easing);
 }
@@ -157,7 +159,10 @@
   bottom: 0;
   width: var(--player-rail-width-desktop);
   border-radius: var(--radius-xs);
-  background: var(--track);
+  /* --rule, not --track. #ece3d2 against #fbf7f0 paper is a two-percent
+     difference: the empty part of the rail simply was not there, so the fill
+     had nothing to read against and the meter looked like a floating chip. */
+  background: var(--rule);
 }
 
 .cx-rail-fill {
@@ -167,6 +172,7 @@
   width: var(--player-rail-width-desktop);
   border-radius: var(--radius-xs);
   background: var(--amber-strong);
+  box-shadow: inset 0 0 0 1px rgba(20, 17, 15, 0.16);
   transition: height var(--motion-meter-fill-duration) var(--motion-meter-fill-easing);
 }
 .cx-rail-fill[data-sign='loss'] { background: var(--coral-deep); }
@@ -181,9 +187,9 @@
   position: absolute;
   left: calc(var(--space-14) + var(--player-rail-width-desktop) + 6px);
   transform: translateY(-50%);
-  padding: 3px 7px;
+  padding: 4px 8px;
   border-radius: var(--radius-xs);
-  font: 600 10px / 1 var(--font-mono);
+  font: 600 11px / 1 var(--font-mono);
   white-space: nowrap;
   background: var(--ink);
   color: var(--amber);
@@ -208,13 +214,13 @@
   width: var(--space-12);
   text-align: right;
   font: 500 9.5px / 1 var(--font-mono);
-  color: var(--ink-20);
+  color: var(--ink-40);
 }
 
 .cx-reason {
   margin-top: var(--space-12);
-  font: italic 400 11px / 1.4 var(--font-editorial);
-  color: var(--ink-40);
+  font: italic 400 12px / 1.4 var(--font-editorial);
+  color: var(--ink-60);
 }
 .cx-reason[data-sign='loss'] { color: var(--coral-deep); }
 .cx-reason[data-sign='gain'] { color: var(--green); }
@@ -981,10 +987,11 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-6);
-  padding: 6px 11px;
+  padding: 7px 13px;
   border-radius: var(--radius-pill);
   background: var(--amber-wash);
-  font: 600 12px / 1 var(--font-mono);
+  border: 1.5px solid var(--amber-strong);
+  font: 600 13px / 1 var(--font-mono);
   color: var(--ink);
 }
 .cx-total-pill i {
@@ -993,9 +1000,10 @@
   border-radius: 50%;
   background: var(--amber-strong);
 }
-.cx-total-pill[data-sign='loss'] { background: #ffe9e3; }
+.cx-total-pill[data-sign='loss'] { background: #ffe9e3; border-color: var(--coral-deep); }
 .cx-total-pill[data-sign='loss'] i { background: var(--coral-deep); }
 .cx-total-pill[data-sign='gain'] i { background: var(--green); }
+.cx-total-pill[data-sign='gain'] { border-color: var(--green); }
 
 /* The inline rail replaces the gutter below 1024px: 5px on the frame's inside
    left edge, above the artwork and any sheet. */
@@ -1005,8 +1013,12 @@
   top: var(--player-rail-inset-mobile);
   bottom: var(--player-rail-inset-mobile);
   width: var(--player-rail-width-mobile);
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  /* Sat at 10% white this was indistinguishable from the artwork behind it.
+     A dark trough plus a hairline gives the fill something to read against on
+     a bright scene and a dark one alike. */
+  background: rgba(10, 9, 8, 0.42);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
   z-index: 6;
   display: none;
 }

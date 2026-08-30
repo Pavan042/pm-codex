@@ -3,6 +3,7 @@ import { Shelf } from '@/components/home/shelf';
 import { FrameBody } from '@/components/player/frames';
 import { adaptLesson } from '@/lib/codex/adapt';
 import { getLibraryIndex } from '@/lib/codex/library';
+import { DECISION_SCORING, RULES } from '@/lib/codex/judgment';
 import { getLesson, getLessonAssets } from '@/lib/lessons';
 import { roman } from '@/lib/codex/taxonomy';
 import type { CodexFrame } from '@/lib/codex/types';
@@ -23,13 +24,27 @@ import '@/components/player/player.css';
  */
 export const revalidate = 300;
 
-/** The four acts, as the "how a lesson runs" row explains them. */
-const ACTS = [
-  { frames: 'Frames 1–3', name: 'The setup', delta: null },
-  { frames: 'Frames 4–8', name: 'The evidence', delta: '−4', sign: 'loss' },
-  { frames: 'Frame 9', name: 'You make the call', delta: '+8', decision: true },
-  { frames: 'Frames 10–13', name: 'What happened', delta: '+10' },
-] as const;
+/**
+ * The "how a lesson runs" row, derived from the scoring rules themselves.
+ *
+ * It used to be a hand-written list, and it drifted the moment the rules
+ * changed — the page advertised a −4 on the evidence that the player no longer
+ * awards. Reading `RULES` means the explainer cannot disagree with the meter.
+ */
+const ACTS = RULES.map((r) => ({
+  id: r.id,
+  name: r.label,
+  reason: r.reason,
+  delta: `+${r.value}`,
+  /** The call is the one the reader decides, so it is the one drawn on ink. */
+  decision: r.awardedOn === 'choice',
+  /** ...and the only one that can go the other way. */
+  penalty: r.awardedOn === 'choice'
+    ? `${Math.round(r.value * DECISION_SCORING.incorrect)}`
+    : null,
+  /** `once: false` rules score on every matching frame, which is worth saying. */
+  repeats: !r.once,
+}));
 
 export default async function HomePage() {
   const index = await getLibraryIndex();
@@ -152,30 +167,30 @@ export default async function HomePage() {
           <div className="hm-section-head">
             <h2>How a lesson runs</h2>
             <span className="hm-section-note">
-              Your meter moves at every frame that asks something of you
+              Everything the lesson shows you earns judgment. The call is the only
+              thing you can get wrong.
             </span>
           </div>
           <div className="hm-acts">
             {ACTS.map((a) => (
               <div
                 className="hm-act"
-                key={a.name}
-                data-decision={'decision' in a && a.decision ? 'true' : undefined}
+                key={a.id}
+                data-decision={a.decision ? 'true' : undefined}
               >
                 <div className="hm-act-art" />
                 <div className="hm-act-body">
-                  <div className="hm-act-frames">{a.frames}</div>
+                  <div className="hm-act-frames">
+                    {a.repeats ? 'every one of them' : 'once a lesson'}
+                  </div>
                   <div className="hm-act-name">
                     {a.name}{' '}
-                    {a.delta && (
-                      <span
-                        className="hm-act-delta"
-                        data-sign={'sign' in a ? a.sign : undefined}
-                      >
-                        {a.delta}
-                      </span>
+                    <span className="hm-act-delta">{a.delta}</span>
+                    {a.penalty && (
+                      <span className="hm-act-delta" data-sign="loss"> / {a.penalty}</span>
                     )}
                   </div>
+                  <div className="hm-act-reason">{a.reason}</div>
                 </div>
               </div>
             ))}

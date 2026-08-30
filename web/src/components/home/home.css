@@ -246,6 +246,15 @@
 .hm-act-delta { color: var(--green); }
 .hm-act-delta[data-sign='loss'] { color: var(--coral-deep); }
 
+/* The clause the reader will see under the rail when this delta lands, so the
+   explainer and the meter say the same words. */
+.hm-act-reason {
+  margin-top: var(--space-6);
+  font: italic 400 13.5px / 1.4 var(--font-editorial);
+  color: var(--ink-60);
+}
+.hm-act[data-decision='true'] .hm-act-reason { color: var(--ink-30); }
+
 /* The decision act is inked, so frame 9 reads as the different thing it is. */
 .hm-act[data-decision='true'] { background: var(--ink); border-color: var(--ink); }
 .hm-act[data-decision='true'] .hm-act-art { background: var(--pattern-art-placeholder-warm); }
