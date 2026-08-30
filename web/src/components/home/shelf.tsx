@@ -28,6 +28,7 @@ import type { ShelfLesson } from '@/lib/codex/library';
 import type { Shape } from '@/lib/codex/types';
 import { arcFromShape, roman, topicSlug } from '@/lib/codex/taxonomy';
 import { sceneFallback } from '@/lib/codex/scene-fallbacks';
+import { record } from '@/lib/analytics';
 
 export type ShelfVolume = { number: number; title: string; published: number };
 
@@ -35,6 +36,7 @@ export function Shelf({
   lessons,
   shapes,
   volumes,
+  surface = 'home',
   syncUrl = false,
   pageSize,
   initialShape = null,
@@ -51,6 +53,8 @@ export function Shelf({
    * rather than the curriculum a reader can read.
    */
   volumes?: ShelfVolume[];
+  /** Which page this shelf is on. Reported, and nothing else. */
+  surface?: 'home' | 'catalogue';
   /** Mirror the filters into `?volume=` and `?arc=`. */
   syncUrl?: boolean;
   /**
@@ -88,6 +92,19 @@ export function Shelf({
       // Back to the first batch. Keeping the old count would mean pressing a
       // filter that matches nine lessons and being shown twelve of them.
       setCount(pageSize ?? Infinity);
+
+      // Reported with the count it produced, so "which filters find nothing"
+      // is answerable without joining anything together afterwards.
+      const changed = next.shape !== undefined ? 'shape' : 'volume';
+      record({
+        name: 'filter_apply',
+        filter_type: changed,
+        filter_value: String((changed === 'shape' ? s : v) ?? 'all'),
+        result_count: lessons.filter(
+          (l) => (s == null || l.shape === s) && (v == null || l.volumeNumber === v),
+        ).length,
+        surface,
+      });
       if (!syncUrl) return;
 
       const q = new URLSearchParams();
@@ -101,7 +118,7 @@ export function Shelf({
       // keeps the shelf where it is instead of jumping to the top of the page.
       router.replace(qs ? `/lessons?${qs}` : '/lessons', { scroll: false });
     },
-    [router, shape, volume, syncUrl, pageSize],
+    [router, shape, volume, syncUrl, pageSize, lessons, surface],
   );
 
   /**
@@ -181,8 +198,8 @@ export function Shelf({
       )}
 
       <div className="hm-shelf hm-pad">
-        {shown.slice(0, count).map((l) => (
-          <LessonCard key={l.id} lesson={l} />
+        {shown.slice(0, count).map((l, n) => (
+          <LessonCard key={l.id} lesson={l} position={n + 1} surface={surface} />
         ))}
         {shown.length === 0 && (
           <p className="hm-empty">Nothing is published under that combination yet.</p>
@@ -197,13 +214,32 @@ export function Shelf({
           <button
             type="button"
             className="hm-more-btn"
-            onClick={() => setCount((c) => c + (pageSize ?? 4))}
+            onClick={() => {
+              const step = pageSize ?? 4;
+              const to = count + step;
+              setCount(to);
+              // `press_number` distinguishes one curious press from a reader
+              // working steadily down the shelf.
+              record({
+                name: 'shelf_reveal',
+                surface,
+                revealed_to: Math.min(to, shown.length),
+                press_number: Math.round(count / step),
+              });
+            }}
           >
             View {Math.min(pageSize ?? 4, shown.length - count)} more
           </button>
           {/* Carries the filter across, so "view all" widens the LIST without
               silently undoing the choice the reader just made. */}
-          <Link className="hm-more-all" href={allHref}>
+          <Link
+            className="hm-more-all"
+            href={allHref}
+            onClick={() => record({
+              name: 'shelf_view_all',
+              filter_active: shape != null || volume != null,
+            })}
+          >
             View all {shown.length} →
           </Link>
         </div>
@@ -212,11 +248,25 @@ export function Shelf({
   );
 }
 
-function LessonCard({ lesson: l }: { lesson: ShelfLesson }) {
+function LessonCard({
+  lesson: l, position, surface,
+}: {
+  lesson: ShelfLesson;
+  /** Where it sits in the CURRENT filtered order, 1-based — not its library
+      number. Which slot gets clicked is the question worth asking. */
+  position: number;
+  surface: 'home' | 'catalogue';
+}) {
   const slug = topicSlug(l.topic);
 
   return (
-    <Link href={`/lessons/${l.id}`} className="hm-card">
+    <Link
+      href={`/lessons/${l.id}`}
+      className="hm-card"
+      onClick={() => record({
+        name: 'lesson_card_click', lesson_id: l.id, position, surface,
+      })}
+    >
       <div
         className="hm-card-art"
         style={

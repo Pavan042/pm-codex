@@ -22,6 +22,7 @@ import type { CodexLesson } from '@/lib/codex/types';
 import { DECISION_BONUS, DECISION_REASONS, decisionBonus } from '@/lib/codex/judgment';
 import { roman } from '@/lib/codex/taxonomy';
 import { FrameBody } from './frames';
+import { useLessonAnalytics } from './use-analytics';
 import { InlineRail, JudgmentGutter, TotalPill, computeMeter } from './judgment-meter';
 import './player.css';
 
@@ -152,6 +153,8 @@ export function LessonPlayer({
   const router = useRouter();
   const reducer = useMemo(() => makeReducer(lesson), [lesson]);
   const [s, dispatch] = useReducer(reducer, undefined, initial);
+  /** Whether saved progress put the reader past frame one. Read once, at hydrate. */
+  const resumedRef = useRef(false);
 
   const frames = lesson.frames;
   const frame = frames[s.i];
@@ -175,6 +178,7 @@ export function LessonPlayer({
     } catch {
       // A blocked or full localStorage must never stop a lesson from opening.
     }
+    resumedRef.current = (saved.i ?? 0) > 0;
     // Dispatched even when nothing was saved: this is what flips `ready`, and
     // saving must stay blocked until it has run.
     dispatch({ type: 'hydrate', state: saved });
@@ -258,6 +262,25 @@ export function LessonPlayer({
     // The clause is withheld until they answer — it would otherwise tell them
     // what the right answer rewards.
     reason: open ? null : (isDecision ? bonus.reason : null),
+  });
+
+  /* ---- analytics ---- */
+
+  /**
+   * Reported from here rather than from the frames, because the frames do not
+   * know where they sit in a reading. Everything this needs — whether the call
+   * was committed, what the rail reads, whether the lesson was resumed — is
+   * already computed above for the meter.
+   */
+  useLessonAnalytics({
+    lesson,
+    i: s.i,
+    ready: s.ready,
+    resumedRef,
+    selected: s.selected,
+    locked: s.locked,
+    chosenCorrect: bonus.value === 0 ? null : bonus.value > 0,
+    value: currentValue,
   });
 
   /* ---- controls ---- */

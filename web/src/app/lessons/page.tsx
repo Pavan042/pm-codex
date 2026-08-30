@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Shelf } from '@/components/home/shelf';
+import { OutboundLink } from '@/components/home/outbound-link';
 import { getLibraryIndex } from '@/lib/codex/library';
 import { shapeFromArc } from '@/lib/codex/taxonomy';
 import '@/components/home/home.css';
@@ -97,6 +98,7 @@ export default async function LessonsPage({ searchParams }: Props) {
                 }))
               : undefined
           }
+          surface="catalogue"
           syncUrl
           initialShape={initialShape}
           initialVolume={initialVolume}
@@ -107,17 +109,13 @@ export default async function LessonsPage({ searchParams }: Props) {
             <p>The PM Codex — product judgment, one illustrated story at a time.</p>
             <p className="hm-byline">
               Written and built by{' '}
-              <a
+              <OutboundLink
                 className="hm-byline-link"
                 href="https://www.linkedin.com/in/pavan-chaudhari-441498185/"
-                target="_blank"
-                /* noopener because the new tab would otherwise get a handle on
-                   this window through `opener`; noreferrer keeps the reader's
-                   path off the outbound request. */
-                rel="noopener noreferrer"
+                location="footer-byline"
               >
                 Pavan Chaudhari
-              </a>
+              </OutboundLink>
               .
             </p>
           </div>
