@@ -17,6 +17,25 @@
  * chrome, then one block per frame type.
  */
 
+/*
+ * Cast-compositing defaults.
+ *
+ * At :root rather than on `.cx-player`, because frames are also rendered
+ * OUTSIDE the player — the homepage shows a real frame as a still. Scoped to
+ * the player, these went undefined there, the height calc became invalid, and
+ * the figure fell back to its natural pixel size and towered over the room.
+ *
+ * `--cx-fig-shrink` is the ONE shared factor from `shrinkFor` in
+ * frames/cast.tsx; it depends only on the stage's aspect, so it is a token per
+ * aspect rather than a measured layout pass. Ancestors override it below.
+ */
+:root {
+  --cx-fig-pct: 66%;
+  --cx-fig-shrink: 1;
+  --cx-bubble-gap: 2.5%;
+  --cx-bubble-max: min(300px, 34vw);
+}
+
 /* ============================================================ page shell == */
 
 .cx-player {
@@ -232,6 +251,7 @@
   background: var(--ink);
   overflow: hidden;
 }
+.cx-player[data-aspect='9:16'] { --cx-fig-shrink: 0.623; }
 .cx-player[data-aspect='9:16'] .cx-stage {
   height: auto;
   aspect-ratio: 9 / 16;
@@ -422,6 +442,123 @@
 }
 
 .cx-hint { font: 500 12px / 1 var(--font-mono); color: var(--ink-50); }
+
+/* ================================================== cast compositing ==== */
+
+/*
+ * The characters, composited onto the scene.
+ *
+ * This curriculum's scenes are EMPTY ROOMS; the cast are separate transparent
+ * cutouts placed here. The rules below are inherited from the previous reader
+ * and the reasoning lives in components/reader/scene-fallbacks.ts — read it
+ * before changing any number in this block.
+ *
+ *   --cx-fig-pct     figure height as a % of stage height (66)
+ *   --cx-fig-shrink  ONE shared factor per stage aspect, never per image
+ *   --fig-h          this cutout's height / the reference height, set on load,
+ *                    which is what keeps a short character shorter
+ */
+.cx-cast-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.cx-cast {
+  position: absolute;
+  bottom: 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.cx-cast img {
+  /* Scaled by HEIGHT only. Clamping against a pose's own width makes a
+     character shrink when they raise their arms — see REF_W. */
+  height: calc(var(--fig-h, 1) * var(--cx-fig-pct) * var(--cx-fig-shrink));
+  width: auto;
+  display: block;
+  /* Deliberately faint: a drop-shadow traces the figure's own silhouette, so at
+     any real strength it reads as a sticker. This is edge separation only —
+     planting the figure on the floor is the contact shadow's job, below. */
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.28));
+}
+
+/* The cue that a figure stands IN the scene rather than in front of it: an
+   ellipse on the ground at the feet, unrelated to the body's outline. Identical
+   for every character, never per-figure. */
+.cx-cast::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0.4%;
+  transform: translateX(-50%);
+  width: 74%;
+  height: 2.6%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 0, 0, 0.5) 0%,
+    rgba(0, 0, 0, 0.26) 46%,
+    transparent 72%
+  );
+}
+
+/* 12%, not 6%: at 6% a two-person conversation has a dead void down the middle
+   of a 16:9 stage and the pair stop reading as talking to each other. */
+.cx-cast[data-pos='left'] { left: 12%; }
+.cx-cast[data-pos='mid'] { left: 50%; transform: translateX(-50%); }
+.cx-cast[data-pos='right'] { right: 12%; }
+.cx-cast[data-pos='corner'] { right: 2%; }
+
+/* ---- speech, pinned to its speaker ---- */
+
+/*
+ * A line sits above the head of whoever says it.
+ *
+ * `bottom` reuses the same expression that sizes the figure, so the bubble
+ * clears the head exactly however tall that cutout turned out to be. This is
+ * why --fig-h is set on the figure rather than on the image.
+ */
+.cx-cast-bubble {
+  position: absolute;
+  bottom: calc(
+    var(--fig-h, 1) * var(--cx-fig-pct) * var(--cx-fig-shrink) + var(--cx-bubble-gap)
+  );
+  width: max-content;
+  max-width: var(--cx-bubble-max);
+  /* `translate` rather than `transform`: the mid-position rule already owns
+     `transform`, and these two must compose instead of clobbering each other. */
+  translate: 0 calc(-1 * var(--lift, 0px));
+  padding: 14px 17px;
+  border-radius: var(--radius-xl);
+  background: #fff;
+  color: #1b1b1b;
+  font: 400 var(--type-dialogue-size) / var(--type-dialogue-line) var(--font-display);
+  box-shadow: var(--shadow-bubble);
+  pointer-events: none;
+}
+/* A thought is the same voice held in; dashed edge, no tail pointing out. */
+.cx-cast-bubble[data-kind='thought'] {
+  border: 1.5px dashed var(--ink-20);
+  font-style: italic;
+}
+.cx-cast-bubble[data-kind='thought'] .cx-bubble-tail { display: none; }
+
+.cx-cast-bubble .cx-bubble-tail {
+  left: 50%;
+  bottom: -6px;
+  margin-left: -7px;
+}
+
+/* Bubbles lean back toward the middle of the stage so they do not run off the
+   edge above a figure standing near it. */
+.cx-cast[data-pos='left'] .cx-cast-bubble { left: 50%; }
+.cx-cast[data-pos='right'] .cx-cast-bubble,
+.cx-cast[data-pos='corner'] .cx-cast-bubble { right: 50%; }
+.cx-cast[data-pos='mid'] .cx-cast-bubble { left: 50%; transform: translateX(-50%); }
+.cx-cast[data-pos='mid'] .cx-cast-bubble .cx-bubble-tail { transform: rotate(45deg); }
 
 /* =============================================== frame type: scene ====== */
 
@@ -898,7 +1035,15 @@
 /* ============================ <768px: the mobile spec (section B) ======= */
 
 @media (max-width: 767px) {
-  .cx-player { min-height: 100dvh; }
+  /* The stage is 9:16 here whatever the aspect toggle says, so the cast shrink
+     factor has to follow the stage rather than the toggle. */
+  .cx-player {
+    min-height: 100dvh;
+    --cx-fig-shrink: 0.623;
+    /* 34vw is 127px here — a column two words wide. Wider bubbles overlap, and
+       `declutter` in cast.tsx lifts them apart, which is the better trade. */
+    --cx-bubble-max: 62vw;
+  }
   /*
    * `width: 100%` is load-bearing, not belt-and-braces.
    *

@@ -19,6 +19,7 @@ import type {
   FrameworkFrame, OpeningFrame, PrincipleFrame, SceneFrame,
 } from '@/lib/codex/types';
 import { sceneFallback } from '@/components/reader/scene-fallbacks';
+import { CastLayer } from './cast';
 
 /* ------------------------------------------------------------- artwork -- */
 
@@ -175,6 +176,7 @@ function Scene({ frame, aspect }: { frame: SceneFrame } & FrameProps) {
   return (
     <>
       <StageArt artwork={frame.artwork} aspect={aspect} />
+      <CastLayer cast={frame.cast} />
       <Bubbles bubbles={frame.bubbles} />
     </>
   );
@@ -185,6 +187,7 @@ function Evidence({ frame, aspect }: { frame: EvidenceFrame } & FrameProps) {
   return (
     <>
       <StageArt artwork={frame.artwork} aspect={aspect} />
+      <CastLayer cast={frame.cast} />
       <Bubbles bubbles={frame.bubbles} />
       <div className="cx-data-card">
         <div className="cx-data-head">

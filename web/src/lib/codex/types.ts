@@ -85,6 +85,32 @@ export type Bubble = {
   maxWidth: number;
 };
 
+/**
+ * A character standing in a scene.
+ *
+ * This curriculum's artwork is an EMPTY ROOM plus separate transparent cutouts,
+ * composited at render time — not one illustration containing its characters,
+ * which is what the handoff assumes. So a scene frame carries its cast, and the
+ * player places them. See `CastLayer` for the sizing rules, which are inherited
+ * from the previous reader and are not free to reinvent.
+ */
+export type CastFigure = {
+  /** `cast_members.key`. */
+  member: string;
+  mood: string;
+  position: 'left' | 'mid' | 'right' | 'corner';
+  /** Signed URL of the cutout, or null when none has been drawn yet. */
+  url: string | null;
+  /**
+   * This character's lines, shown above their head.
+   *
+   * `order` is the line's index among ALL of the frame's dialogue, not just
+   * this character's. The player needs it to stack an exchange so it reads top
+   * to bottom in the order it was spoken — grouping by speaker loses that.
+   */
+  says: { kind: 'speech' | 'thought'; text: string; order: number }[];
+};
+
 export type DataRow = {
   label: string;
   value: string;
@@ -129,13 +155,16 @@ export type OpeningFrame = FrameBase & {
 export type SceneFrame = FrameBase & {
   type: 'scene';
   artwork: Artwork;
+  /** Narration only. Dialogue rides on its speaker — see `cast`. */
   bubbles: Bubble[];
+  cast: CastFigure[];
 };
 
 export type EvidenceFrame = FrameBase & {
   type: 'evidence';
   artwork: Artwork;
   bubbles: Bubble[];
+  cast: CastFigure[];
   dataCard: DataCard;
 };
 

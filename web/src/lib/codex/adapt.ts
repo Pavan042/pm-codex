@@ -23,7 +23,7 @@ import type { Frame, Lesson } from '@/lib/types';
 import { applyJudgment, judgmentCeiling } from './judgment';
 import { depthFromDifficulty, shapeFromArc } from './taxonomy';
 import type {
-  Act, Artwork, Bubble, CodexFrame, CodexLesson, DataRow,
+  Act, Artwork, Bubble, CastFigure, CodexFrame, CodexLesson, DataRow,
 } from './types';
 
 const FRAME_TYPE_BY_KIND = {
@@ -116,65 +116,50 @@ function artworkFor(frame: Frame, input: AdaptInput): Artwork {
 /* -------------------------------------------------------------- bubbles -- */
 
 /**
- * Where each bubble sits on the frame.
+ * The narration bubble, and only the narration bubble.
  *
- * The handoff authors these coordinates per frame, against the illustration:
- * "Bubbles are positioned per frame, never auto-stacked." This library has no
- * such coordinates, so they are derived from something it DOES record — which
- * side of the frame the speaker is standing on — and laid out to a fixed set of
- * slots that cannot collide:
- *
- *   narration          always top-left, wide (420px)
- *   dialogue, speaker on the right   top-right, tail pointing down-left
- *   dialogue, speaker on the left    top-left, tail pointing down-right
- *
- * Bubbles start below the narration when there is one, and each additional
- * bubble on the SAME side drops by one step. Opposite sides may share a row —
- * two 300px bubbles fit side by side on a 1070px stage with room to spare.
- *
- * This is the function to delete when authored coordinates exist.
+ * The handoff authors bubble coordinates per frame against a finished
+ * illustration. Dialogue here does NOT use that mechanism, because the artwork
+ * is composited rather than finished: see `deriveCast`, where a line is pinned
+ * to the character who says it. Narration belongs to the frame rather than to
+ * anyone in it, so it keeps the handoff's fixed top-left slot.
  */
 const NARRATION_SLOT = { x: 0.04, y: 0.06, anchor: 'top-left', tail: 'none' } as const;
-const DIALOGUE_STEP = 0.26;
 
 function deriveBubbles(frame: Frame): Bubble[] {
-  const out: Bubble[] = [];
+  if (!frame.narration) return [];
+  return [{
+    kind: 'narration',
+    text: frame.narration,
+    at: { ...NARRATION_SLOT },
+    maxWidth: 420,
+  }];
+}
 
-  if (frame.narration) {
-    out.push({
-      kind: 'narration',
-      text: frame.narration,
-      at: { ...NARRATION_SLOT },
-      maxWidth: 420,
-    });
-  }
+/* ----------------------------------------------------------------- cast -- */
 
-  const sideOf = (speaker: string): 'left' | 'right' => {
-    const cast = frame.cast?.find((c) => c.member === speaker);
-    return cast?.position === 'right' || cast?.position === 'corner' ? 'right' : 'left';
-  };
-
-  const baseY = frame.narration ? 0.34 : 0.12;
-  const used = { left: 0, right: 0 };
-
-  for (const b of frame.bubbles ?? []) {
-    const side = sideOf(b.speaker);
-    const y = baseY + used[side] * DIALOGUE_STEP;
-    used[side] += 1;
-    out.push({
-      kind: 'dialogue',
-      text: b.text,
-      at:
-        side === 'right'
-          ? { x: 0.72, y, anchor: 'top-right', tail: 'bottom-left' }
-          : { x: 0.04, y, anchor: 'top-left', tail: 'bottom-right' },
-      maxWidth: 300,
-    });
-  }
-
-  // The handoff caps a scene at three bubbles. More than that is an authoring
-  // problem, but the player must not stack six boxes over the artwork.
-  return out.slice(0, 3);
+/**
+ * The characters standing in a frame, each carrying their own lines.
+ *
+ * The handoff assumes one illustration per frame with the characters already in
+ * it, and authors speech bubbles at fixed coordinates against that picture.
+ * This curriculum works the other way round: the scene is an empty room and the
+ * cast are separate cutouts placed at left/mid/right. So dialogue is attached
+ * to its SPEAKER rather than to a coordinate — which is also what the previous
+ * reader did, and it is strictly better here, because a bubble pinned to a
+ * coordinate has no idea whether a face is underneath it.
+ */
+function deriveCast(frame: Frame, input: AdaptInput): CastFigure[] {
+  return (frame.cast ?? []).map((c) => ({
+    member: c.member,
+    mood: c.mood,
+    position: c.position,
+    url: input.cast[`${c.member}/${c.mood}`] ?? null,
+    says: (frame.bubbles ?? [])
+      .map((b, order) => ({ ...b, order }))
+      .filter((b) => b.speaker === c.member)
+      .map((b) => ({ kind: b.kind, text: b.text, order: b.order })),
+  }));
 }
 
 /* ------------------------------------------------------------ data card -- */
@@ -229,7 +214,13 @@ function adaptFrame(
       };
 
     case 'scene':
-      return { ...base, type: 'scene', artwork, bubbles: deriveBubbles(frame) };
+      return {
+        ...base,
+        type: 'scene',
+        artwork,
+        bubbles: deriveBubbles(frame),
+        cast: deriveCast(frame, input),
+      };
 
     case 'evidence':
       return {
@@ -237,8 +228,9 @@ function adaptFrame(
         type: 'evidence',
         artwork,
         // An evidence frame's narration becomes its single permitted bubble; the
-        // card carries the rest, so dialogue is dropped rather than crowding it.
-        bubbles: deriveBubbles(frame).filter((b) => b.kind === 'narration').slice(0, 1),
+        // data card carries the rest of the load.
+        bubbles: deriveBubbles(frame),
+        cast: deriveCast(frame, input),
         dataCard: {
           title: p.title ?? p.screen ?? 'Evidence',
           meta: p.screen && p.title ? p.screen : undefined,
