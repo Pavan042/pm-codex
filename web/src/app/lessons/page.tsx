@@ -105,7 +105,21 @@ export default async function LessonsPage({ searchParams }: Props) {
         <footer className="hm-footer hm-pad">
           <div>
             <p>The PM Codex — product judgment, one illustrated story at a time.</p>
-            <p className="hm-byline">Written and built by Pavan Chaudhari.</p>
+            <p className="hm-byline">
+              Written and built by{' '}
+              <a
+                className="hm-byline-link"
+                href="https://www.linkedin.com/in/pavan-chaudhari-441498185/"
+                target="_blank"
+                /* noopener because the new tab would otherwise get a handle on
+                   this window through `opener`; noreferrer keeps the reader's
+                   path off the outbound request. */
+                rel="noopener noreferrer"
+              >
+                Pavan Chaudhari
+              </a>
+              .
+            </p>
           </div>
           <Link href="/setup">Setup check</Link>
         </footer>

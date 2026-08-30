@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Bricolage_Grotesque, IBM_Plex_Mono, Newsreader } from 'next/font/google';
+import { GoogleAnalytics } from '@next/third-parties/google';
+import { Analytics } from '@vercel/analytics/next';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import './globals.css';
 
 /**
@@ -59,13 +62,37 @@ export const metadata: Metadata = {
   description: 'Product judgment, one short illustrated story at a time.',
 };
 
+/**
+ * Analytics, on every page including the player.
+ *
+ * TWO DESTINATIONS BECAUSE THEY FAIL DIFFERENTLY, not for two dashboards.
+ * Vercel is cookieless — a hash of the request, discarded after 24 hours, no IP
+ * kept — so it keeps counting a reader who declines a consent banner. GA4 sets
+ * cookies and is the layer a consent decision governs. What each one records is
+ * defined in one place, `lib/analytics.ts`.
+ *
+ * `<GoogleAnalytics>` rather than the raw gtag snippet: same tag, but it loads
+ * with Next's Script strategy so it cannot block first paint, and it survives
+ * client-side navigation, which a hand-placed <script> in a layout does not.
+ *
+ * The ID comes from the environment, so a local `next dev` sends nothing to
+ * production analytics unless someone deliberately sets it. `<SpeedInsights>`
+ * reports Core Web Vitals from real readers rather than from a lab.
+ */
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
+
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
       className={`${display.variable} ${mono.variable} ${editorial.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <Analytics />
+        <SpeedInsights />
+      </body>
+      {GA_ID && <GoogleAnalytics gaId={GA_ID} />}
     </html>
   );
 }

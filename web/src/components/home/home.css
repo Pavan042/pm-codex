@@ -538,6 +538,16 @@
   margin-top: 4px;
   color: var(--ink-50);
 }
+/* Underlined rather than coloured: the footer has one accent already (nothing),
+   and an author's name reading as a link is the whole job. */
+.hm-byline-link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--ink-20);
+}
+.hm-byline-link:hover { text-decoration-color: var(--ink); }
 
 /* ========================================================== responsive = */
 
