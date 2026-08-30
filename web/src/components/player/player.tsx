@@ -381,8 +381,11 @@ export function LessonPlayer({
             </div>
 
             <div className="cx-frame">
+              {/* `data-frame` lets CSS give story frames and card frames
+                  different stage shapes on a phone — see player.css. */}
               <div
                 className="cx-stage"
+                data-frame={frame.type}
                 onTouchStart={onTouchStart}
                 onTouchEnd={onTouchEnd}
               >

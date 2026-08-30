@@ -39,6 +39,8 @@ import type { CastFigure } from '@/lib/codex/types';
 const EDGE = 10;
 /** How close a shifted bubble's own edge may come to its tail. */
 const TAIL_INSET = 20;
+/** The cast never shrink below this share of their proper height. */
+const MIN_FIT = 0.55;
 
 /** The shared shrink factor for a stage of the given aspect. See note above. */
 export function shrinkFor(aspectW: number, aspectH: number): number {
@@ -51,23 +53,27 @@ export function CastLayer({ cast }: { cast: CastFigure[] }) {
   const layerRef = useRef<HTMLDivElement | null>(null);
 
   /**
-   * Place the speech bubbles: keep each on stage, then keep them off each other.
+   * Fit the figures and their speech into the stage, then keep them off each other.
    *
-   * Two passes, in this order, because the second depends on the first:
+   * A phone cannot hold a full-height figure, a narration band and two lines of
+   * dialogue at once, and no fixed percentage survives 26 lessons of varying
+   * frame content — tuning one number fixed a frame and broke three. So the
+   * layout MEASURES: it shrinks the cast by one shared factor until the tallest
+   * speech stack clears the narration, and no further.
    *
-   *   1. SHIFT (horizontal). A bubble is centred over its speaker's head. A
-   *      character standing near an edge would push it off the stage, so it
-   *      slides back inside — and the tail cancels the slide, so the point
-   *      still lands on the speaker.
+   * Order matters and each pass depends on the last:
    *
-   *   2. LIFT (vertical). Two characters standing close together, or any two on
-   *      a 9:16 stage, have bubbles that overlap. The later speaker holds their
-   *      position and the EARLIER one rises, so the exchange still reads top to
-   *      bottom in the order it was said.
+   *   FIT    one factor for every figure, so relative heights survive (the rule
+   *          from scene-fallbacks.ts: shared, never per-image). Reduced only as
+   *          far as needed, so a frame with one short line keeps a big figure.
+   *   SHIFT  a bubble centred over a speaker near the edge slides back on stage;
+   *          the tail cancels the slide, so it still points at who is talking.
+   *   LIFT   two speakers whose bubbles collide — the later one holds and the
+   *          EARLIER rises, so the exchange still reads in the order it was said.
    *
-   * This is the one piece of layout the previous reader kept imperative, for the
-   * same reason it stays imperative here: it measures boxes whose height depends
-   * on how the text wrapped, and nothing declarative knows that in advance.
+   * Narration is a CEILING, not a participant. It belongs to the frame rather
+   * than to anyone in it and never moves; treating it as something to lift over
+   * pushed dialogue clean off the top of the stage.
    */
   const declutter = useCallback(() => {
     const layer = layerRef.current;
@@ -78,60 +84,79 @@ export function CastLayer({ cast }: { cast: CastFigure[] }) {
     // the order it was said or the reply ends up above the question.
     const els = Array.from(layer.querySelectorAll<HTMLElement>('.cx-cast-bubble'))
       .sort((a, b) => Number(a.dataset.order ?? 0) - Number(b.dataset.order ?? 0));
-    if (els.length === 0) return;
 
-    const stage = layer.getBoundingClientRect();
+    const stageEl = layer.closest('.cx-stage') ?? layer;
+    const stage = stageEl.getBoundingClientRect();
     if (stage.width === 0) return;
-    const gap = (BUBBLE_GAP / 100) * stage.height;
 
+    const gap = (BUBBLE_GAP / 100) * stage.height;
+    const figure = layer.querySelector<HTMLImageElement>('.cx-cast img');
+
+    layer.style.setProperty('--cx-fit', '1');
     els.forEach((el) => {
       el.style.setProperty('--shift', '0px');
       el.style.setProperty('--lift', '0px');
     });
 
-    // ---- pass 1: shift each bubble back onto the stage ----
-    for (const el of els) {
-      const r = el.getBoundingClientRect();
-      let shift = 0;
-      if (r.left < stage.left + EDGE) shift = stage.left + EDGE - r.left;
-      else if (r.right > stage.right - EDGE) shift = stage.right - EDGE - r.right;
+    if (els.length === 0) return;
 
-      // Never slide so far that the tail leaves the bubble: a bubble that has
-      // lost its tail no longer says who is speaking, which is worse than one
-      // hanging slightly over the edge.
-      const limit = Math.max(0, r.width / 2 - TAIL_INSET);
-      el.style.setProperty('--shift', `${Math.max(-limit, Math.min(limit, shift))}px`);
-    }
+    /** The lowest edge speech may not rise above: the narration, or the stage. */
+    const ceiling = Math.max(
+      stage.top,
+      ...Array.from(stageEl.querySelectorAll<HTMLElement>('.cx-bubble')).map(
+        (el) => el.getBoundingClientRect().bottom,
+      ),
+    ) + gap;
 
-    if (els.length < 2) return;
+    const place = () => {
+      // ---- shift: keep each bubble on stage ----
+      for (const el of els) {
+        el.style.setProperty('--shift', '0px');
+        const r = el.getBoundingClientRect();
+        let shift = 0;
+        if (r.left < stage.left + EDGE) shift = stage.left + EDGE - r.left;
+        else if (r.right > stage.right - EDGE) shift = stage.right - EDGE - r.right;
+        // Never slide so far that the tail leaves the bubble: a bubble that has
+        // lost its tail no longer says who is speaking.
+        const limit = Math.max(0, r.width / 2 - TAIL_INSET);
+        el.style.setProperty('--shift', `${Math.max(-limit, Math.min(limit, shift))}px`);
+      }
 
-    // ---- pass 2: lift earlier bubbles clear of later ones ----
-    const placed: DOMRect[] = [];
-    for (let i = els.length - 1; i >= 0; i--) {
-      const el = els[i];
-      let rect = el.getBoundingClientRect();
-      let lift = 0;
-
-      // Two passes: lifting clear of one bubble can slide a box under another.
-      for (let pass = 0; pass < 2; pass++) {
-        for (const p of placed) {
-          const sideBySide = rect.left < p.right && rect.right > p.left;
-          if (!sideBySide) continue;
-          const needed = rect.bottom + gap - p.top;
-          if (needed > 0) lift += needed;
+      // ---- lift: keep them off each other ----
+      const placed: DOMRect[] = [];
+      for (let i = els.length - 1; i >= 0; i--) {
+        const el = els[i];
+        el.style.setProperty('--lift', '0px');
+        let rect = el.getBoundingClientRect();
+        let lift = 0;
+        for (let pass = 0; pass < 2; pass++) {
+          for (const p of placed) {
+            if (!(rect.left < p.right && rect.right > p.left)) continue;
+            const needed = rect.bottom + gap - p.top;
+            if (needed > 0) lift += needed;
+          }
+          if (lift === 0) break;
+          el.style.setProperty('--lift', `${lift}px`);
+          rect = el.getBoundingClientRect();
         }
-        if (lift === 0) break;
-        el.style.setProperty('--lift', `${lift}px`);
-        rect = el.getBoundingClientRect();
+        placed.push(rect);
       }
+      return Math.min(...els.map((e) => e.getBoundingClientRect().top));
+    };
 
-      // Never push a bubble off the top of the stage: a line that is cut off is
-      // worse than one that sits a little close to its neighbour.
-      if (rect.top < stage.top) {
-        el.style.setProperty('--lift', `${Math.max(0, lift - (stage.top - rect.top))}px`);
-        rect = el.getBoundingClientRect();
-      }
-      placed.push(rect);
+    // ---- fit: shrink the cast until the speech clears the ceiling ----
+    const base = figure?.getBoundingClientRect().height ?? 0;
+    let fit = 1;
+    for (let pass = 0; pass < 5; pass++) {
+      const highest = place();
+      const over = ceiling - highest;
+      if (over <= 0.5 || base === 0) break;
+      // MIN_FIT stops a pathological frame shrinking the cast to nothing; it
+      // would rather overlap slightly than reduce a character to a smudge.
+      const next = Math.max(MIN_FIT, (base * fit - over) / base);
+      if (Math.abs(next - fit) < 0.01) break;
+      fit = next;
+      layer.style.setProperty('--cx-fit', String(fit));
     }
   }, []);
 

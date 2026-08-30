@@ -297,6 +297,15 @@
 
 .cx-stage-inner { position: absolute; inset: 0; }
 
+/* The room and its cast. Full stage on a wide screen; a bottom strip on a
+   phone, where the speech moves into the ink above it. `overflow: visible` so a
+   bubble pinned to a figure's head can rise out of the band. */
+.cx-scene-band { position: absolute; inset: 0; overflow: visible; }
+
+/* Mobile only — see SpeechBand in frames/index.tsx. Hidden on a wide stage,
+   where the speech floats over the artwork as the handoff draws it. */
+.cx-speech { display: none; }
+
 /* ---- artwork ---- */
 
 .cx-art {
@@ -505,7 +514,7 @@
 .cx-cast img {
   /* Scaled by HEIGHT only. Clamping against a pose's own width makes a
      character shrink when they raise their arms — see REF_W. */
-  height: calc(var(--fig-h, 1) * var(--cx-fig-pct) * var(--cx-fig-shrink));
+  height: calc(var(--fig-h, 1) * var(--cx-fig-pct) * var(--cx-fig-shrink) * var(--cx-fit, 1));
   width: auto;
   display: block;
   /* Deliberately faint: a drop-shadow traces the figure's own silhouette, so at
@@ -552,7 +561,8 @@
 .cx-cast-bubble {
   position: absolute;
   bottom: calc(
-    var(--fig-h, 1) * var(--cx-fig-pct) * var(--cx-fig-shrink) + var(--cx-bubble-gap)
+    var(--fig-h, 1) * var(--cx-fig-pct) * var(--cx-fig-shrink) * var(--cx-fit, 1)
+      + var(--cx-bubble-gap)
   );
   /*
    * Centred OVER the speaker's head, not beside them.
@@ -1110,6 +1120,134 @@
 @media (max-width: 767px) {
   /* The stage is 9:16 here whatever the aspect toggle says, so the cast shrink
      factor has to follow the stage rather than the toggle. */
+  /*
+   * STORY FRAMES KEEP 16:9 ON A PHONE. Card frames go tall.
+   *
+   * This is not a preference; the previous reader measured it and wrote the
+   * result down. Cropping a 16:9 scene into a 9:16 box magnifies the room while
+   * the cast must shrink to fit the width, landing cast-to-scene proportion at
+   * about a fifth of what 16:9 gives — "the chair is bigger than the
+   * character", and no amount of figure tuning fixes it, because the room
+   * itself is the wrong size. Its note ends "NO AUTOMATIC PORTRAIT".
+   *
+   * The handoff's section B does specify a 9:16 mobile stage, and it is right
+   * for the product it describes: one finished illustration per frame, with the
+   * 9:16 crop AUTHORED. This curriculum composites an empty room and cutouts,
+   * so a portrait stage has to crop, and cropping is what breaks it.
+   *
+   * A card frame pays none of that cost — it covers the scene with a sheet and
+   * shows no cast, so there is no proportion left to get wrong and the height
+   * is free. Which is exactly the split below.
+   */
+  /*
+   * A portrait stage that CROPS INTO the landscape room, and cast scaled to match.
+   *
+   * The art is 16:9. Fitting the whole of it on a phone leaves a letterbox strip
+   * in which a person is about 130px tall — too small to read a face, let alone
+   * a mood. That was the first attempt and it looked exactly as bad as it
+   * sounds.
+   *
+   * The previous reader's note warns that a portrait crop "magnifies the room
+   * 1.41x while the cast must shrink to fit the width", giving furniture bigger
+   * than characters. The magnification is not the fault — a close-up is
+   * supposed to magnify. THE WIDTH CLAMP WAS THE FAULT: it shrank the cast while
+   * the room grew, so the two scaled in opposite directions.
+   *
+   * So: crop the room (cover, anchored to the floor so feet stay on the ground)
+   * and size the cast against this same box, with no width clamp. Room and cast
+   * magnify together, proportion holds, and the character is around 290px tall
+   * instead of 130. 4:5 rather than 9:16 because a taller box crops away more of
+   * the room than the composition can spare.
+   */
+  /*
+   * ART ON TOP, WORDS UNDERNEATH.
+   *
+   * The art is 16:9 and a phone is not. Fitting the whole of it leaves a
+   * letterbox in which a person is 130px tall — too small to read a face. So the
+   * room is CROPPED (cover, anchored to the floor so feet stay on the ground)
+   * and the cast are sized against the same box, with no width clamp: room and
+   * cast magnify together, so proportion holds and the figure roughly doubles.
+   *
+   * The previous reader's note blames the portrait crop for "the chair is bigger
+   * than the character". The crop was not the fault — the width clamp was, which
+   * shrank the cast while the room grew.
+   *
+   * The speech then moves out of the artwork into a band below it. Floating
+   * bubbles cannot share this height with a readable figure, and every attempt
+   * to make them broke one frame to rescue another.
+   */
+  .cx-stage[data-frame='scene'],
+  .cx-stage[data-frame='evidence'] {
+    aspect-ratio: 3 / 4;
+    --cx-fig-shrink: 1;
+    --cx-fig-pct: 72%;
+  }
+  .cx-stage[data-frame='scene'] .cx-scene-band,
+  .cx-stage[data-frame='evidence'] .cx-scene-band {
+    bottom: auto;
+    height: 66%;
+    overflow: hidden;
+  }
+  .cx-stage[data-frame='scene'] .cx-art img,
+  .cx-stage[data-frame='evidence'] .cx-art img {
+    object-position: 50% 100%;
+  }
+
+  /* The floating layer stands down; the band takes over. */
+  .cx-stage[data-frame='scene'] .cx-bubble,
+  .cx-stage[data-frame='evidence'] .cx-bubble,
+  .cx-cast-bubble { display: none; }
+
+  .cx-stage[data-frame='scene'] .cx-speech,
+  .cx-stage[data-frame='evidence'] .cx-speech {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-9);
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 66%;
+    bottom: 0;
+    padding: var(--space-14) var(--space-16);
+    background: var(--ink);
+    border-top: 1px solid var(--ink-line);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ink-line) transparent;
+  }
+  .cx-speech-line {
+    margin: 0;
+    font: 400 var(--type-m-dialogue-size) / 1.45 var(--font-display);
+    color: var(--paper);
+  }
+  .cx-speech-line[data-kind='narration'] {
+    font-family: var(--font-editorial);
+    font-style: italic;
+    font-size: var(--type-m-narration-size);
+    color: var(--butter);
+  }
+  .cx-speech-line[data-kind='thought'] { font-style: italic; color: var(--ink-30); }
+  /* Who is speaking, since the tail that used to say so has gone. */
+  .cx-speech-line b {
+    display: inline-block;
+    margin-right: var(--space-9);
+    font: 600 10.5px / 1 var(--font-mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--amber);
+    vertical-align: 1px;
+  }
+
+  /* The card sits over the art's upper half, clear of the faces. */
+  .cx-stage[data-frame='evidence'] .cx-data-card {
+    top: var(--space-12);
+    bottom: auto;
+    max-height: 52%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
   .cx-player {
     min-height: 100dvh;
     --cx-fig-shrink: 0.623;
@@ -1261,8 +1399,34 @@
   /* The opening eyebrow is a three-part string; at 11px it breaks mid-clause. */
   .cx-eyebrow { font-size: var(--type-m-meta-label-size); letter-spacing: 0.12em; }
 
+  /*
+   * Speech, sized for a phone.
+   *
+   * The cast bubbles kept desktop metrics — 15px type in 14/17px padding —
+   * because the mobile rules only ever named `.cx-bubble`, and a line of
+   * dialogue is a `.cx-cast-bubble`. Two of those on a 347px stage is most of
+   * the frame.
+   */
   .cx-bubble[data-kind='narration'] { font-size: var(--type-m-narration-size); }
   .cx-bubble[data-kind='dialogue'] { font-size: var(--type-m-dialogue-size); }
+
+  .cx-cast-bubble {
+    font-size: var(--type-m-dialogue-size);
+    line-height: var(--type-m-dialogue-line);
+    padding: 10px 13px;
+    border-radius: var(--radius-lg);
+  }
+
+  /* Narration spans the top rather than floating in a corner: it belongs to the
+     frame, and a full-width band leaves the middle clear for the speech. */
+  .cx-stage[data-frame='scene'] .cx-bubble[data-kind='narration'],
+  .cx-stage[data-frame='evidence'] .cx-bubble[data-kind='narration'] {
+    left: var(--space-11);
+    right: var(--space-11);
+    top: var(--space-11);
+    max-width: none;
+    padding: 11px 13px;
+  }
 
   .cx-aspect { display: none; }
 }

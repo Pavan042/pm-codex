@@ -15,7 +15,7 @@
  * matching the closed-vocabulary rule in `@/lib/codex/types`.
  */
 import type {
-  Artwork, Bubble, CodexFrame, CompleteFrame, DecisionFrame, EvidenceFrame,
+  Artwork, Bubble, CastFigure, CodexFrame, CompleteFrame, DecisionFrame, EvidenceFrame,
   FrameworkFrame, OpeningFrame, PrincipleFrame, SceneFrame,
 } from '@/lib/codex/types';
 import { sceneFallback } from '@/components/reader/scene-fallbacks';
@@ -172,12 +172,74 @@ function Opening({ frame, aspect }: { frame: OpeningFrame } & FrameProps) {
   );
 }
 
+/**
+ * The room and the people in it, as one band.
+ *
+ * On a wide stage the band IS the stage. On a phone it is a 16:9 strip anchored
+ * to the bottom, with the speech living in the ink above it — see the note in
+ * player.css. Grouping them matters: the cast are sized as a percentage of this
+ * box, so they stay in proportion with the room whatever shape the stage takes.
+ */
+function SceneBand({ frame, aspect }: { frame: SceneFrame | EvidenceFrame; aspect: Aspect }) {
+  return (
+    <div className="cx-scene-band">
+      <StageArt artwork={frame.artwork} aspect={aspect} />
+      <CastLayer cast={frame.cast} />
+    </div>
+  );
+}
+
+/**
+ * The frame's speech as a band under the art — the mobile composition.
+ *
+ * On a wide stage the speech floats over the artwork, pinned to whoever is
+ * talking, exactly as the handoff draws it. A phone has no room for that: a
+ * figure big enough to read, a narration box and two lines of dialogue cannot
+ * share 434px of height, and every attempt to make them fit broke one frame to
+ * rescue another.
+ *
+ * So below 768px the art keeps the frame and the words go underneath it, which
+ * is what a comic does when a panel is too tight for balloons. Overlap and
+ * clipping stop being possible rather than being managed, the type can be sized
+ * for a phone instead of squeezed, and the characters stay large.
+ *
+ * Both are rendered; CSS shows one. The hidden one is aria-hidden so the text
+ * is announced once.
+ */
+function SpeechBand({
+  narration, cast,
+}: {
+  narration?: string;
+  cast: CastFigure[];
+}) {
+  const lines: { kind: string; text: string; who?: string }[] = [];
+  if (narration) lines.push({ kind: 'narration', text: narration });
+
+  cast
+    .flatMap((c) => c.says.map((sy) => ({ ...sy, who: c.member })))
+    .sort((a, b) => a.order - b.order)
+    .forEach((d) => lines.push({ kind: d.kind, text: d.text, who: d.who }));
+
+  if (lines.length === 0) return null;
+
+  return (
+    <div className="cx-speech">
+      {lines.map((l, i) => (
+        <p className="cx-speech-line" data-kind={l.kind} key={i}>
+          {l.who && <b>{l.who}</b>}
+          {l.text}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 function Scene({ frame, aspect }: { frame: SceneFrame } & FrameProps) {
   return (
     <>
-      <StageArt artwork={frame.artwork} aspect={aspect} />
-      <CastLayer cast={frame.cast} />
+      <SceneBand frame={frame} aspect={aspect} />
       <Bubbles bubbles={frame.bubbles} />
+      <SpeechBand narration={frame.bubbles.find((b) => b.kind === 'narration')?.text} cast={frame.cast} />
     </>
   );
 }
@@ -186,9 +248,9 @@ function Evidence({ frame, aspect }: { frame: EvidenceFrame } & FrameProps) {
   const { dataCard } = frame;
   return (
     <>
-      <StageArt artwork={frame.artwork} aspect={aspect} />
-      <CastLayer cast={frame.cast} />
+      <SceneBand frame={frame} aspect={aspect} />
       <Bubbles bubbles={frame.bubbles} />
+      <SpeechBand narration={frame.bubbles.find((b) => b.kind === 'narration')?.text} cast={frame.cast} />
       <div className="cx-data-card">
         <div className="cx-data-head">
           <span className="cx-data-title">{dataCard.title}</span>
