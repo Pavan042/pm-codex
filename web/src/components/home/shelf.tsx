@@ -36,6 +36,7 @@ export function Shelf({
   shapes,
   volumes,
   syncUrl = false,
+  pageSize,
   initialShape = null,
   initialVolume = null,
 }: {
@@ -52,12 +53,21 @@ export function Shelf({
   volumes?: ShelfVolume[];
   /** Mirror the filters into `?volume=` and `?arc=`. */
   syncUrl?: boolean;
+  /**
+   * Show this many cards at a time, revealing another batch on request.
+   *
+   * For the homepage, where the shelf is one section of a long page and 26
+   * cards buried the four sections under it. Omitted on the catalogue, whose
+   * whole job is to show everything at once.
+   */
+  pageSize?: number;
   initialShape?: Shape | null;
   initialVolume?: number | null;
 }) {
   const router = useRouter();
   const [shape, setShape] = useState<Shape | null>(initialShape);
   const [volume, setVolume] = useState<number | null>(initialVolume);
+  const [count, setCount] = useState(pageSize ?? Infinity);
 
   const shown = useMemo(
     () =>
@@ -75,6 +85,9 @@ export function Shelf({
       const v = next.volume === undefined ? volume : next.volume;
       setShape(s);
       setVolume(v);
+      // Back to the first batch. Keeping the old count would mean pressing a
+      // filter that matches nine lessons and being shown twelve of them.
+      setCount(pageSize ?? Infinity);
       if (!syncUrl) return;
 
       const q = new URLSearchParams();
@@ -88,7 +101,7 @@ export function Shelf({
       // keeps the shelf where it is instead of jumping to the top of the page.
       router.replace(qs ? `/lessons?${qs}` : '/lessons', { scroll: false });
     },
-    [router, shape, volume, syncUrl],
+    [router, shape, volume, syncUrl, pageSize],
   );
 
   /**
@@ -104,6 +117,13 @@ export function Shelf({
     lessons.filter(
       (l) => l.volumeNumber === n && (shape == null || l.shape === shape),
     ).length;
+
+  /** The catalogue, filtered the same way this shelf currently is. */
+  const allQuery = new URLSearchParams();
+  if (volume != null) allQuery.set('volume', String(volume));
+  const allArc = arcFromShape(shape);
+  if (allArc) allQuery.set('arc', allArc);
+  const allHref = allQuery.toString() ? `/lessons?${allQuery}` : '/lessons';
 
   const allShapesCount =
     volume == null ? lessons.length : lessons.filter((l) => l.volumeNumber === volume).length;
@@ -161,13 +181,33 @@ export function Shelf({
       )}
 
       <div className="hm-shelf hm-pad">
-        {shown.map((l) => (
+        {shown.slice(0, count).map((l) => (
           <LessonCard key={l.id} lesson={l} />
         ))}
         {shown.length === 0 && (
           <p className="hm-empty">Nothing is published under that combination yet.</p>
         )}
       </div>
+
+      {/* Only when something is actually hidden. A "view more" that reveals
+          nothing, or a "view all" beside a shelf already showing all of them,
+          is a control that lies about what pressing it does. */}
+      {shown.length > count && (
+        <div className="hm-more hm-pad">
+          <button
+            type="button"
+            className="hm-more-btn"
+            onClick={() => setCount((c) => c + (pageSize ?? 4))}
+          >
+            View {Math.min(pageSize ?? 4, shown.length - count)} more
+          </button>
+          {/* Carries the filter across, so "view all" widens the LIST without
+              silently undoing the choice the reader just made. */}
+          <Link className="hm-more-all" href={allHref}>
+            View all {shown.length} →
+          </Link>
+        </div>
+      )}
     </>
   );
 }

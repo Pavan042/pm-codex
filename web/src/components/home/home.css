@@ -486,6 +486,39 @@
 
 /* =============================================================== footer = */
 
+/* ---- the shelf's reveal row ---- */
+
+.hm-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-14);
+  padding-top: var(--space-20);
+}
+
+.hm-more-btn {
+  /* 44px, the tap target the player already holds itself to. The padding alone
+     came to 39. */
+  min-height: 44px;
+  padding: 12px 22px;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  border: 1.5px solid var(--ink);
+  color: var(--paper);
+  font: 600 13px / 1 var(--font-display);
+  cursor: pointer;
+  transition: background var(--motion-hover-duration, 140ms) ease;
+}
+.hm-more-btn:hover { background: #2a2521; }
+
+.hm-more-all {
+  font: 600 13px / 1 var(--font-display);
+  color: var(--ink-50);
+  text-decoration: none;
+  padding: 12px 4px;
+}
+.hm-more-all:hover { color: var(--ink); }
+
 .hm-footer {
   display: flex;
   justify-content: space-between;

@@ -257,7 +257,9 @@ export default async function HomePage() {
         </div>
 
         {/* ------------------------------------------------ filter + shelf */}
-        <Shelf lessons={index.lessons} shapes={index.shapes} />
+        {/* Four at a time. The shelf is one section of a long page, and all 26
+            cards buried the volumes map and everything under it. */}
+        <Shelf lessons={index.lessons} shapes={index.shapes} pageSize={4} />
 
         {/* -------------------------------------------------------- volumes */}
         <div className="hm-volumes-wrap hm-pad" id="volumes">
