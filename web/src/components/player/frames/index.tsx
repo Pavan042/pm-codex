@@ -273,6 +273,7 @@ function Principle({ frame, aspect }: { frame: PrincipleFrame } & FrameProps) {
       </div>
       <div className="cx-split-art">
         <StageArt artwork={frame.artwork} aspect={aspect} />
+        <CastLayer cast={frame.cast} />
       </div>
     </div>
   );
@@ -302,6 +303,7 @@ function Framework({ frame, aspect }: { frame: FrameworkFrame } & FrameProps) {
       </div>
       <div className="cx-split-art">
         <StageArt artwork={frame.artwork} aspect={aspect} />
+        <CastLayer cast={frame.cast} />
       </div>
     </div>
   );

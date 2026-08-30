@@ -187,6 +187,8 @@ export type PrincipleFrame = FrameBase & {
   body: string[];
   takeaway?: string;
   artwork: Artwork;
+  /** Inherited from the last frame that cast someone — see `carryCast`. */
+  cast: CastFigure[];
 };
 
 /** The documented extension. See the header note. */
@@ -197,6 +199,8 @@ export type FrameworkFrame = FrameBase & {
   version?: string;
   rungs: { label: string; detail: string }[];
   artwork: Artwork;
+  /** Inherited from the last frame that cast someone — see `carryCast`. */
+  cast: CastFigure[];
 };
 
 export type CompleteFrame = FrameBase & {

@@ -35,6 +35,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { BUBBLE_GAP, FIG_MAX_W, FIG_PCT, REF_H, REF_W } from '@/components/reader/scene-fallbacks';
 import type { CastFigure } from '@/lib/codex/types';
 
+/** Clearance kept between a bubble and the stage edge. */
+const EDGE = 10;
+/** How close a shifted bubble's own edge may come to its tail. */
+const TAIL_INSET = 20;
+
 /** The shared shrink factor for a stage of the given aspect. See note above. */
 export function shrinkFor(aspectW: number, aspectH: number): number {
   const refHeight = (FIG_PCT / 100) * (aspectH / aspectW); // as a fraction of width
@@ -46,14 +51,23 @@ export function CastLayer({ cast }: { cast: CastFigure[] }) {
   const layerRef = useRef<HTMLDivElement | null>(null);
 
   /**
-   * Lift a bubble clear of any bubble to its side.
+   * Place the speech bubbles: keep each on stage, then keep them off each other.
    *
-   * Two characters standing close together — or any two on a 9:16 stage — have
-   * bubbles that overlap horizontally, and the later speaker's must stay put so
-   * the eye reads the exchange in order. So the EARLIER one rises. This is the
-   * one piece of layout the previous reader kept imperative, and for the same
-   * reason: it measures boxes whose height depends on how the text wrapped, and
-   * nothing declarative knows that in advance.
+   * Two passes, in this order, because the second depends on the first:
+   *
+   *   1. SHIFT (horizontal). A bubble is centred over its speaker's head. A
+   *      character standing near an edge would push it off the stage, so it
+   *      slides back inside — and the tail cancels the slide, so the point
+   *      still lands on the speaker.
+   *
+   *   2. LIFT (vertical). Two characters standing close together, or any two on
+   *      a 9:16 stage, have bubbles that overlap. The later speaker holds their
+   *      position and the EARLIER one rises, so the exchange still reads top to
+   *      bottom in the order it was said.
+   *
+   * This is the one piece of layout the previous reader kept imperative, for the
+   * same reason it stays imperative here: it measures boxes whose height depends
+   * on how the text wrapped, and nothing declarative knows that in advance.
    */
   const declutter = useCallback(() => {
     const layer = layerRef.current;
@@ -64,17 +78,34 @@ export function CastLayer({ cast }: { cast: CastFigure[] }) {
     // the order it was said or the reply ends up above the question.
     const els = Array.from(layer.querySelectorAll<HTMLElement>('.cx-cast-bubble'))
       .sort((a, b) => Number(a.dataset.order ?? 0) - Number(b.dataset.order ?? 0));
-    if (els.length < 2) {
-      els.forEach((el) => el.style.setProperty('--lift', '0px'));
-      return;
-    }
+    if (els.length === 0) return;
 
     const stage = layer.getBoundingClientRect();
+    if (stage.width === 0) return;
     const gap = (BUBBLE_GAP / 100) * stage.height;
 
-    els.forEach((el) => el.style.setProperty('--lift', '0px'));
+    els.forEach((el) => {
+      el.style.setProperty('--shift', '0px');
+      el.style.setProperty('--lift', '0px');
+    });
 
-    // Last speaker first: they hold their position and everyone earlier moves.
+    // ---- pass 1: shift each bubble back onto the stage ----
+    for (const el of els) {
+      const r = el.getBoundingClientRect();
+      let shift = 0;
+      if (r.left < stage.left + EDGE) shift = stage.left + EDGE - r.left;
+      else if (r.right > stage.right - EDGE) shift = stage.right - EDGE - r.right;
+
+      // Never slide so far that the tail leaves the bubble: a bubble that has
+      // lost its tail no longer says who is speaking, which is worse than one
+      // hanging slightly over the edge.
+      const limit = Math.max(0, r.width / 2 - TAIL_INSET);
+      el.style.setProperty('--shift', `${Math.max(-limit, Math.min(limit, shift))}px`);
+    }
+
+    if (els.length < 2) return;
+
+    // ---- pass 2: lift earlier bubbles clear of later ones ----
     const placed: DOMRect[] = [];
     for (let i = els.length - 1; i >= 0; i--) {
       const el = els[i];

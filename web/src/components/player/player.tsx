@@ -286,8 +286,18 @@ export function LessonPlayer({
   if (!frame) return null;
 
   const advanceDisabled = isLast || (isDecision && !s.locked);
-  // Tapping the stage must not fight the decision panel or the completion CTAs.
-  const tapZonesLive = !isDecision && frame.type !== 'complete';
+  /*
+   * Tap-to-advance covers the stage, so it is only safe on frames whose stage is
+   * purely art.
+   *
+   * On any frame with a panel over it the invisible zones sit ON TOP of that
+   * panel and eat its input — which is how the principle frame's prose column
+   * ended up unscrollable: the wheel hit a button that cannot scroll, and the
+   * page scrolled instead of the text. Decision, complete, principle and
+   * framework all carry panels; their own controls do the advancing.
+   */
+  const TAPPABLE = new Set(['opening', 'scene', 'evidence']);
+  const tapZonesLive = TAPPABLE.has(frame.type);
 
   return (
     <div className="cx-player" data-aspect={s.aspect}>

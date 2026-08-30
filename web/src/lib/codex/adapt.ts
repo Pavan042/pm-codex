@@ -267,6 +267,7 @@ function adaptFrame(
         heading: p.title ?? '',
         body: p.body ?? [],
         artwork,
+        cast: deriveCast(frame, input),
       };
 
     case 'framework':
@@ -278,6 +279,7 @@ function adaptFrame(
         version: p.version,
         rungs: p.rungs ?? [],
         artwork,
+        cast: deriveCast(frame, input),
       };
 
     case 'complete':
@@ -294,6 +296,37 @@ function adaptFrame(
   }
 }
 
+/**
+ * Lend the protagonist to the frames that reflect on the story.
+ *
+ * `principle` and `framework` frames record a scene but no cast — the previous
+ * reader covered the whole stage with a card, so nobody ever saw the room. The
+ * handoff's principle frame does the opposite: it shows the artwork at full
+ * brightness beside the prose, and an empty office there reads as a missing
+ * character rather than as a deliberately quiet shot.
+ *
+ * So a frame of these two types with no cast of its own borrows the LEAD figure
+ * from the last frame that had one, with no dialogue. It is the same person the
+ * reader has been following, standing in the same room, one beat later.
+ *
+ * This is the only place the adapter invents a character's presence. To turn it
+ * off, return `frames` unchanged.
+ */
+function carryCast(frames: CodexFrame[]): CodexFrame[] {
+  let lead: CastFigure | null = null;
+
+  return frames.map((f) => {
+    if ('cast' in f && f.cast.length > 0) {
+      lead = f.cast[0];
+      return f;
+    }
+    if ((f.type === 'principle' || f.type === 'framework') && lead) {
+      return { ...f, cast: [{ ...lead, says: [] }] };
+    }
+    return f;
+  });
+}
+
 /* --------------------------------------------------------------- lesson -- */
 
 export function adaptLesson(input: AdaptInput): CodexLesson {
@@ -305,7 +338,7 @@ export function adaptLesson(input: AdaptInput): CodexLesson {
     return adaptFrame(f, acts[i], input, (f.meter ?? 0) - prev);
   });
 
-  const scored = applyJudgment(frames);
+  const scored = applyJudgment(carryCast(frames));
   const decision = scored.find((f) => f.type === 'decision');
 
   return {
