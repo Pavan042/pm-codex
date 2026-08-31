@@ -423,7 +423,21 @@
 
 /* ============================================================== volumes = */
 
-.hm-volumes-wrap { padding-bottom: var(--space-46); }
+/*
+ * The top padding is the section break, and it was missing entirely — the
+ * shelf's "View 4 more" row ended flush against this panel, 0px, while
+ * carrying 66px above it (the shelf's own 46 plus the row's 20). The buttons
+ * belong to the shelf, so the gap below them has to beat the gap above them,
+ * or they read as a lid on this box rather than a control on the grid.
+ *
+ * Split with `.hm-more` below rather than all of it landing here, because the
+ * row is only rendered while cards are still hidden. All 86px on this side
+ * would have become 132 the moment a reader pressed "View all".
+ */
+.hm-volumes-wrap {
+  padding-top: var(--space-46);
+  padding-bottom: var(--space-46);
+}
 
 .hm-volumes {
   border-radius: var(--radius-panel);
@@ -494,6 +508,10 @@
   justify-content: center;
   gap: var(--space-14);
   padding-top: var(--space-20);
+  /* The other half of the break above the volumes panel — see .hm-volumes-wrap.
+     Homepage only in practice: the catalogue shows every card, so this row is
+     never rendered there. */
+  padding-bottom: var(--space-40);
 }
 
 .hm-more-btn {
