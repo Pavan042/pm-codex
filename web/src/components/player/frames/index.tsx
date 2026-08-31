@@ -19,8 +19,8 @@ import type {
   Artwork, Bubble, CastFigure, CodexFrame, CompleteFrame, DecisionFrame, EvidenceFrame,
   FrameworkFrame, OpeningFrame, PrincipleFrame, SceneFrame,
 } from '@/lib/codex/types';
-import { REF_H, REF_W, sceneFallback } from '@/lib/codex/scene-fallbacks';
-import { CAST_QUALITY, CAST_SIZES, CastLayer } from './cast';
+import { REF_H, sceneFallback } from '@/lib/codex/scene-fallbacks';
+import { CAST_QUALITY, CUTOUT_W, CastLayer } from './cast';
 
 /* ------------------------------------------------------------- artwork -- */
 
@@ -58,7 +58,7 @@ export const ART_QUALITY = 85;
 export function prefetchFrameArt(frame: CodexFrame | undefined) {
   if (!frame || typeof window === 'undefined') return;
 
-  const targets: { src: string; sizes: string; quality: number; fill: boolean }[] = [];
+  const targets: { src: string; sizes?: string; quality: number; fill: boolean }[] = [];
 
   const artwork = 'artwork' in frame ? (frame.artwork as Artwork) : undefined;
   const stage = artwork?.src16x9 ?? artwork?.src9x16;
@@ -70,7 +70,9 @@ export function prefetchFrameArt(frame: CodexFrame | undefined) {
 
   const cast = 'cast' in frame ? (frame.cast as CastFigure[]) : [];
   for (const c of cast ?? []) {
-    if (c.url) targets.push({ src: c.url, sizes: CAST_SIZES, quality: CAST_QUALITY, fill: false });
+    // No `sizes` here either — it has to match the element exactly, or the
+    // prefetch warms a candidate the real image never asks for.
+    if (c.url) targets.push({ src: c.url, quality: CAST_QUALITY, fill: false });
   }
 
   for (const t of targets) {
@@ -78,9 +80,9 @@ export function prefetchFrameArt(frame: CodexFrame | undefined) {
       const { props } = getImageProps({
         src: t.src,
         alt: '',
-        sizes: t.sizes,
+        ...(t.sizes ? { sizes: t.sizes } : {}),
         quality: t.quality,
-        ...(t.fill ? { fill: true } : { width: REF_W, height: REF_H }),
+        ...(t.fill ? { fill: true } : { width: CUTOUT_W, height: REF_H }),
       });
       const img = new window.Image();
       // Order matters: sizes and srcSet must be set BEFORE src, or the browser

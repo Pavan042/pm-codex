@@ -37,13 +37,62 @@ import { BUBBLE_GAP, FIG_MAX_W, FIG_PCT, REF_H, REF_W } from '@/lib/codex/scene-
 import type { CastFigure } from '@/lib/codex/types';
 
 /**
- * Exported because the prefetch in `frames/index.tsx` has to ask the optimiser
- * for the SAME candidate this element will ask for. Two copies of these strings
- * that drift apart would warm one cache entry and then request another, which
- * is worse than not prefetching at all.
+ * The width every cutout is requested at — NOT a layout number.
+ *
+ * It has to be >= the widest pose in the bucket (380px today) for the reason
+ * the `onLoad` handler below explains: the optimiser never upscales, so asking
+ * for a width no pose exceeds guarantees the file that comes back is the pose
+ * at its own full size, which is the only thing that makes its real height
+ * recoverable. 384 is a width Next already generates.
+ *
+ * Exported alongside the quality because the prefetch in `frames/index.tsx`
+ * has to ask for the SAME candidate this element will ask for; two copies that
+ * drifted apart would warm one cache entry and then request another.
  */
-export const CAST_SIZES = '(max-width: 767px) 40vw, 340px';
+export const CUTOUT_W = 384;
 export const CAST_QUALITY = 85;
+
+/**
+ * Undo the density the browser folded into `naturalHeight`.
+ *
+ * `naturalWidth`/`naturalHeight` are NOT the file's pixel dimensions when the
+ * image has a srcset — the browser divides them by the density it inferred for
+ * the candidate it picked. That is why this has to be computed rather than
+ * read: with a plain <img> the density was always 1 and `naturalHeight` was the
+ * pose's real height; with a srcset it silently became the height divided by
+ * something between 1 and 3, and every figure was scaled by a different wrong
+ * number — one character half-height beside another at nine-tenths.
+ *
+ * The density is read from the DESCRIPTOR the browser matched, not from the
+ * width in the URL, and the difference is not academic: with no `sizes` Next
+ * emits `...w=384 1x, ...w=828 2x`, because 768 is not a width it will serve
+ * and it rounds up to the next one it will. Dividing 828 by 384 gives 2.16
+ * where the browser used exactly 2, and every retina figure would come out 8%
+ * tall. The descriptor is the browser's own answer to the question.
+ *
+ * No srcset, or no entry matching, means there is no scaling to undo — hence
+ * the fallback of 1, which is what the plain <img> always had.
+ */
+function intrinsicHeight(img: HTMLImageElement): number {
+  if (!img.naturalHeight) return REF_H;
+  return img.naturalHeight * srcsetDensity(img);
+}
+
+function srcsetDensity(img: HTMLImageElement): number {
+  const set = img.srcset;
+  const current = img.currentSrc;
+  if (!set || !current) return 1;
+  try {
+    const href = new URL(current, window.location.href).href;
+    for (const entry of set.split(',')) {
+      const [url, descriptor] = entry.trim().split(/\s+/);
+      if (!url || new URL(url, window.location.href).href !== href) continue;
+      const x = /^([\d.]+)x$/.exec(descriptor ?? '');
+      return x ? Number(x[1]) : 1;
+    }
+  } catch { /* fall through to 1 */ }
+  return 1;
+}
 
 /** Clearance kept between a bubble and the stage edge. */
 const EDGE = 10;
@@ -194,12 +243,17 @@ export function CastLayer({ cast }: { cast: CastFigure[] }) {
               narration still carry the beat (M7 R5.4). */}
           {c.url && (
             /*
-             * REF_W/REF_H is the reference cutout box, not a claim about this
-             * file — every pose is a different width. It is only the intrinsic
-             * ratio the browser assumes BEFORE the image arrives; `.cx-cast img`
-             * then sizes by height with `width: auto`, so the real silhouette
-             * decides the final box, exactly as before. Both dimensions are
-             * overridden in CSS, which is what keeps Next quiet about it.
+             * No `sizes`, deliberately — see CUTOUT_W. A `sizes` string makes
+             * the browser pick a w-descriptor candidate whose density is some
+             * arbitrary fraction, and that fraction lands inside `naturalHeight`,
+             * which is the one number this layout is measured from. Serving one
+             * known width costs a few KB on a phone and buys a figure that is
+             * the right size.
+             *
+             * The width/height props are the box the browser assumes BEFORE the
+             * image arrives; `.cx-cast img` then sizes by height with
+             * `width: auto`, so the real silhouette decides the final box. Both
+             * dimensions are overridden in CSS, which is what keeps Next quiet.
              *
              * Eager for the same reason as the stage: only the current frame is
              * mounted, so a cutout is always on screen.
@@ -207,14 +261,13 @@ export function CastLayer({ cast }: { cast: CastFigure[] }) {
             <Image
               src={c.url}
               alt=""
-              width={REF_W}
+              width={CUTOUT_W}
               height={REF_H}
-              sizes={CAST_SIZES}
               quality={CAST_QUALITY}
               loading="eager"
               onLoad={(e) => {
                 const img = e.currentTarget;
-                const ratio = (img.naturalHeight || REF_H) / REF_H;
+                const ratio = intrinsicHeight(img) / REF_H;
                 // Set on the figure, not the image: the bubble above the head
                 // has to know the same number to clear it.
                 img.parentElement?.style.setProperty('--fig-h', String(ratio));
