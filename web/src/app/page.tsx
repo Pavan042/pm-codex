@@ -150,9 +150,14 @@ export default async function HomePage() {
             <Link href="/" className="hm-wordmark">The PM Codex</Link>
           </div>
           <div className="hm-navlinks">
+            {/* In the order the page actually runs. These read
+                lessons/volumes/how while the page runs how/lessons/volumes, so
+                the third link jumped backwards past the first two. The label
+                matches the heading it lands on now, too — it called itself "How
+                scoring works" and arrived at "How a lesson runs". */}
+            <a href="#how">How a lesson runs</a>
             <a href="#lessons">Lessons</a>
             <a href="#volumes">Volumes</a>
-            <a href="#how">How scoring works</a>
             {first && (
               <Link href={`/lessons/${first.id}`} className="hm-cta-coral">Read free →</Link>
             )}

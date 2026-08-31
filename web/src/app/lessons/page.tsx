@@ -68,7 +68,7 @@ export default async function LessonsPage({ searchParams }: Props) {
           <div className="hm-navlinks">
             <Link href="/">Home</Link>
             <Link href="/#volumes">Volumes</Link>
-            <Link href="/#how">How scoring works</Link>
+            <Link href="/#how">How a lesson runs</Link>
           </div>
         </nav>
 
