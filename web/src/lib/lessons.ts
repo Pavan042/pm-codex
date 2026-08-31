@@ -11,8 +11,6 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { assertFrameKind, type CastOnFrame, type Frame, type Lesson } from '@/lib/types';
 
-const BUCKET = 'assets';
-const SIGNED_URL_TTL = 3600; // M8 R5.5 caps signed URLs at one hour
 
 type DbFrame = {
   ordinal: number;
@@ -126,12 +124,12 @@ export async function getLessonForReview(id: number): Promise<Lesson | null> {
 }
 
 /**
- * Every asset one lesson needs, signed, as two lookup maps.
+ * Every asset one lesson needs, as two lookup maps of URL.
  *
  * Cutout paths live on `cast_poses`, keyed by character AND mood — not on
  * `cast_members` — because a cutout is one character in one mood. The frame only
  * stores the pair, so the paths are resolved here rather than joined per frame:
- * sixteen frames referencing four characters would otherwise sign the same
+ * sixteen frames referencing four characters would otherwise resolve the same
  * handful of files dozens of times per page view.
  */
 export async function getLessonAssets(
@@ -167,7 +165,7 @@ export async function getLessonAssets(
     if (pairs.includes(id)) castPath.set(id, p.storage_path as string);
   }
 
-  const signed = await signLessonAssets([...scenePath.values(), ...castPath.values()], opts);
+  const signed = resolveLessonAssets([...scenePath.values(), ...castPath.values()]);
 
   const remap = (m: Map<string, string>) =>
     Object.fromEntries(
@@ -180,26 +178,38 @@ export async function getLessonAssets(
 }
 
 /**
- * Resolve one batch of signed URLs for every distinct asset a lesson needs.
+ * Resolve a storage path to the URL a learner's browser should ask for.
  *
- * Batched deliberately: sixteen frames referencing four scenes and four cast
- * members would otherwise sign the same handful of paths dozens of times, once
- * per frame, on every page view.
+ * This used to mint a signed URL per asset per render. It no longer does, and
+ * the reason is caching: a signed URL carries a token that changes every time
+ * the page regenerates, so the same unchanged PNG arrived under a new URL — a
+ * new cache key — and was re-downloaded in full. It also made the art
+ * impossible to run through Vercel's image optimiser, which keys its cache on
+ * the URL and would have cached an entry outliving the token inside it.
+ *
+ * The proxy route at `/api/art` serves the same private-bucket bytes under a
+ * URL that is a pure function of the path, which M8 R5.5 permits explicitly
+ * ("...or an authenticated proxy route"). The bucket stays private. Nothing is
+ * reachable through the proxy that this database has not recorded as approved
+ * artwork — see the route for the two gates.
+ *
+ * Kept as a batch function taking `paths[]` so callers are unchanged, and
+ * because it is still the one place that knows how a path becomes a URL.
  */
-export async function signLessonAssets(paths: string[], opts: { admin?: boolean } = {}) {
-  if (paths.length === 0) return {};
-  const { createAdminClient } = await import('@/lib/supabase/admin');
-  // Storage is a separate authorization system from table RLS (M8 R5.5), and the
-  // CMS preview needs to sign artwork for a lesson no learner may read yet.
-  const db = opts.admin ? createAdminClient() : await createSupabaseServerClient();
-  const unique = [...new Set(paths)];
-  const { data, error } = await db.storage
-    .from(BUCKET)
-    .createSignedUrls(unique, SIGNED_URL_TTL);
-  if (error) throw error;
-  return Object.fromEntries(
-    (data ?? []).map((d) => [d.path, d.signedUrl]),
-  ) as Record<string, string>;
+export function resolveLessonAssets(paths: string[]): Record<string, string> {
+  return Object.fromEntries([...new Set(paths)].map((p) => [p, artUrl(p)]));
+}
+
+/**
+ * One storage path, as a URL.
+ *
+ * Segments are encoded individually so a `/` in a path stays a separator and
+ * anything else stays inside its segment. Paths carry no user-controlled
+ * component (M7 R1.4), so this is belt-and-braces rather than the boundary —
+ * the boundary is the allowlist in the route.
+ */
+export function artUrl(path: string): string {
+  return `/api/art/${path.split('/').map(encodeURIComponent).join('/')}`;
 }
 
 export type LessonLink = { id: number; number: number | null; title: string };
@@ -348,12 +358,7 @@ async function readCovers(
   }
 
   if (paths.size === 0) return out;
-  let signed: Record<string, string> = {};
-  try {
-    signed = await signLessonAssets([...paths.values()]);
-  } catch {
-    return out;                             // gradients, not a broken page
-  }
+  const signed = resolveLessonAssets([...paths.values()]);
   for (const [id, path] of paths) {
     const entry = out.get(id);
     if (entry) entry.url = signed[path] ?? null;

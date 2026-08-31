@@ -31,9 +31,19 @@
  * shorter), and de-colliding two speakers' bubbles, which cannot be done
  * declaratively because it depends on rendered text metrics.
  */
+import Image from 'next/image';
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { BUBBLE_GAP, FIG_MAX_W, FIG_PCT, REF_H, REF_W } from '@/lib/codex/scene-fallbacks';
 import type { CastFigure } from '@/lib/codex/types';
+
+/**
+ * Exported because the prefetch in `frames/index.tsx` has to ask the optimiser
+ * for the SAME candidate this element will ask for. Two copies of these strings
+ * that drift apart would warm one cache entry and then request another, which
+ * is worse than not prefetching at all.
+ */
+export const CAST_SIZES = '(max-width: 767px) 40vw, 340px';
+export const CAST_QUALITY = 85;
 
 /** Clearance kept between a bubble and the stage edge. */
 const EDGE = 10;
@@ -183,11 +193,25 @@ export function CastLayer({ cast }: { cast: CastFigure[] }) {
           {/* A missing cutout must not break the frame — the bubbles and the
               narration still carry the beat (M7 R5.4). */}
           {c.url && (
-            /* eslint-disable-next-line @next/next/no-img-element -- a signed
-               Storage URL; next/image would cache it past its own expiry. */
-            <img
+            /*
+             * REF_W/REF_H is the reference cutout box, not a claim about this
+             * file — every pose is a different width. It is only the intrinsic
+             * ratio the browser assumes BEFORE the image arrives; `.cx-cast img`
+             * then sizes by height with `width: auto`, so the real silhouette
+             * decides the final box, exactly as before. Both dimensions are
+             * overridden in CSS, which is what keeps Next quiet about it.
+             *
+             * Eager for the same reason as the stage: only the current frame is
+             * mounted, so a cutout is always on screen.
+             */
+            <Image
               src={c.url}
               alt=""
+              width={REF_W}
+              height={REF_H}
+              sizes={CAST_SIZES}
+              quality={CAST_QUALITY}
+              loading="eager"
               onLoad={(e) => {
                 const img = e.currentTarget;
                 const ratio = (img.naturalHeight || REF_H) / REF_H;

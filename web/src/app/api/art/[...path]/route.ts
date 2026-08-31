@@ -1,0 +1,148 @@
+/**
+ * The artwork proxy — a stable, cacheable URL for a private-bucket object.
+ *
+ * WHY THIS EXISTS
+ * ---------------
+ * M8 R5.5 allows lesson art to be served "via short-lived signed URLs (≤ 1 hour)
+ * OR an authenticated proxy route". The reader used the first option, and it
+ * cost the site its entire image cache: a signed URL carries a token that is
+ * re-minted on every render, so the same 300 KB PNG arrives under a new URL —
+ * a new cache key — every five minutes. Browser cache missed, edge cache missed,
+ * and Vercel's image optimiser could not be pointed at it at all, because an
+ * optimised entry would outlive the URL it was derived from.
+ *
+ * This route takes the second option. The URL is a function of the storage path
+ * and nothing else, so it is stable forever, which is the one property the
+ * optimiser needs. The bucket stays private; the browser never holds a Storage
+ * credential; nothing here can read anything the site does not already render.
+ *
+ * WHAT KEEPS IT SAFE
+ * ------------------
+ * Two gates, and the second is the one that matters:
+ *
+ *   1. Shape. The path must look like `scenes/<key>/<uuid>.png` or
+ *      `cast/<key>/<mood>.png` — lowercase, no dots, no traversal. Rejected
+ *      before any I/O.
+ *   2. Membership. The path must be one this database has recorded as APPROVED
+ *      artwork, in `scenes.storage_path` or `cast_poses.storage_path`. A path
+ *      that merely EXISTS in the bucket is not enough, and that distinction is
+ *      the whole boundary: every generated draft lands at the same
+ *      `scenes/<key>/<uuid>.png` shape but is only ever recorded on
+ *      `asset_revisions`, which this route does not read. So an unreviewed
+ *      generation is unreachable here even though its neighbours are served.
+ *      This is what db/05-storage-buckets.sql is protecting when it refuses to
+ *      make the bucket public, and it is still protected.
+ *
+ * The allowlist is read once per process and cached, because it changes only
+ * when new art is approved and a per-image round trip would undo the point of
+ * the exercise.
+ */
+import 'server-only';
+import { createAdminClient } from '@/lib/supabase/admin';
+
+const BUCKET = 'assets';
+
+/** Node, not edge: the admin client and `server-only` both want it. */
+export const runtime = 'nodejs';
+
+/**
+ * Shape gate. Deliberately stricter than the bucket's own path scheme.
+ *
+ * Two segments deep for scenes, two or three for cast, all lowercase hex/kebab,
+ * one extension from the bucket's own `allowed_mime_types`. `..` cannot survive
+ * this, and neither can a leading slash or an encoded separator, since the
+ * segments arrive already decoded and are re-joined here.
+ */
+const SHAPE = /^(scenes|cast)\/[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*(\/[a-z0-9][a-z0-9-]*)?\.(png|webp|jpe?g)$/;
+
+const TYPES: Record<string, string> = {
+  png: 'image/png',
+  webp: 'image/webp',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+};
+
+/**
+ * Every storage path this site is willing to serve.
+ *
+ * Cached for the life of the lambda instance with a short floor, so newly
+ * approved art appears within minutes without a deploy, and a cold instance
+ * pays one query rather than one per image.
+ */
+let allowed: { at: number; paths: Set<string> } | null = null;
+const ALLOWLIST_TTL_MS = 5 * 60 * 1000;
+
+async function allowedPaths(): Promise<Set<string>> {
+  const now = Date.now();
+  if (allowed && now - allowed.at < ALLOWLIST_TTL_MS) return allowed.paths;
+
+  const db = createAdminClient();
+  const [{ data: scenes }, { data: poses }] = await Promise.all([
+    db.from('scenes').select('storage_path').not('storage_path', 'is', null),
+    db.from('cast_poses').select('storage_path').not('storage_path', 'is', null),
+  ]);
+
+  const paths = new Set<string>();
+  for (const r of [...(scenes ?? []), ...(poses ?? [])]) {
+    if (r.storage_path) paths.add(r.storage_path as string);
+  }
+
+  // An empty result is far more likely to be a transient database failure than
+  // a curriculum with no artwork. Keep the previous list rather than caching a
+  // blank one and blanking the site for five minutes.
+  if (paths.size === 0 && allowed) return allowed.paths;
+
+  allowed = { at: now, paths };
+  return paths;
+}
+
+/**
+ * How long the answer may be reused.
+ *
+ * A scene file is content-addressed — `scenes/<key>/<uuid>.png` — so a change to
+ * the art is a change to the path, and the old URL can be immutable for a year.
+ * A cast pose is addressed by mood, so the same URL can legitimately be redrawn;
+ * it gets a week, plus a stale window so a redraw never costs a learner a wait.
+ */
+function cacheControl(path: string) {
+  return path.startsWith('scenes/')
+    ? 'public, max-age=31536000, immutable'
+    : 'public, max-age=604800, stale-while-revalidate=86400';
+}
+
+export async function GET(
+  _req: Request,
+  { params }: { params: Promise<{ path: string[] }> },
+) {
+  const path = (await params).path.join('/');
+
+  if (!SHAPE.test(path)) {
+    return new Response('Not found', { status: 404 });
+  }
+
+  const list = await allowedPaths();
+  if (!list.has(path)) {
+    // 404 rather than 403: whether a given path exists in the bucket is not
+    // something an unapproved caller should be able to learn.
+    return new Response('Not found', { status: 404 });
+  }
+
+  const db = createAdminClient();
+  const { data, error } = await db.storage.from(BUCKET).download(path);
+  if (error || !data) {
+    return new Response('Not found', { status: 404 });
+  }
+
+  const ext = path.slice(path.lastIndexOf('.') + 1);
+
+  return new Response(data.stream(), {
+    headers: {
+      // Set explicitly rather than echoed from Storage — M8 R5.5 wants the
+      // served Content-Type to be ours, and `nosniff` to stop the browser
+      // second-guessing it.
+      'Content-Type': TYPES[ext] ?? 'application/octet-stream',
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': cacheControl(path),
+    },
+  });
+}

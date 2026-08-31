@@ -14,16 +14,85 @@
  * The registry at the foot maps type -> component. A type with no entry throws,
  * matching the closed-vocabulary rule in `@/lib/codex/types`.
  */
+import Image, { getImageProps } from 'next/image';
 import type {
   Artwork, Bubble, CastFigure, CodexFrame, CompleteFrame, DecisionFrame, EvidenceFrame,
   FrameworkFrame, OpeningFrame, PrincipleFrame, SceneFrame,
 } from '@/lib/codex/types';
-import { sceneFallback } from '@/lib/codex/scene-fallbacks';
-import { CastLayer } from './cast';
+import { REF_H, REF_W, sceneFallback } from '@/lib/codex/scene-fallbacks';
+import { CAST_QUALITY, CAST_SIZES, CastLayer } from './cast';
 
 /* ------------------------------------------------------------- artwork -- */
 
 type Aspect = '16:9' | '9:16';
+
+/**
+ * How wide a file to ask the optimiser for.
+ *
+ * A cutout is contained, not cropped: it occupies a fraction of the stage's
+ * width, so asking for a stage-width file would fetch four times the pixels it
+ * can show. Scene art really does fill the stage.
+ */
+export const artSizes = (cutout?: boolean) =>
+  cutout ? '(max-width: 1023px) 45vw, 420px' : '(max-width: 1023px) 100vw, 1180px';
+
+export const ART_QUALITY = 85;
+
+/**
+ * Warm the browser cache with the art the NEXT frame will need.
+ *
+ * The player mounts one frame at a time, which is the right thing for bytes and
+ * the wrong thing for the moment a reader presses Advance: the next image only
+ * starts downloading once the frame it belongs to is already on screen, so the
+ * frame arrives before its picture does. M5 calls that a design failure, and it
+ * is the one thing shrinking the files could not fix on its own.
+ *
+ * `getImageProps` rather than a hand-built URL: it returns the exact `srcSet`
+ * and `src` the real element will get, so setting them on a detached image
+ * makes the browser pick — and cache — the same candidate. A hand-built URL
+ * that guessed one width wrong would double the work instead of removing it.
+ *
+ * Deliberately fire-and-forget. A prefetch that fails costs nothing; the real
+ * element requests it again a moment later, exactly as it would have anyway.
+ */
+export function prefetchFrameArt(frame: CodexFrame | undefined) {
+  if (!frame || typeof window === 'undefined') return;
+
+  const targets: { src: string; sizes: string; quality: number; fill: boolean }[] = [];
+
+  const artwork = 'artwork' in frame ? (frame.artwork as Artwork) : undefined;
+  const stage = artwork?.src16x9 ?? artwork?.src9x16;
+  if (artwork && stage) {
+    targets.push({
+      src: stage, sizes: artSizes(artwork.cutout), quality: ART_QUALITY, fill: true,
+    });
+  }
+
+  const cast = 'cast' in frame ? (frame.cast as CastFigure[]) : [];
+  for (const c of cast ?? []) {
+    if (c.url) targets.push({ src: c.url, sizes: CAST_SIZES, quality: CAST_QUALITY, fill: false });
+  }
+
+  for (const t of targets) {
+    try {
+      const { props } = getImageProps({
+        src: t.src,
+        alt: '',
+        sizes: t.sizes,
+        quality: t.quality,
+        ...(t.fill ? { fill: true } : { width: REF_W, height: REF_H }),
+      });
+      const img = new window.Image();
+      // Order matters: sizes and srcSet must be set BEFORE src, or the browser
+      // starts on the fallback and fetches twice.
+      if (props.sizes) img.sizes = props.sizes;
+      if (props.srcSet) img.srcset = props.srcSet;
+      if (props.src) img.src = props.src;
+    } catch {
+      // Never let a prefetch break a frame.
+    }
+  }
+}
 
 /**
  * A frame's illustration, or the ground it stands on when there isn't one.
@@ -54,12 +123,25 @@ export function StageArt({
         data-cutout={artwork.cutout ? 'true' : undefined}
         style={style}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element -- signed Supabase
-            URLs expire hourly, so the Next image optimiser would cache a URL
-            that is dead before the cache entry is. */}
-        <img
+        {/*
+         * `fill`, because the stage is a fixed box the art is cropped into —
+         * the existing `.cx-art img` rules (object-fit, object-position) are
+         * unchanged and still do the cropping.
+         *
+         * Eager, deliberately. The player mounts ONLY the current frame, so
+         * there is never a stage image below the fold; deferring the one image
+         * a learner is looking at would make the frame appear late, and M5
+         * calls a frame that appears late a design failure. Lazy loading is for
+         * the card shelf, where 27 covers really are off-screen.
+         */}
+        <Image
           src={src}
           alt={artwork.alt}
+          fill
+          sizes={artSizes(artwork.cutout)}
+          quality={ART_QUALITY}
+          loading="eager"
+          fetchPriority="high"
           style={
             artwork.cutout
               ? undefined

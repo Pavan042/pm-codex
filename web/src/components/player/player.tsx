@@ -21,7 +21,7 @@ import { useRouter } from 'next/navigation';
 import type { CodexLesson } from '@/lib/codex/types';
 import { DECISION_BONUS, DECISION_REASONS, decisionBonus } from '@/lib/codex/judgment';
 import { roman } from '@/lib/codex/taxonomy';
-import { FrameBody } from './frames';
+import { FrameBody, prefetchFrameArt } from './frames';
 import { useLessonAnalytics } from './use-analytics';
 import { InlineRail, JudgmentGutter, TotalPill, computeMeter } from './judgment-meter';
 import './player.css';
@@ -195,6 +195,26 @@ export function LessonPlayer({
       );
     } catch { /* see above */ }
   }, [storageKey, s.ready, s.i, s.selected, s.locked, s.choices]);
+
+  /* ---- the next frame's art, fetched before it is asked for ---- */
+
+  /*
+   * One frame ahead and no further: a reader who stops on frame three should
+   * not have paid for frames four through sixteen. The delay is what keeps this
+   * out of the way — the current frame's own image is already requested by the
+   * time effects run, and a beat of daylight means the prefetch queues behind it
+   * rather than competing with it for the connection.
+   *
+   * A timer rather than requestAnimationFrame, deliberately. rAF is suspended
+   * in a backgrounded tab, so a reader who opens a lesson in a background tab
+   * and comes back to it would have got no prefetch at all — the one case where
+   * there was the most idle time to use.
+   */
+  useEffect(() => {
+    if (!s.ready) return;
+    const id = window.setTimeout(() => prefetchFrameArt(frames[s.i + 1]), 250);
+    return () => window.clearTimeout(id);
+  }, [frames, s.i, s.ready]);
 
   /* ---- the meter ---- */
 

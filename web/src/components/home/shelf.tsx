@@ -22,6 +22,7 @@
  * the server already had.
  */
 import { useCallback, useMemo, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { ShelfLesson } from '@/lib/codex/library';
@@ -276,9 +277,26 @@ function LessonCard({
         }
       >
         {l.coverUrl && (
-          /* eslint-disable-next-line @next/next/no-img-element -- signed URLs
-             expire hourly; the image optimiser would outlive the URL. */
-          <img src={l.coverUrl} alt="" />
+          /*
+           * Cover art is 768x432 in the bucket and never wider than ~380 CSS px
+           * here, so `sizes` is what stops a phone downloading a desktop image.
+           * The three widths mirror the three shelf layouts in home.css.
+           *
+           * The first row is what a visitor sees before scrolling; those load
+           * eagerly and at high priority. Everything after them waits until it
+           * is nearly in view, which is the default and is why `loading` is not
+           * set below — 27 cards is 27 requests the old markup fired at once.
+           */
+          <Image
+            src={l.coverUrl}
+            alt=""
+            fill
+            sizes="(max-width: 767px) 100vw, (max-width: 1239px) 47vw, 380px"
+            quality={75}
+            {...(position <= 3
+              ? { loading: 'eager' as const, fetchPriority: 'high' as const }
+              : {})}
+          />
         )}
         <span className="hm-badge hm-badge--num">
           {String(l.displayNumber).padStart(2, '0')}
