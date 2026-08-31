@@ -36,13 +36,22 @@
  * The allowlist is read once per process and cached, because it changes only
  * when new art is approved and a per-image round trip would undo the point of
  * the exercise.
+ *
+ * NOTE ON THE KEY. This runs under the publishable key, not the secret one,
+ * and that is deliberate rather than incidental. `assets_read_anon` in
+ * db/05-storage-buckets.sql already grants anon SELECT over this bucket — the
+ * old signed URLs were minted under the same key and depended on the same
+ * policy — so nothing here needs to bypass RLS, and the route is bounded by
+ * exactly the same policies as the rest of the learner read path. Reaching for
+ * the service-role key would have made this the one learner-facing route that
+ * could read anything at all, to buy a permission it already had.
  */
 import 'server-only';
-import { createAdminClient } from '@/lib/supabase/admin';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 const BUCKET = 'assets';
 
-/** Node, not edge: the admin client and `server-only` both want it. */
+/** Node, not edge: `server-only` and the Storage client both want it. */
 export const runtime = 'nodejs';
 
 /**
@@ -76,7 +85,7 @@ async function allowedPaths(): Promise<Set<string>> {
   const now = Date.now();
   if (allowed && now - allowed.at < ALLOWLIST_TTL_MS) return allowed.paths;
 
-  const db = createAdminClient();
+  const db = await createSupabaseServerClient();
   const [{ data: scenes }, { data: poses }] = await Promise.all([
     db.from('scenes').select('storage_path').not('storage_path', 'is', null),
     db.from('cast_poses').select('storage_path').not('storage_path', 'is', null),
@@ -127,7 +136,7 @@ export async function GET(
     return new Response('Not found', { status: 404 });
   }
 
-  const db = createAdminClient();
+  const db = await createSupabaseServerClient();
   const { data, error } = await db.storage.from(BUCKET).download(path);
   if (error || !data) {
     return new Response('Not found', { status: 404 });
