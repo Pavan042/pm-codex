@@ -228,6 +228,8 @@ export type FrameProps = {
   breakdown?: { label: string; value: string; tone?: string }[];
   onRestart?: () => void;
   onAllLessons?: () => void;
+  /** What that control is called — the player resolves it from where the reader came from. */
+  allLessonsLabel?: string;
   nextHref?: string;
 };
 
@@ -457,6 +459,7 @@ function Framework({ frame, aspect }: { frame: FrameworkFrame } & FrameProps) {
 
 function Complete({
   frame, aspect, total = 0, breakdown = [], nextHref, onRestart, onAllLessons,
+  allLessonsLabel = 'All lessons',
 }: { frame: CompleteFrame } & FrameProps) {
   return (
     <div className="cx-complete">
@@ -485,7 +488,7 @@ function Complete({
             </a>
           )}
           <button type="button" className="cx-outline" onClick={onAllLessons}>
-            All lessons
+            {allLessonsLabel}
           </button>
           <button type="button" className="cx-textlink" onClick={onRestart}>
             Read again

@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, IBM_Plex_Mono, Newsreader } from 'next/font/google
 import { GoogleAnalytics } from '@next/third-parties/google';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
+import { ReturnTracker } from '@/components/return-tracker';
 import { SITE_URL } from '@/lib/site';
 import { AUTHOR, SITE_NAME, SITE_TAGLINE } from '@/lib/seo';
 import './globals.css';
@@ -171,6 +172,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     >
       <body className="min-h-full flex flex-col">
         {children}
+        <ReturnTracker />
         <Analytics />
         <SpeedInsights />
       </body>

@@ -16,8 +16,11 @@
  * swallowed presses and, worse, walked straight past the decision gate. A
  * reducer evaluates each input against the state React is actually holding.
  */
-import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
+import {
+  useCallback, useEffect, useMemo, useReducer, useRef, useSyncExternalStore,
+} from 'react';
 import { useRouter } from 'next/navigation';
+import { readReturn, serverReturn, subscribeReturn } from '@/lib/return-to';
 import type { CodexLesson } from '@/lib/codex/types';
 import { DECISION_BONUS, DECISION_REASONS, decisionBonus } from '@/lib/codex/judgment';
 import { roman } from '@/lib/codex/taxonomy';
@@ -133,8 +136,20 @@ function makeReducer(lesson: CodexLesson) {
 
 export type PlayerProps = {
   lesson: CodexLesson;
-  /** Where "All lessons" and Esc go. */
+  /** Where the back control and Esc go when nothing better is known. */
   homeHref: string;
+  /** What the back control calls that destination. */
+  homeLabel?: string;
+  /**
+   * Whether a remembered listing page may override `homeHref`.
+   *
+   * The public lesson route sets this: a reader who opened the lesson from the
+   * homepage goes back to the homepage, and one who came from the catalogue
+   * goes back to the catalogue with its filters intact. The CMS preview does
+   * not — its back control belongs to the CMS regardless of where the reviewer
+   * has been on the public site. See lib/return-to.ts.
+   */
+  followReturnPath?: boolean;
   /** Route of the next lesson, if there is one. */
   nextHref?: string | null;
   /**
@@ -148,7 +163,8 @@ export type PlayerProps = {
 };
 
 export function LessonPlayer({
-  lesson, homeHref, nextHref, progressScope = 'codex',
+  lesson, homeHref, homeLabel = 'All lessons', followReturnPath = false,
+  nextHref, progressScope = 'codex',
 }: PlayerProps) {
   const router = useRouter();
   const reducer = useMemo(() => makeReducer(lesson), [lesson]);
@@ -307,7 +323,19 @@ export function LessonPlayer({
 
   const advance = useCallback(() => dispatch({ type: 'advance' }), []);
   const back = useCallback(() => dispatch({ type: 'back' }), []);
-  const exit = useCallback(() => router.push(homeHref), [router, homeHref]);
+  /**
+   * The back target: the page the reader actually came from, if one was
+   * remembered, and otherwise the prop.
+   *
+   * `useSyncExternalStore` rather than an effect, because sessionStorage IS an
+   * external store: it hands React a server snapshot (null) for the markup and
+   * the real one on the client, which is what keeps hydration honest without a
+   * render-then-correct pass.
+   */
+  const remembered = useSyncExternalStore(subscribeReturn, readReturn, serverReturn);
+  const home = (followReturnPath && remembered) || { href: homeHref, label: homeLabel };
+
+  const exit = useCallback(() => router.push(home.href), [router, home.href]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -386,7 +414,7 @@ export function LessonPlayer({
         {/* ---- desktop header ---- */}
         <header className="cx-header">
           <div className="cx-header-left">
-            <button type="button" className="cx-back-pill" onClick={exit}>← All lessons</button>
+            <button type="button" className="cx-back-pill" onClick={exit}>← {home.label}</button>
             <span className="cx-volume">
               Volume {roman(lesson.volume)} · {lesson.topic}
             </span>
@@ -399,7 +427,7 @@ export function LessonPlayer({
 
         {/* ---- mobile top bar ---- */}
         <div className="cx-mobile-bar">
-          <button type="button" className="cx-textlink" onClick={exit}>← All lessons</button>
+          <button type="button" className="cx-textlink" onClick={exit}>← {home.label}</button>
           <TotalPill meter={meter} />
         </div>
 
@@ -445,6 +473,7 @@ export function LessonPlayer({
                     nextHref={nextHref ?? undefined}
                     onRestart={() => dispatch({ type: 'restart' })}
                     onAllLessons={exit}
+                    allLessonsLabel={home.label}
                   />
                 </div>
 

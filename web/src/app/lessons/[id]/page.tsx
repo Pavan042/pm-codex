@@ -249,6 +249,7 @@ export default async function LessonPage({ params }: Props) {
       <LessonPlayer
         lesson={codex}
         homeHref="/lessons"
+        followReturnPath
         nextHref={neighbours.next ? lessonPath(neighbours.next) : null}
       />
       <LessonTranscript lesson={codex} />
