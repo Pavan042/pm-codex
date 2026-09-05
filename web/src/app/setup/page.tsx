@@ -2,7 +2,23 @@ import Link from 'next/link';
 import { getCounts } from '@/lib/lessons';
 import { isConfigured } from '@/lib/supabase/env';
 
-export const metadata = { title: 'Setup check' };
+/**
+ * `noindex`, alongside the `robots.txt` disallow.
+ *
+ * The disallow stops this page being CRAWLED; it does not stop it being
+ * INDEXED. A URL that is linked from anywhere can still surface as a bare
+ * result with no description — and because the robots rule forbids fetching it,
+ * a crawler never reads the page to learn it was unwelcome. This header is what
+ * actually removes it, and it is reached because the footer of every reader
+ * page links here.
+ *
+ * `follow` stays on: the only outbound links are back into the site, and there
+ * is no reason to strand them.
+ */
+export const metadata = {
+  title: 'Setup check',
+  robots: { index: false, follow: true },
+};
 
 /**
  * Setup / health page. Not a product screen — it exists so the first thing you

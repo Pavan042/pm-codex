@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Shelf } from '@/components/home/shelf';
 import { OutboundLink } from '@/components/home/outbound-link';
@@ -8,6 +9,17 @@ import { DECISION_BONUS } from '@/lib/codex/judgment';
 import { FALLBACK_ARC, MeterArc } from '@/components/home/meter-arc';
 import { getLesson, getLessonAssets } from '@/lib/lessons';
 import { roman } from '@/lib/codex/taxonomy';
+import {
+  SITE_NAME,
+  alternatesFor,
+  authorEntity,
+  courseEntity,
+  faqEntity,
+  graph,
+  jsonLdScript,
+  lessonPath,
+  websiteEntity,
+} from '@/lib/seo';
 import type { CodexFrame } from '@/lib/codex/types';
 import '@/components/home/home.css';
 import '@/components/player/player.css';
@@ -25,6 +37,31 @@ import '@/components/player/player.css';
  * the shape filter.
  */
 export const revalidate = 300;
+
+/**
+ * The homepage's own title and description.
+ *
+ * `title.absolute` rather than `title`, because the root layout appends the
+ * site name to everything else — and the homepage's title already IS the site
+ * name. Without `absolute` it reads "The Product Manager's Codex — The Product
+ * Manager's Codex", which is the commonest title-template mistake there is.
+ *
+ * The keyword leads and the brand follows, at 52 characters, because a result
+ * is truncated around 60 and the half that survives should be the half that
+ * says what the page is about. Nobody searches for this site by name yet;
+ * plenty of people search for what it teaches.
+ */
+export const metadata: Metadata = {
+  title: { absolute: `Learn product judgment — ${SITE_NAME}` },
+  description:
+    'A free product management curriculum told as illustrated stories. Each lesson ' +
+    'is one real product decision in about seven minutes — and partway through, ' +
+    'the call is yours.',
+  // The homepage is reachable as `/` and as the bare domain. Naming the
+  // canonical settles which one a search engine keeps. Through `alternatesFor`
+  // so the feed link survives — see that helper.
+  alternates: alternatesFor('/'),
+};
 
 /**
  * The "how a lesson runs" row.
@@ -65,6 +102,68 @@ const ACTS = [
     delta: 'recovering',
     tone: 'gain',
     reason: 'and your call rides along with it to the end',
+  },
+] as const;
+
+/**
+ * The questions a visitor actually arrives with.
+ *
+ * ONE ARRAY, TWO CONSUMERS — the section rendered near the foot of this page,
+ * and the `FAQPage` block in its structured data. Google requires marked-up
+ * answers to be visible on the page, so the two must be the same words; sharing
+ * the array is what makes that structural rather than something to remember.
+ *
+ * They are also the questions worth answering for their own sake. Each one is a
+ * real objection to reading a curriculum told as a comic — is this serious, is
+ * it free, who wrote it — and a page that leaves them unanswered loses the
+ * reader who was going to ask them.
+ */
+const FAQS = [
+  {
+    q: 'What is The Product Manager’s Codex?',
+    a:
+      'A free product management curriculum in which every lesson is a short ' +
+      'illustrated story. A lesson runs about thirteen comic-style frames and ' +
+      'seven minutes: a product situation is set up, the evidence complicates ' +
+      'it, and partway through you make the call yourself — then the story ' +
+      'tells you what actually happened.',
+  },
+  {
+    q: 'Is it free, and do I need an account?',
+    a:
+      'Every published lesson is free to read and no account is required. There ' +
+      'is no paywall, no sign-up wall and no email gate; a lesson opens straight ' +
+      'from a link.',
+  },
+  {
+    q: 'Who is it for?',
+    a:
+      'Anyone making product decisions — new product managers, engineers and ' +
+      'designers moving into product, and experienced PMs who want the ' +
+      'underlying judgment named rather than the frameworks recited. Lessons ' +
+      'are graded from foundations through to practitioner depth.',
+  },
+  {
+    q: 'What does a lesson actually teach?',
+    a:
+      'One transferable idea, arrived at through a decision rather than stated ' +
+      'up front. The story puts you in a situation where the obvious read is ' +
+      'wrong, asks for your call, and then names the principle or framework the ' +
+      'situation was built to demonstrate — survivorship bias, jobs to be ' +
+      'done, opportunity cost and so on.',
+  },
+  {
+    q: 'How long does a lesson take?',
+    a:
+      'About seven minutes. Lessons are self-contained, so they can be read in ' +
+      'any order, and your position in one is remembered if you leave partway.',
+  },
+  {
+    q: 'Who writes it?',
+    a:
+      'Pavan Chaudhari, a product manager. The curriculum is written by hand ' +
+      'lesson by lesson; the artwork is generated once and reused, which is why ' +
+      'the same four characters recur throughout.',
   },
 ] as const;
 
@@ -140,8 +239,36 @@ export default async function HomePage() {
         ]
       : 13;
 
+  /*
+   * The site's structured data, as one graph.
+   *
+   * The homepage is where the shared entities are DEFINED — the site, the
+   * author, and the course with its real counts — because this is the page a
+   * crawler treats as the site's root. Lesson pages reference the same `@id`s
+   * and carry only a stub, so the whole library resolves to one Person and one
+   * Course rather than to twenty-seven copies of each.
+   *
+   * The reading time is the library's total, which is what `courseWorkload`
+   * means: how long the course is, not how long a lesson is.
+   */
+  const schema = graph(
+    websiteEntity(),
+    authorEntity(),
+    courseEntity({
+      lessons: published,
+      minutes: index.lessons.reduce((total, l) => total + l.minutes, 0),
+    }),
+    faqEntity(FAQS.map((f) => ({ q: f.q, a: f.a }))),
+  );
+
   return (
     <main className="hm">
+      <script
+        type="application/ld+json"
+        // Escaped by `jsonLdScript` — see the note there on what an unescaped
+        // `<` inside a title would do to the enclosing script element.
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(schema) }}
+      />
       <div className="hm-shell">
         {/* ------------------------------------------------------------ nav */}
         <nav className="hm-nav hm-pad">
@@ -156,10 +283,15 @@ export default async function HomePage() {
                 matches the heading it lands on now, too — it called itself "How
                 scoring works" and arrived at "How a lesson runs". */}
             <a href="#how">How a lesson runs</a>
-            <a href="#lessons">Lessons</a>
+            {/* A REAL LINK TO /lessons, not the in-page anchor it used to be.
+                The catalogue was reachable only from the sitemap: nothing on
+                the homepage pointed at it, which leaves it orphaned — a page
+                with no internal links is a page a crawler reaches last and
+                weights lowest, and a reader never finds at all. */}
+            <Link href="/lessons">Lessons</Link>
             <a href="#volumes">Volumes</a>
             {first && (
-              <Link href={`/lessons/${first.id}`} className="hm-cta-coral">Read free →</Link>
+              <Link href={lessonPath(first)} className="hm-cta-coral">Read free →</Link>
             )}
           </div>
         </nav>
@@ -184,7 +316,7 @@ export default async function HomePage() {
               </div>
               <div className="hm-player-foot">
                 <span className="hm-pbtn">← Back</span>
-                <Link href={`/lessons/${first.id}`} className="hm-pbtn hm-pbtn--primary">
+                <Link href={lessonPath(first)} className="hm-pbtn hm-pbtn--primary">
                   Advance →
                 </Link>
               </div>
@@ -205,11 +337,15 @@ export default async function HomePage() {
             </p>
             <div className="hm-head-ctas">
               {first && (
-                <Link href={`/lessons/${first.id}`} className="hm-cta-ink">
+                <Link href={lessonPath(first)} className="hm-cta-ink">
                   Read lesson {String(first.displayNumber).padStart(2, '0')}
                 </Link>
               )}
-              <a href="#lessons" className="hm-cta-outline">Browse all {published}</a>
+              {/* Also pointed at the catalogue rather than scrolling to the
+                  four-card shelf below. "Browse all" that shows four is a
+                  promise the anchor could not keep, and the page it should
+                  have been sending people to had no inbound link. */}
+              <Link href="/lessons" className="hm-cta-outline">Browse all {published}</Link>
             </div>
           </div>
         </div>
@@ -292,6 +428,35 @@ export default async function HomePage() {
           </div>
         </div>
 
+        {/* ------------------------------------------------------------ faq */}
+        {/*
+          Placed after the volumes and before the footer, which is where a
+          visitor who has read the whole page still has an unanswered question.
+          Marked up as `FAQPage` from the SAME array — see FAQS above for why
+          that is structural rather than tidy.
+
+          `<details>` rather than a bank of open paragraphs: six answers set
+          out in full would be the longest thing on the page and would bury the
+          footer. Collapsed content is still in the HTML, so nothing is hidden
+          from a crawler or a screen reader by closing it.
+        */}
+        <div className="hm-faq-wrap hm-pad" id="questions">
+          <div className="hm-section-head">
+            <h2>Questions</h2>
+            <span className="hm-section-note">
+              What people ask before they read the first one.
+            </span>
+          </div>
+          <div className="hm-faq">
+            {FAQS.map((item) => (
+              <details className="hm-faq-item" key={item.q}>
+                <summary className="hm-faq-q">{item.q}</summary>
+                <p className="hm-faq-a">{item.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+
         {/* --------------------------------------------------------- footer */}
         <footer className="hm-footer hm-pad">
           <div>
@@ -308,7 +473,26 @@ export default async function HomePage() {
               .
             </p>
           </div>
-          <Link href="/setup">Setup check</Link>
+          <div className="hm-footer-links">
+            {/*
+              The feed, given a link a person can find. `rel="alternate"` with
+              the RSS type is what a browser extension and a feed reader's
+              "find the feed" button look for in the body as well as the head.
+            */}
+            <a href="/feed.xml" type="application/rss+xml" rel="alternate">
+              RSS
+            </a>
+            {/*
+              `nofollow` on the diagnostic. It is linked from the footer of
+              every reader page — the most-repeated link on the site — and it
+              is `noindex`, so every crawl of it is budget spent on a page that
+              will never be a result. The link stays because it is genuinely
+              useful to whoever is running the site.
+            */}
+            <Link href="/setup" rel="nofollow">
+              Setup check
+            </Link>
+          </div>
         </footer>
       </div>
     </main>

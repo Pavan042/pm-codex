@@ -81,6 +81,13 @@ export type Lesson = {
   topic?: string | null;
   volumeNumber?: number | null;
   volumeTitle?: string | null;
+  /**
+   * Authored concept slugs. Never rendered — they are what the lesson teaches,
+   * stated in search terms, and they feed `teaches` in the page's JSON-LD.
+   */
+  concepts?: string[];
+  /** When the lesson went public. The sitemap's `lastModified` for this row. */
+  publishedAt?: string | null;
   frames: Frame[];
 };
 

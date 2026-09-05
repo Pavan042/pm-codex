@@ -3,7 +3,7 @@
 Current status of **The Product Manager's Codex**. `spec/` describes what to build;
 this describes what *is* built, what is verified, and what to do next.
 
-Last updated: **2026-08-25**
+Last updated: **2026-09-05**
 
 ---
 
@@ -1194,6 +1194,64 @@ just made it obvious, because a bubble over a flat dark rectangle still reads.
 The fix belongs in the same separation pass that already handles bubble-vs-bubble collision; the
 narration card is simply another occupied rectangle on the stage that the pass does not know about.
 The locked constraint still binds: **separate by lifting, never by lowering a bubble onto a face.**
+
+## SEO — rebuilt, 2026-09-05
+
+The site had good bones (`metadataBase`, generated `robots.txt` and `sitemap.xml`, self-hosted
+fonts, an AVIF image proxy) and three defects that cancelled most of the benefit.
+
+**What was actually wrong**
+
+| | Was | Now |
+|---|---|---|
+| Lesson `<title>` | `Lesson` — the same static string on all 26 | The lesson's own title, from `generateMetadata` |
+| Lesson description | The site-wide tagline on all 26 | The lesson's `premise_situation`, trimmed at a word boundary |
+| Indexable lesson text | ~120 words. The player is a client component showing one frame; frames 2-16 existed only in React state | ~660 words. A server-rendered transcript carries every frame |
+| Structured data | None | `WebSite` · `Person` · `Course` · `LearningResource` · `ItemList` · `BreadcrumbList` · `FAQPage`, one `@graph` per page, shared `@id`s |
+| Canonical URLs | None anywhere | Every page. `/lessons` is canonical for all its filter permutations |
+| Share image | `twitter:card` promised `summary_large_image`; no image existed | A generated card per lesson plus one for the site, prerendered at build |
+| Missing lesson | HTTP 200 saying "not available" — a soft 404 | `notFound()`, so a real 404. Same words, moved to `not-found.tsx` |
+| `/cms`, `/setup` | `robots.txt` disallow only, which prevents crawling but not indexing | Also `noindex` in their own metadata |
+| `/lessons` | Orphaned — nothing on the site linked to it | Linked from the homepage nav and the "Browse all" CTA |
+| Lesson rendering | Dynamic, four queries per visit | Prerendered per lesson, hourly ISR |
+
+**URLs changed.** `/lessons/1` is now `/lessons/1-the-users-who-arent-there` and the numeric form
+answers **308** to it. The id stays at the front deliberately — one match resolves it, no new column,
+no uniqueness constraint on titles, and retitling a lesson cannot break a link. Everything that
+builds a lesson URL goes through `lessonPath()` in `src/lib/seo.ts`, so the link, the canonical tag
+and the sitemap entry cannot drift apart.
+
+**New files:** `src/lib/seo.ts` (every machine-readable claim the site makes), `src/lib/og-font.ts`,
+`src/components/og/card.tsx`, `src/components/player/transcript.tsx`,
+`src/app/{opengraph-image,manifest}.ts[x]`, `src/app/lessons/[id]/{not-found,opengraph-image}.tsx`,
+`src/app/feed.xml/route.ts`, `src/app/llms.txt/route.ts`.
+
+### READ BEFORE BUILDING AUTH (M3)
+
+`src/app/lessons/[id]/page.tsx` reads through `createSupabaseBuildClient()` — the anon key with
+**no session attached** — which is what lets the route prerender. While M3 does not exist this is
+exactly equivalent to what shipped before: every session is anonymous, every published lesson is
+public, RLS returns the same rows either way. **The moment a lesson can be visible to one reader and
+not another, it is wrong** — a prerendered page is one page for everybody. Delete `READ_AS_ANYONE`
+and the `revalidate` export and the route goes back to dynamic. The tripwire is written into the
+file above the constant.
+
+### Still the user's to do
+
+1. **A custom domain.** `pm-codex-eight.vercel.app` is the single largest remaining ceiling — a
+   generated subdomain on a shared host carries no brand signal. `NEXT_PUBLIC_SITE_URL` is the one
+   edit; everything else derives from it.
+2. **Google Search Console and Bing Webmaster Tools** — submit `/sitemap.xml`. Nothing gets
+   crawled promptly until this is done. The Search Console property is the **URL prefix** kind
+   (`https://pm-codex-eight.vercel.app`), not the Domain kind — Domain needs a DNS record, and
+   Vercel owns DNS for `vercel.app`.
+
+   **`web/public/google0865b5eb174ea314.html` is the ownership proof. Do not delete it.** Google
+   re-checks it periodically and the property un-verifies if it 404s. Its contents are the single
+   line Google's format requires and nothing else — no comment header, because the file is parsed
+   rather than read. A custom domain later means verifying that domain separately; this file keeps
+   the vercel.app property valid regardless.
+3. Re-share any lesson link already posted to LinkedIn, so the new card is scraped.
 
 ## Open questions
 

@@ -556,6 +556,16 @@
   margin-top: 4px;
   color: var(--ink-50);
 }
+
+/* Two links where there was one. A row rather than stacked, so the footer keeps
+   its two-column shape and the pair reads as one group of small print. */
+.hm-footer-links {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-14);
+  white-space: nowrap;
+}
+.hm-footer-links a:hover { color: var(--ink-60); }
 /* Underlined rather than coloured: the footer has one accent already (nothing),
    and an author's name reading as a link is the whole job. */
 .hm-byline-link {
@@ -594,4 +604,76 @@
   .hm-player-stage { height: 220px; }
   .hm-volumes { padding: var(--space-22) var(--space-20); }
   .hm-footer { flex-direction: column; gap: var(--space-9); }
+}
+
+
+/* ================================================================== faq == */
+
+/*
+ * The questions, before the footer.
+ *
+ * A two-column grid on a wide screen, because six stacked disclosures is a tall
+ * column of almost nothing; one column below the breakpoint, where two would be
+ * a row of half-words. `align-items: start` matters — without it an open answer
+ * stretches its unopened neighbour to match, and the closed row grows a gap
+ * nobody asked for.
+ */
+
+.hm-faq-wrap {
+  padding-bottom: var(--space-46);
+}
+
+.hm-faq {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-12) var(--space-26);
+}
+
+.hm-faq-item {
+  border-bottom: var(--rule) solid var(--divider);
+  padding: var(--space-14) 0;
+}
+
+.hm-faq-q {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-9);
+  font: var(--type-card-title-weight) var(--type-card-title-size) / var(--type-card-title-line)
+    var(--font-display);
+  letter-spacing: var(--type-card-title-tracking);
+  color: var(--ink);
+}
+
+/* Safari's disclosure triangle lives in a shadow pseudo-element that
+   `list-style: none` does not reach. */
+.hm-faq-q::-webkit-details-marker { display: none; }
+
+/* The affordance, since the triangle is gone. `::after` rather than a separate
+   element so the marker cannot wrap away from the last word. */
+.hm-faq-q::after {
+  content: '+';
+  margin-left: auto;
+  font-family: var(--font-mono);
+  color: var(--ink-50);
+}
+.hm-faq-item[open] .hm-faq-q::after { content: '–'; }
+
+.hm-faq-q:focus-visible {
+  outline: 2px solid var(--amber-strong);
+  outline-offset: 3px;
+}
+
+.hm-faq-a {
+  margin: var(--space-11) 0 var(--space-6);
+  max-width: 58ch;
+  font: var(--type-body-editorial-weight) var(--type-body-editorial-size) /
+    var(--type-body-editorial-line) var(--font-editorial);
+  color: var(--ink-60);
+}
+
+@media (max-width: 900px) {
+  .hm-faq { grid-template-columns: minmax(0, 1fr); }
 }

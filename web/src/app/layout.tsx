@@ -4,6 +4,7 @@ import { GoogleAnalytics } from '@next/third-parties/google';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import { SITE_URL } from '@/lib/site';
+import { AUTHOR, SITE_NAME, SITE_TAGLINE } from '@/lib/seo';
 import './globals.css';
 
 /**
@@ -67,27 +68,80 @@ export const metadata: Metadata = {
    */
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "The Product Manager's Codex",
+    default: SITE_NAME,
     // Pages set their own title; this frames it without each one repeating the
     // site name and drifting in how it does so.
-    template: "%s — The Product Manager's Codex",
+    template: `%s — ${SITE_NAME}`,
   },
-  description: 'Product judgment, one short illustrated story at a time.',
-  applicationName: "The Product Manager's Codex",
-  authors: [{ name: 'Pavan Chaudhari', url: 'https://www.linkedin.com/in/pavan-chaudhari-441498185/' }],
-  creator: 'Pavan Chaudhari',
+  /*
+   * The fallback description, for any page that does not write its own.
+   *
+   * Every page that matters now does — the homepage, the catalogue and each
+   * lesson — so this is genuinely a fallback rather than the site's pitch. It
+   * says what the site is rather than repeating the tagline verbatim, because a
+   * description identical to the title tells a search result nothing it does not
+   * already have.
+   */
+  description:
+    'A product management curriculum where every lesson is a short illustrated ' +
+    'story: one real product decision, told in frames, with the call left to you.',
+  applicationName: SITE_NAME,
+  authors: [{ name: AUTHOR.name, url: AUTHOR.url }],
+  creator: AUTHOR.name,
+  publisher: AUTHOR.name,
+  /**
+   * What a crawler is allowed to show, said out loud.
+   *
+   * The defaults are already index/follow, so the first two lines change
+   * nothing — they are here because the three `googleBot` values below do, and
+   * an object that sets only the unusual half reads as if the ordinary half
+   * were in doubt.
+   *
+   *   max-image-preview: 'large'   without it Google shows a thumbnail at most,
+   *                                and for a site whose every page is
+   *                                illustrated, the large preview IS the pitch.
+   *   max-snippet: -1              no cap on the description length in a result
+   *   max-video-preview: -1        stated for completeness; nothing here is video
+   */
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+      'max-video-preview': -1,
+    },
+  },
+  /**
+   * The RSS feed, discoverable rather than merely present.
+   *
+   * This is the `<link rel="alternate">` a reader's browser extension and every
+   * feed-reader "find the feed" button look for. A feed nothing announces is a
+   * feed only someone who guesses the path can subscribe to.
+   */
+  alternates: {
+    types: {
+      'application/rss+xml': [{ url: '/feed.xml', title: `${SITE_NAME} — new lessons` }],
+    },
+  },
   openGraph: {
     type: 'website',
-    siteName: "The Product Manager's Codex",
-    title: "The Product Manager's Codex",
-    description: 'Product judgment, one short illustrated story at a time.',
+    siteName: SITE_NAME,
+    title: SITE_NAME,
+    description: SITE_TAGLINE,
     url: SITE_URL,
+    // Stated because Open Graph has no default and some scrapers assume none
+    // rather than assuming English.
+    locale: 'en_US',
   },
   twitter: {
     card: 'summary_large_image',
-    title: "The Product Manager's Codex",
-    description: 'Product judgment, one short illustrated story at a time.',
+    title: SITE_NAME,
+    description: SITE_TAGLINE,
   },
+  category: 'education',
 };
 
 /**

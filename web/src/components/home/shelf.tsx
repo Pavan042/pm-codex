@@ -28,6 +28,7 @@ import { useRouter } from 'next/navigation';
 import type { ShelfLesson } from '@/lib/codex/library';
 import type { Shape } from '@/lib/codex/types';
 import { arcFromShape, roman, topicSlug } from '@/lib/codex/taxonomy';
+import { lessonPath } from '@/lib/seo';
 import { sceneFallback } from '@/lib/codex/scene-fallbacks';
 import { record } from '@/lib/analytics';
 
@@ -262,7 +263,12 @@ function LessonCard({
 
   return (
     <Link
-      href={`/lessons/${l.id}`}
+      // `lessonPath`, not `/lessons/${l.id}`. The numeric form still resolves,
+      // but it answers 308 and sends the reader through a redirect on the way to
+      // every lesson — a wasted round trip for a person, and a diluted internal
+      // link for a crawler. One helper builds this, the canonical tag and the
+      // sitemap entry, so the three cannot disagree.
+      href={lessonPath(l)}
       className="hm-card"
       onClick={() => record({
         name: 'lesson_card_click', lesson_id: l.id, position, surface,

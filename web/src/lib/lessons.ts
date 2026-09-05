@@ -60,6 +60,35 @@ function toFrames(rows: unknown[]): Frame[] {
   });
 }
 
+/**
+ * Which client a read should go through.
+ *
+ * Three answers, and the third is the new one:
+ *
+ *   the request's client   default. Carries the reader's session, so RLS
+ *                          decides what is visible. What every learner request
+ *                          has always used.
+ *   the admin client       `admin: true`. Bypasses RLS for the CMS preview.
+ *   an injected client     `client`. For reads that happen where there is no
+ *                          request at all — `generateStaticParams`, and the
+ *                          prerender of a lesson page. See
+ *                          `createSupabaseBuildClient`.
+ */
+export type ReadOpts = {
+  admin?: boolean;
+  /* eslint-disable-next-line @typescript-eslint/no-explicit-any -- as below. */
+  client?: SupabaseClient<any, any, any>;
+};
+
+async function clientFor(opts: ReadOpts = {}) {
+  if (opts.client) return opts.client;
+  if (opts.admin) {
+    const { createAdminClient } = await import('@/lib/supabase/admin');
+    return createAdminClient();
+  }
+  return createSupabaseServerClient();
+}
+
 /* eslint-disable @typescript-eslint/no-explicit-any -- the two clients are
    generically different types; this module only ever calls .from().select(). */
 async function readLesson(db: SupabaseClient<any, any, any>, id: number): Promise<Lesson | null> {
@@ -70,7 +99,7 @@ async function readLesson(db: SupabaseClient<any, any, any>, id: number): Promis
   const { data: lesson, error: lErr } = await db
     .from('lessons')
     .select(`
-      id, number, title, arc_type, premise_situation, difficulty,
+      id, number, title, arc_type, premise_situation, difficulty, concepts, published_at,
       modules ( number, title, volumes ( number, title ) )
     `)
     .eq('id', id)
@@ -102,13 +131,19 @@ async function readLesson(db: SupabaseClient<any, any, any>, id: number): Promis
     topic: mod?.title ?? null,
     volumeNumber: mod?.volumes?.number ?? null,
     volumeTitle: mod?.volumes?.title ?? null,
+    // Both are read for the page's metadata and structured data rather than for
+    // anything the player draws. They ride along on this select because the
+    // alternative is a second round trip per page view to fetch a date and an
+    // array the row already has.
+    concepts: Array.isArray(lesson.concepts) ? (lesson.concepts as string[]) : [],
+    publishedAt: (lesson.published_at as string) ?? null,
     frames: toFrames(rows ?? []),
   };
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
-export async function getLesson(id: number): Promise<Lesson | null> {
-  return readLesson(await createSupabaseServerClient(), id);
+export async function getLesson(id: number, opts: ReadOpts = {}): Promise<Lesson | null> {
+  return readLesson(await clientFor(opts), id);
 }
 
 /**
@@ -134,10 +169,9 @@ export async function getLessonForReview(id: number): Promise<Lesson | null> {
  */
 export async function getLessonAssets(
   lesson: Lesson,
-  opts: { admin?: boolean } = {},
+  opts: ReadOpts = {},
 ): Promise<{ scenes: Record<string, string>; cast: Record<string, string> }> {
-  const { createAdminClient } = await import('@/lib/supabase/admin');
-  const db = opts.admin ? createAdminClient() : await createSupabaseServerClient();
+  const db = await clientFor(opts);
 
   // Which scenes and which character/mood pairs does this lesson actually use?
   const sceneKeys = [...new Set(lesson.frames.map((f) => f.scene).filter((k): k is string => Boolean(k)))];
@@ -224,10 +258,9 @@ export type LessonLink = { id: number; number: number | null; title: string };
  */
 export async function getLessonNeighbours(
   lesson: Lesson,
-  opts: { admin?: boolean } = {},
+  opts: ReadOpts = {},
 ): Promise<{ prev: LessonLink | null; next: LessonLink | null }> {
-  const { createAdminClient } = await import('@/lib/supabase/admin');
-  const db = opts.admin ? createAdminClient() : await createSupabaseServerClient();
+  const db = await clientFor(opts);
 
   const { data, error } = await db
     .from('lessons')
@@ -260,7 +293,21 @@ export type PublicLesson = {
   concepts: string[];
   /** Opening scene's key, for the card's fallback gradient. Always present. */
   coverSceneKey: string | null;
-  /** Signed URL of the opening scene's approved image, if one has been drawn. */
+  /**
+   * The card's artwork URL, from the best source this lesson has.
+   *
+   * THREE SOURCES, IN THIS ORDER, and the order is the whole fix:
+   *
+   *   1. `lessons.cover_path`  art drawn FOR this lesson (db/migrations/005)
+   *   2. the opening frame's scene   what this used to be, always
+   *   3. nothing, and the card falls back to the scene gradient
+   *
+   * Source 2 was the only source, and it made the shelf useless as a way of
+   * telling lessons apart: scenes are a shared library of thirty rooms and a
+   * lesson almost always opens in an office, so twenty-six lessons resolved to
+   * five pictures, eleven of them identical. Sources 2 and 3 both stay — a
+   * lesson with no cover of its own is no worse off than it was.
+   */
   coverUrl: string | null;
 };
 
@@ -273,8 +320,19 @@ export type PublicLesson = {
  * whether the policy works. The one thing this DOES do that the reader does not
  * is refuse to throw — see below.
  */
-export async function listPublicLessons(): Promise<PublicLesson[]> {
-  const db = await createSupabaseServerClient();
+/* eslint-disable @typescript-eslint/no-explicit-any -- as readLesson above. */
+export async function listPublicLessons(
+  /**
+   * The client to read through. Defaults to the request-scoped one.
+   *
+   * Injectable for exactly one caller: `generateStaticParams`, which runs at
+   * build time where `cookies()` throws. Passing `createSupabaseBuildClient()`
+   * there lets the build enumerate the same published lessons through the same
+   * RLS policy, without this module having to know which context it is in.
+   */
+  client?: SupabaseClient<any, any, any>,
+): Promise<PublicLesson[]> {
+  const db = await clientFor({ client });
   const { data, error } = await db
     .from('lessons')
     .select(`
@@ -311,14 +369,65 @@ export async function listPublicLessons(): Promise<PublicLesson[]> {
     };
   });
 
-  const covers = await readCovers(db, rows.map((r) => r.id));
+  const ids = rows.map((r) => r.id);
+  const [scenesByLesson, ownCovers] = await Promise.all([
+    readCovers(db, ids),
+    readLessonCovers(db, ids),
+  ]);
+
   for (const r of rows) {
-    const c = covers.get(r.id);
+    const c = scenesByLesson.get(r.id);
+    // The scene key is set either way. It is the gradient fallback's input, and
+    // a lesson with its own cover still needs one for the moment before the
+    // image has loaded — the gradient is what fills the card until then.
     r.coverSceneKey = c?.key ?? null;
-    r.coverUrl = c?.url ?? null;
+    // The lesson's own art wins; the opening scene is what it falls back to.
+    r.coverUrl = ownCovers.get(r.id) ?? c?.url ?? null;
   }
   return rows;
 }
+
+/**
+ * Each lesson's own cover art, as a URL.
+ *
+ * A SEPARATE QUERY RATHER THAN A COLUMN ON THE CATALOGUE SELECT, and the reason
+ * is deploy ordering rather than tidiness. `cover_path` arrives in
+ * db/migrations/005, migrations here are applied by hand in the Supabase SQL
+ * editor, and `listPublicLessons` answers a failed query with an empty array so
+ * that a database wobble cannot 500 the homepage. Put the new column in that
+ * select and a deploy landing before the migration does not degrade — it returns
+ * zero lessons and the homepage goes blank, because "column does not exist" and
+ * "no rows" are the same `error` branch.
+ *
+ * Isolated here, the same accident costs exactly the thing it should: covers
+ * fall back to the opening scene, which is where they were yesterday. Applying
+ * the migration is then a change that takes effect on its own, in either order,
+ * with no deploy to co-ordinate.
+ *
+ * `artUrl` rather than `resolveLessonAssets` because that helper exists to
+ * de-duplicate a batch of paths, and a cover path appears exactly once by
+ * construction — it is one row's own column, never shared.
+ */
+async function readLessonCovers(
+  db: SupabaseClient<any, any, any>,
+  lessonIds: number[],
+): Promise<Map<number, string>> {
+  const out = new Map<number, string>();
+  if (lessonIds.length === 0) return out;
+
+  const { data, error } = await db
+    .from('lessons')
+    .select('id, cover_path')
+    .in('id', lessonIds)
+    .not('cover_path', 'is', null);
+  if (error) return out;
+
+  for (const r of data ?? []) {
+    if (r.cover_path) out.set(r.id as number, artUrl(r.cover_path as string));
+  }
+  return out;
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
 /**
  * The opening frame's scene for each lesson, as card art.

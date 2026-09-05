@@ -12,6 +12,19 @@ import { assertCmsOpen } from '@/lib/cms';
  */
 export const metadata = {
   title: { default: 'Codex CMS', template: '%s — Codex CMS' },
+  /*
+   * `noindex, nofollow` on the whole authoring surface.
+   *
+   * On the layout rather than page by page, so a CMS screen added later
+   * inherits it and cannot be the one that leaks. `robots.txt` disallows /cms
+   * as well, but a disallow only prevents crawling — an indexed URL needs this
+   * header to be removed, and a rule a crawler is forbidden to fetch is a rule
+   * it never reads.
+   *
+   * `nofollow` too, unlike /setup: these pages link to every draft lesson by
+   * id, and those are URLs no crawler should be handed.
+   */
+  robots: { index: false, follow: false },
 };
 
 // Nothing in the CMS may be statically cached: it is a view of live editorial
