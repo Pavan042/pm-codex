@@ -1260,15 +1260,36 @@ not another, it is wrong** — a prerendered page is one page for everybody. Del
 and the `revalidate` export and the route goes back to dynamic. The tripwire is written into the
 file above the constant.
 
-### Still the user's to do
+### The domain moved — 2026-09-05
 
-1. **A custom domain.** `pm-codex-eight.vercel.app` is the single largest remaining ceiling — a
-   generated subdomain on a shared host carries no brand signal. `NEXT_PUBLIC_SITE_URL` is the one
-   edit; everything else derives from it.
-2. **Google Search Console and Bing Webmaster Tools** — submit `/sitemap.xml`. Nothing gets
-   crawled promptly until this is done. The Search Console property is the **URL prefix** kind
-   (`https://pm-codex-eight.vercel.app`), not the Domain kind — Domain needs a DNS record, and
-   Vercel owns DNS for `vercel.app`.
+The site is **https://www.thepmcodex.com**. `pm-codex-eight.vercel.app` bought on Vercel, replaced
+the same day the SEO pass shipped, which is the cheapest moment to move: one page was indexed.
+
+How it is wired, because each piece matters and none of it is obvious later:
+
+| | |
+|---|---|
+| `www.thepmcodex.com` | primary. Everything canonicalises here |
+| `thepmcodex.com` | 308 to www — Vercel's own apex redirect |
+| `pm-codex-eight.vercel.app` | 308 to www, **path-preserving**: `/lessons/1-x` lands on `/lessons/1-x`, not the homepage. That is what carries per-page ranking signal rather than dumping it all on `/` |
+| `NEXT_PUBLIC_SITE_URL` | `https://www.thepmcodex.com` in Vercel production. The single edit the whole move needed — canonicals, sitemap, feed, llms.txt and share cards all derive from it |
+
+**The `www` is load-bearing.** A canonical pointing at the bare apex would name a URL that
+redirects, which is the one thing a canonical must never do.
+
+**`NEXT_PUBLIC_SITE_URL` is baked in at build time, not read at runtime** — it is a `NEXT_PUBLIC_`
+variable, so changing it in Vercel does nothing until a redeploy, and a redeploy *with build cache*
+can serve pages that still carry the old value. Uncheck the cache when changing it.
+
+### Still the user's to do
+2. ~~**Google Search Console and Bing Webmaster Tools**~~ **DONE 2026-09-05.** Both engines
+   verified and sitemaps submitted, on the old domain and again on the new one. Four properties
+   exist in total and all four are kept: the old pair is the rear-view mirror. Their indexed page
+   count should fall to zero as the new pair rises; if the old pair *holds* pages, the redirect has
+   stopped working and that is the thing to investigate.
+
+   Both Search Console properties are the **URL prefix** kind, not Domain — Domain needs a DNS TXT
+   record, and it was not worth it for a move this small.
 
    **`web/public/google0865b5eb174ea314.html` is the ownership proof. Do not delete it.** Google
    re-checks it periodically and the property un-verifies if it 404s. Its contents are the single

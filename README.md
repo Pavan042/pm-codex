@@ -4,7 +4,7 @@ A PM curriculum where a lesson is a short illustrated story — comic-style fram
 with a recurring cast composited over generated backgrounds, speech bubbles, a
 running Judgment meter, and full-screen principle, framework and quiz cards.
 
-**Live:** https://pm-codex-eight.vercel.app
+**Live:** https://www.thepmcodex.com
 
 ## State
 
