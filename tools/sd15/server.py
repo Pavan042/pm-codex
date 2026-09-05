@@ -79,6 +79,7 @@ try:
     from diffusers import (
         DDIMScheduler,
         DPMSolverMultistepScheduler,
+        StableDiffusionImg2ImgPipeline,
         StableDiffusionPipeline,
         TCDScheduler,
     )
@@ -193,11 +194,39 @@ class GenerateRequest(BaseModel):
     speed_lora: str | None = None
 
 
+class RestyleRequest(GenerateRequest):
+    """
+    Redraw an image that already has the right composition.
+
+    WHY THIS ENDPOINT EXISTS. Four models were benched on the covers that need a
+    quantity, an absence or a comparison, and every one of them failed to compose
+    the picture (tools/cover_cases.py has the table). The composition problem was
+    then solved OUTSIDE the model, by drawing the covers as SVG — exact counts,
+    exact positions, every time. What the drawings lack is this project's
+    register: they are diagrams, and the thirty scene backgrounds are not.
+
+    So the two halves are split. The SVG decides WHAT IS WHERE and SD 1.5 decides
+    WHAT IT LOOKS LIKE, which is the half SD 1.5 is genuinely good at — the
+    flat-illustration LoRA is why the scenes look the way they do. Neither side
+    is being asked to do the thing it cannot.
+    """
+
+    init_image_base64: str = ""
+    # How far to travel from the drawing. THE ONLY DIAL THAT MATTERS HERE:
+    #   ~0.3  barely touched — still obviously a diagram
+    #   ~0.5  keeps every shape and count, restyles surfaces  <- the useful band
+    #   ~0.7  starts inventing objects, and the counts stop being trustworthy
+    # Above ~0.75 this is generation with extra steps and the whole point is lost.
+    strength: float = 0.5
+
+
 pipe = None
 device = "cuda" if torch.cuda.is_available() else "cpu"
 # Which LoRAs are currently applied, so a repeat request does not reload them.
 # Swapping costs a second or two; reloading every image would be wasteful.
 active_lora: str | None = None
+# Built lazily on first /restyle, sharing the text2img pipeline's weights.
+img2img = None
 active_speed: str | None = None
 # The pipeline's scheduler config AS SHIPPED, kept because every swap builds
 # from it. Building DDIM from a DPM++ config instead would carry solver-specific
@@ -523,6 +552,104 @@ def health():
             "steps": base["steps"],
             "guidance": base["guidance"],
         },
+    }
+
+
+@app.post("/restyle")
+def restyle(req: RestyleRequest):
+    """Img2img over a supplied composition. Shares the loaded pipeline's weights."""
+    global img2img
+    if pipe is None:
+        return JSONResponse({"error": "pipeline not loaded"}, status_code=503)
+    if not req.init_image_base64:
+        return JSONResponse({"error": "init_image_base64 is required"}, status_code=422)
+
+    warnings: list[str] = []
+    recipe = recipe_for(req.speed_lora)
+    steps = req.steps if req.steps is not None else recipe["steps"]
+    guidance = req.guidance if req.guidance is not None else recipe["guidance"]
+    warnings.extend(apply_loras(req.lora, req.lora_scale, req.speed_lora))
+
+    try:
+        use_scheduler(recipe["scheduler"])
+    except ValueError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=500)
+
+    cfg_on = guidance > 1.0
+    if not cfg_on and req.negative_prompt.strip():
+        warnings.append(
+            f"guidance is {guidance}, so classifier-free guidance is OFF and THE NEGATIVE PROMPT "
+            "HAD NO EFFECT. Use a -CFG- speed LoRA if it matters."
+        )
+
+    # img2img spends only `steps * strength` actual steps — at 8 steps and 0.5
+    # that is four, which is below what any of these recipes was tuned for. Say
+    # so rather than returning a mushy image and letting it read as the method
+    # failing.
+    effective = int(steps * req.strength)
+    if effective < 4:
+        warnings.append(
+            f"{steps} steps at strength {req.strength} is only ~{effective} real steps. "
+            f"Raise --steps; img2img spends steps*strength, not steps."
+        )
+
+    if img2img is None:
+        # Shares every weight with the loaded text2img pipeline — components are
+        # passed by reference, so this costs no VRAM and inherits whichever LoRAs
+        # apply_loras() has fused.
+        img2img = StableDiffusionImg2ImgPipeline(**pipe.components)
+
+    # Re-pinned on EVERY request, not just at construction. apply_loras() swaps
+    # adapters on the shared UNet between calls, and a freshly loaded adapter
+    # arrives on the CPU — so the second request into this endpoint died with
+    # "found at least two devices, cuda:0 and cpu" deep inside a matmul while the
+    # first had succeeded. Cheap when everything is already resident.
+    img2img.to(device)
+
+    # Imported here rather than at module scope: every other import in this file
+    # is stdlib or deferred into load(), and PIL arrives as a diffusers
+    # dependency rather than a declared one.
+    from PIL import Image
+
+    init = Image.open(io.BytesIO(base64.b64decode(req.init_image_base64))).convert("RGB")
+    init = init.resize((req.width, req.height), Image.LANCZOS)
+
+    seed = req.seed if req.seed is not None else int(torch.randint(0, 2**31 - 1, (1,)).item())
+    generator = torch.Generator(device=device).manual_seed(seed)
+
+    started = time.time()
+    log(f"restyling {req.width}x{req.height} strength={req.strength} steps={steps} seed={seed}")
+    try:
+        prompt_embeds, negative_embeds = encode_long_prompt(
+            req.prompt, req.negative_prompt if cfg_on else ""
+        )
+        result = img2img(
+            prompt_embeds=prompt_embeds,
+            negative_prompt_embeds=negative_embeds if cfg_on else None,
+            image=init,
+            strength=req.strength,
+            num_inference_steps=steps,
+            guidance_scale=guidance,
+            generator=generator,
+        )
+    except torch.cuda.OutOfMemoryError:
+        torch.cuda.empty_cache()
+        return JSONResponse({"error": "CUDA OOM; try a smaller size"}, status_code=507)
+    except Exception as exc:  # noqa: BLE001
+        return JSONResponse({"error": f"{type(exc).__name__}: {exc}"}, status_code=500)
+
+    buffer = io.BytesIO()
+    result.images[0].save(buffer, format="PNG")
+    return {
+        "image_base64": base64.b64encode(buffer.getvalue()).decode("ascii"),
+        "mime_type": "image/png",
+        "seed": seed,
+        "steps": steps,
+        "guidance": guidance,
+        "strength": req.strength,
+        "negative_applied": cfg_on,
+        "warnings": warnings,
+        "seconds": round(time.time() - started, 1),
     }
 
 

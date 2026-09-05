@@ -63,7 +63,7 @@ export const runtime = 'nodejs';
  * this, and neither can a leading slash or an encoded separator, since the
  * segments arrive already decoded and are re-joined here.
  */
-const SHAPE = /^(scenes|cast)\/[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*(\/[a-z0-9][a-z0-9-]*)?\.(png|webp|jpe?g)$/;
+const SHAPE = /^(scenes|cast|covers)\/[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*(\/[a-z0-9][a-z0-9-]*)?\.(png|webp|jpe?g)$/;
 
 const TYPES: Record<string, string> = {
   png: 'image/png',
@@ -90,14 +90,26 @@ async function allowedPaths(): Promise<Allowlist> {
   if (allowed && now - allowed.at < ALLOWLIST_TTL_MS) return allowed;
 
   const db = await createSupabaseServerClient();
-  const [{ data: scenes }, { data: poses }] = await Promise.all([
+  const [{ data: scenes }, { data: poses }, { data: covers }] = await Promise.all([
     db.from('scenes').select('storage_path').not('storage_path', 'is', null),
     db.from('cast_poses').select('storage_path').not('storage_path', 'is', null),
+    // Lesson cover art. Read under the SAME publishable key as everything else
+    // here, which is what makes this correct rather than merely convenient: the
+    // anon policy on `lessons` already restricts the table to published + public
+    // rows, so an unpublished lesson's cover is not in this list and is therefore
+    // not servable — the same boundary that keeps an unapproved scene revision
+    // unreachable, arriving from a different direction. A signed-in member's
+    // request carries their session, so a members-only lesson's cover resolves
+    // for them and for nobody else, with no code here to say so.
+    db.from('lessons').select('cover_path').not('cover_path', 'is', null),
   ]);
 
   const paths = new Set<string>();
   for (const r of [...(scenes ?? []), ...(poses ?? [])]) {
     if (r.storage_path) paths.add(r.storage_path as string);
+  }
+  for (const r of covers ?? []) {
+    if (r.cover_path) paths.add(r.cover_path as string);
   }
 
   // An empty result is far more likely to be a transient database failure than
@@ -138,7 +150,10 @@ async function allowedPaths(): Promise<Allowlist> {
  * left Vercel's edge — only the metered transformation in front of it has.
  */
 function cacheControl(path: string) {
-  return path.startsWith('scenes/')
+  // `covers/` joins `scenes/` rather than `cast/`: a cover is content-addressed
+  // the same way — `covers/<slug>/<uuid>.webp` — and redrawing one writes a NEW
+  // uuid and re-points the lesson row, so a given URL's bytes can never change.
+  return path.startsWith('scenes/') || path.startsWith('covers/')
     ? 'public, max-age=31536000, s-maxage=31536000, immutable'
     : 'public, max-age=604800, s-maxage=604800, stale-while-revalidate=86400';
 }
@@ -194,8 +209,8 @@ export async function GET(
    * Authorising (2) BY (1) is what keeps the boundary in one piece. A variant
    * is not separately trusted; it is trusted exactly as far as the original it
    * is derived from, and a rung whose original is not approved — an unreviewed
-   * generation — resolves to no original here and is refused for precisely the
-   * same reason it always was.
+   * generation, an unpublished lesson's cover — resolves to no original here
+   * and is refused for precisely the same reason it always was.
    */
   const variant = variantSource(path);
   const original = list.paths.has(path)

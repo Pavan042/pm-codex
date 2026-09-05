@@ -66,3 +66,26 @@ desktop.ini
 
 # Agent tooling scratch state — not project source.
 .superbrain/
+
+# ── Cover art working directories ──────────────────────────────────────────
+# Every one of these is REGENERABLE FROM CODE IN SECONDS, which is the whole
+# difference between them and assets/scenes: a scene is a GPU generation nobody
+# can reproduce exactly and is therefore committed, whereas a cover is
+# `node scripts/generate-svg-covers.mjs` and is not worth the repository weight.
+# The drawings themselves live in web/scripts/covers/v2.mjs.
+assets/covers/
+assets/covers-svg/
+assets/covers-v2/
+assets/covers-fixed/
+assets/covers-publish/
+
+# Bench output from the model search. The VERDICTS are written down in
+# tools/cover_cases.py; these are the pictures behind them and are not needed to
+# act on the conclusion.
+assets/covers-bench/
+assets/covers-bench2/
+assets/covers-restyled/
+tools/sdxl-probe/out-covers/
+
+# Throwaway render/inspection scripts.
+web/scripts/tmp/
