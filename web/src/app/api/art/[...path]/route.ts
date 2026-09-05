@@ -48,6 +48,7 @@
  */
 import 'server-only';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { stripExtension, variantSource } from '@/lib/images/ladder';
 
 const BUCKET = 'assets';
 
@@ -78,12 +79,15 @@ const TYPES: Record<string, string> = {
  * approved art appears within minutes without a deploy, and a cold instance
  * pays one query rather than one per image.
  */
-let allowed: { at: number; paths: Set<string> } | null = null;
+let allowed: { at: number; paths: Set<string>; originals: Map<string, string> } | null = null;
 const ALLOWLIST_TTL_MS = 5 * 60 * 1000;
 
-async function allowedPaths(): Promise<Set<string>> {
+/** What one refresh of the allowlist produces. See `allowedPaths()`. */
+type Allowlist = { paths: Set<string>; originals: Map<string, string> };
+
+async function allowedPaths(): Promise<Allowlist> {
   const now = Date.now();
-  if (allowed && now - allowed.at < ALLOWLIST_TTL_MS) return allowed.paths;
+  if (allowed && now - allowed.at < ALLOWLIST_TTL_MS) return allowed;
 
   const db = await createSupabaseServerClient();
   const [{ data: scenes }, { data: poses }] = await Promise.all([
@@ -99,10 +103,16 @@ async function allowedPaths(): Promise<Set<string>> {
   // An empty result is far more likely to be a transient database failure than
   // a curriculum with no artwork. Keep the previous list rather than caching a
   // blank one and blanking the site for five minutes.
-  if (paths.size === 0 && allowed) return allowed.paths;
+  if (paths.size === 0 && allowed) return allowed;
 
-  allowed = { at: now, paths };
-  return paths;
+  // Extension-less path -> the original it came from, so a WebP variant can be
+  // authorised by the original the database DID record, and so a variant that
+  // has not been built yet can fall back to real bytes. See the GET handler.
+  const originals = new Map<string, string>();
+  for (const p of paths) originals.set(stripExtension(p), p);
+
+  allowed = { at: now, paths, originals };
+  return allowed;
 }
 
 /**
@@ -112,12 +122,53 @@ async function allowedPaths(): Promise<Set<string>> {
  * the art is a change to the path, and the old URL can be immutable for a year.
  * A cast pose is addressed by mood, so the same URL can legitimately be redrawn;
  * it gets a week, plus a stale window so a redraw never costs a learner a wait.
+ *
+ * `s-maxage` AND `CDN-Cache-Control` ARE NEW, AND THEY MATTER MORE THAN THEY
+ * USED TO. Vercel's image optimiser used to sit in front of this route and
+ * absorb every repeat request: the route ran once per image and the optimiser
+ * served the rest from its own cache. Now that `next/image` uses a custom
+ * loader (src/lib/images/loader.ts), that layer is gone and this route IS the
+ * image endpoint — so anything the CDN does not hold is a function invocation
+ * and a full object streamed out of Storage, per visitor, per picture. Stating
+ * the shared-cache lifetime explicitly is what keeps that at one invocation per
+ * file per region instead of one per view; the previous header said only
+ * `max-age`, which a shared cache is entitled to read as advice for browsers.
+ *
+ * NOTE: this is the CDN doing MORE, not less. Nothing about serving artwork has
+ * left Vercel's edge — only the metered transformation in front of it has.
  */
 function cacheControl(path: string) {
   return path.startsWith('scenes/')
-    ? 'public, max-age=31536000, immutable'
-    : 'public, max-age=604800, stale-while-revalidate=86400';
+    ? 'public, max-age=31536000, s-maxage=31536000, immutable'
+    : 'public, max-age=604800, s-maxage=604800, stale-while-revalidate=86400';
 }
+
+/**
+ * What a caller gets when the pre-built rung it asked for is not in the bucket.
+ *
+ * A minute, not a year. This response is the ORIGINAL standing in for a variant
+ * that scripts/build-image-variants.mjs has not written yet — real bytes, right
+ * picture, several times the size. Caching that under the variant's URL for a
+ * year would mean building the variant later changed nothing for anyone who had
+ * already loaded the page. A minute is long enough to absorb a burst and short
+ * enough that the ladder takes effect as soon as it exists.
+ */
+const FALLBACK_CACHE = 'public, max-age=60, s-maxage=60';
+
+/** One object out of the bucket, or `null` if it is not there. */
+async function fetchObject(
+  db: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  path: string,
+): Promise<Blob | null> {
+  const { data, error } = await db.storage.from(BUCKET).download(path);
+  return error || !data ? null : data;
+}
+
+/**
+ * 404 rather than 403, everywhere: whether a given path exists in the bucket is
+ * not something an unapproved caller should be able to learn.
+ */
+const notFound = () => new Response('Not found', { status: 404 });
 
 export async function GET(
   _req: Request,
@@ -126,23 +177,55 @@ export async function GET(
   const path = (await params).path.join('/');
 
   if (!SHAPE.test(path)) {
-    return new Response('Not found', { status: 404 });
+    return notFound();
   }
 
   const list = await allowedPaths();
-  if (!list.has(path)) {
-    // 404 rather than 403: whether a given path exists in the bucket is not
-    // something an unapproved caller should be able to learn.
-    return new Response('Not found', { status: 404 });
+
+  /*
+   * TWO WAYS A PATH CAN BE SERVABLE, and the second one is new.
+   *
+   *   1. It is a path the database recorded — unchanged, and still the only
+   *      thing the membership gate is actually consulted about.
+   *   2. It is a pre-built WebP rung of such a path: `<original>-w<width>.webp`,
+   *      written by scripts/build-image-variants.mjs. These are what the site
+   *      now asks for, and no table names them.
+   *
+   * Authorising (2) BY (1) is what keeps the boundary in one piece. A variant
+   * is not separately trusted; it is trusted exactly as far as the original it
+   * is derived from, and a rung whose original is not approved — an unreviewed
+   * generation — resolves to no original here and is refused for precisely the
+   * same reason it always was.
+   */
+  const variant = variantSource(path);
+  const original = list.paths.has(path)
+    ? path
+    : variant
+      ? list.originals.get(variant.base)
+      : undefined;
+
+  if (!original) {
+    return notFound();
   }
 
   const db = await createSupabaseServerClient();
-  const { data, error } = await db.storage.from(BUCKET).download(path);
-  if (error || !data) {
-    return new Response('Not found', { status: 404 });
+
+  let object = path;
+  let data = await fetchObject(db, object);
+
+  // The rung was authorised but has not been built. Serve the original rather
+  // than a broken picture: bigger file, same image, briefly cached. This is the
+  // safety net that makes the encoder a warm-up step rather than a deploy gate.
+  if (!data && object !== original) {
+    object = original;
+    data = await fetchObject(db, object);
   }
 
-  const ext = path.slice(path.lastIndexOf('.') + 1);
+  if (!data) {
+    return notFound();
+  }
+
+  const ext = object.slice(object.lastIndexOf('.') + 1);
 
   return new Response(data.stream(), {
     headers: {
@@ -151,7 +234,10 @@ export async function GET(
       // second-guessing it.
       'Content-Type': TYPES[ext] ?? 'application/octet-stream',
       'X-Content-Type-Options': 'nosniff',
-      'Cache-Control': cacheControl(path),
+      'Cache-Control': object === path ? cacheControl(path) : FALLBACK_CACHE,
+      // Vercel reads this in preference to Cache-Control for its own edge, and
+      // it keeps the browser's lifetime independent of the CDN's.
+      'CDN-Cache-Control': object === path ? cacheControl(path) : FALLBACK_CACHE,
     },
   });
 }

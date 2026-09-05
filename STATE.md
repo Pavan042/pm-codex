@@ -904,6 +904,30 @@ Build order from `spec/README.md`: `M1 → M7 → M6 → M2 → M9 → M5 → M3
 - **Change the storage PATH when replacing an image**, don't overwrite. A cached signed URL
   serving stale bytes looks exactly like "the regeneration didn't work". The CMS does this
   automatically — every generated scene gets a fresh uuid.
+- **Artwork is encoded to WebP by us, offline — never by Vercel, per request.** The optimiser
+  did the right thing and billed for it: a transformation plus a cache write per distinct
+  (image, width, quality), re-paid whenever its cache turns over, against a 5,000-transformation
+  allowance this curriculum's 58 originals can exhaust on their own before any real traffic
+  arrives. It was also a request-time answer to a question settled offline — the art is drawn
+  once, on a GPU, and a scene's path is content-addressed, so "has this changed" is NO by
+  construction. `npm run images` (scripts/build-image-variants.mjs) writes every original into
+  the bucket as WebP at 256/384/768 as `<original>-w<width>.webp`; a custom `next/image` loader
+  points at those files and `/_next/image` is never touched. **Run it after adding art.** A
+  missing variant is not a broken page — /api/art serves the original under a one-minute cache —
+  but it is the big file.
+- **The width ladder is a contract between three files, not a preference.** `LADDER` in
+  `src/lib/images/ladder.ts`, `deviceSizes`+`imageSizes` in `next.config.ts`, and what the encoder
+  actually wrote must be the same three numbers. `next/image` stamps each srcset entry with a `w`
+  descriptor and the browser chooses on it; a width listed in the config but never built is not a
+  404 — the loader rounds up to a rung that exists — it is worse, because the browser made its
+  bandwidth decision on a number that was a lie. Change one, change all three, re-run the encoder.
+- **The encoder must never upscale, and that is load-bearing.** `withoutEnlargement: true` is what
+  makes a rung `min(rung, source width)`, exactly as the optimiser behaved. `intrinsicHeight()` in
+  player/frames/cast.tsx recovers a pose's true height by undoing the srcset density descriptor,
+  and its whole premise is that the file it got back is the pose at its own full size. That is also
+  why both cast rungs are built even though every pose is narrower than either: the `1x` and `2x`
+  candidates have to stay **distinct URLs** or the density division collapses and every retina
+  figure comes out half height.
 - **A model appearing in Google's `/models` list does not mean the key can call it.** All six
   image models list fine on a project with no billing, and every one answers 429 `limit: 0` when
   actually called. There is no cheap callability probe — the only test is a real generation, which
