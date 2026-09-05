@@ -8,6 +8,7 @@ import { getLibraryIndex } from '@/lib/codex/library';
 import { DECISION_BONUS } from '@/lib/codex/judgment';
 import { FALLBACK_ARC, MeterArc } from '@/components/home/meter-arc';
 import { getLesson, getLessonAssets } from '@/lib/lessons';
+import { createSupabaseBuildClient } from '@/lib/supabase/server';
 import { roman } from '@/lib/codex/taxonomy';
 import {
   SITE_NAME,
@@ -37,6 +38,28 @@ import '@/components/player/player.css';
  * the shape filter.
  */
 export const revalidate = 300;
+
+/**
+ * Read without a session, so this page can actually be prerendered.
+ *
+ * `revalidate` above was a lie until this existed. Every data source on this
+ * route reached for the request-scoped Supabase client, which reads cookies —
+ * and reading cookies opts a route into dynamic rendering, silently, whatever
+ * `revalidate` says. Measured on production before the change: 1.8-2.9 seconds
+ * to first byte, `Cache-Control: no-store`, every single request a cache MISS.
+ * An already-prerendered lesson page answered in 39ms.
+ *
+ * That is the homepage. It is the page search engines index first, the page
+ * most readers land on, and the one whose Largest Contentful Paint decides how
+ * the site scores on Core Web Vitals.
+ *
+ * The same auth tripwire applies as on the lesson route, and for the same
+ * reason — see the boxed note in `lessons/[id]/page.tsx`. Nothing read here is
+ * per-reader: it is the published catalogue, the volume list, and the first
+ * lesson's opening frame. If a lesson ever becomes visible to one reader and
+ * not another, this page has to go back to the request-scoped client.
+ */
+const READ_AS_ANYONE = { client: createSupabaseBuildClient() };
 
 /**
  * The homepage's own title and description.
@@ -168,7 +191,7 @@ const FAQS = [
 ] as const;
 
 export default async function HomePage() {
-  const index = await getLibraryIndex();
+  const index = await getLibraryIndex(READ_AS_ANYONE);
   const first = index.lessons[0] ?? null;
 
   // The demo still: the first scene frame of the first published lesson, which
@@ -178,9 +201,9 @@ export default async function HomePage() {
   let arc: number[] = FALLBACK_ARC;
   let decisionAt = -1;
   if (first) {
-    const lesson = await getLesson(first.id);
+    const lesson = await getLesson(first.id, READ_AS_ANYONE);
     if (lesson) {
-      const assets = await getLessonAssets(lesson);
+      const assets = await getLessonAssets(lesson, READ_AS_ANYONE);
       const codex = adaptLesson({
         lesson,
         scenes: assets.scenes,

@@ -487,8 +487,8 @@ export type VolumeRow = { number: number; title: string; outcome: string | null 
  * shape of the thing being built, whereas in a filter rail it would be eight
  * controls that return nothing.
  */
-export async function listVolumes(): Promise<VolumeRow[]> {
-  const db = await createSupabaseServerClient();
+export async function listVolumes(opts: ReadOpts = {}): Promise<VolumeRow[]> {
+  const db = await clientFor(opts);
   const { data, error } = await db
     .from('volumes')
     .select('number, title, outcome')

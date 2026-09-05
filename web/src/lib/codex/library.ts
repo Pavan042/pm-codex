@@ -16,7 +16,7 @@
  * without a subtitle.
  */
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { listPublicLessons, listVolumes, type VolumeRow } from '@/lib/lessons';
+import { listPublicLessons, listVolumes, type ReadOpts, type VolumeRow } from '@/lib/lessons';
 import { DECISION_BONUS } from './judgment';
 import { depthFromDifficulty, shapeFromArc } from './taxonomy';
 import type { Depth, Shape } from './types';
@@ -80,12 +80,26 @@ function swingFor(meters: (number | null)[]): number {
   return Math.max(...values) - Math.min(...values);
 }
 
-export async function getLibraryIndex(): Promise<LibraryIndex> {
-  const db = await createSupabaseServerClient();
+export async function getLibraryIndex(opts: ReadOpts = {}): Promise<LibraryIndex> {
+  /*
+   * The caller may supply the client, and the homepage does.
+   *
+   * Reading cookies is what decides whether a route can be prerendered, and
+   * this function is the homepage's only data source — so as long as it reached
+   * for the request-scoped client, the homepage was rendered fresh on every
+   * visit no matter what `revalidate` said. Measured on production before this
+   * changed: 1.8-2.9s to first byte, `Cache-Control: no-store`, every request a
+   * cache MISS, against 39ms for an already-prerendered lesson.
+   *
+   * Everything read here is the public catalogue. See the note on
+   * `createSupabaseBuildClient` for why passing an anonymous client is faithful
+   * rather than a widening of access.
+   */
+  const db = opts.client ?? (await createSupabaseServerClient());
 
   const [rows, volumes, questions, kinds] = await Promise.all([
-    listPublicLessons(),
-    listVolumes(),
+    listPublicLessons(opts.client),
+    listVolumes(opts),
     db.from('lesson_frames').select('lesson_id, payload').eq('kind', 'quiz'),
     db.from('lesson_frames').select('lesson_id, ordinal, meter'),
   ]);
