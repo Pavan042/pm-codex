@@ -3,7 +3,7 @@
 Read this first in a new chat, then `design/redesign/BUILD.md` (the designer / learning-psychologist
 / product-manager rules every page is built against).
 
-Branch: **`redesign-v5`** (local git, not merged to master). Dev server: `.claude/launch.json` →
+Branch: **`redesign-v5`**, fast-forward merged to `master` and **live on www.thepmcodex.com since 2026-10-11** (Vercel deploys on push to `master`). Keep working on `redesign-v5`, then fast-forward `master` and push to ship. Dev server: `.claude/launch.json` →
 `codex-web` (port 3000). Only one `next dev` can run in `web/` at a time.
 
 ## What the user decided (do not re-litigate)
@@ -78,7 +78,7 @@ has a v5 section. Audit re-run after this: all clear.
    glossary for churn / retention / cohort / proxy / activation / percentile.
 3. Small art fixes: a few covers contain stray words ("ON", "nothing"); Maya `determined` looks like
    `proud`. Regenerate via the batch tools (free).
-4. Merge `redesign-v5` to master when the user approves.
+4. ~~Merge to master~~ Done and deployed 2026-10-11 (production build checked first; public pages 200, unknown pages 404, CMS refuses in production as designed).
 
 ## How to work (learned the hard way)
 
