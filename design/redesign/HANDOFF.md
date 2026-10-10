@@ -48,8 +48,8 @@ right answers spread A/B/C, spoiler-free hooks, lesson 26 continuity, honest ~5 
 SQL `db/migrations/007-v5-lesson-pass.sql` **has been run by the user**; live DB verified identical
 (361 frames). Rollback file exists. Not validated with real readers (see the review).
 
-**Audit**: last complete run before the final fix was clean on desktop for all 26 lessons; phone had
-6 frames (reply order / face) that the final ordering pass in `cast.tsx` targets. Not yet confirmed.
+**Audit**: `npm run audit:lessons` on 2026-10-11, after the final fix: **all clear**, 52 lesson walks
+(26 lessons x desktop + phone), character height 477px desktop / 382px phone in every frame, 287s.
 
 ## Checking lessons (after ANY lesson, scene or player change)
 
@@ -63,22 +63,18 @@ SQL `db/migrations/007-v5-lesson-pass.sql` **has been run by the user**; live DB
 
 ## Next, in order
 
-1. **Run `cd web && npm run audit:lessons`** and confirm all clear. The first headless run was
-   started but had not reported when context ran out; the script itself is untested end to end. If
-   it misbehaves, `/cms/audit` runs the same checks in the browser. Fix anything reported and re-run
-   until clean.
-2. Redraw `canteen` (still the old wide shot at zoom 1.35): `python tools/cf_batch.py
+1. Redraw `canteen` (still the old wide shot at zoom 1.35): `python tools/cf_batch.py
    design/redesign/gen/scenes3d.json` once the daily allowance resets (it edits the desk-cluster room
    into a canteen, which keeps the right camera scale). Pick one, copy to `gen/scenes2/canteen.png`,
    run `tools/sd15/.venv/Scripts/python tools/publish_art.py`, re-measure its `SCENE_ROOM` entry,
    check with `tools/stage_check.py`, run the audit.
-3. Validation from LESSON-REVIEW.md: 5-reader test; watch decision right-answer rate. Consider a
+2. Validation from LESSON-REVIEW.md: 5-reader test; watch decision right-answer rate. Consider a
    glossary for churn / retention / cohort / proxy / activation / percentile.
-4. Small art fixes: a few covers contain stray words ("ON", "nothing"); Maya `determined` looks like
+3. Small art fixes: a few covers contain stray words ("ON", "nothing"); Maya `determined` looks like
    `proud`. Regenerate via the batch tools (free).
-5. Update `STATE.md` with the v5 state; mobile pass on non-player pages (finish screen nav arrows
+4. Update `STATE.md` with the v5 state; mobile pass on non-player pages (finish screen nav arrows
    overlap the next-lesson card while scrolling on phones).
-6. Merge `redesign-v5` to master when the user approves.
+5. Merge `redesign-v5` to master when the user approves.
 
 ## How to work (learned the hard way)
 
