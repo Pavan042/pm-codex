@@ -446,12 +446,17 @@
 /* ============================================================ the phone == */
 
 @container cx (max-width: 767px) {
-  .cx-layer { --cx-bubble-max: 66cqw; }
+  .cx-layer { --cx-bubble-max: 86cqw; }
   .cx-cast[data-pos='left'] { left: 1%; }
   .cx-cast[data-pos='right'] { right: 1%; }
   .cx-cast-bubble { font-size: 15px; padding: 11px 14px 12px; }
 
   .cx-bubble[data-kind='narration'] { top: 94px; left: 14px; right: 14px; max-width: none; font-size: 15.5px; padding: 12px 15px; }
+  /* With dialogue on a narrow screen, the narration becomes a caption at the
+     bottom, over legs and floor, so the conversation gets the whole top and
+     reads in order. Frames with a data card keep it at the top (the card owns
+     the bottom). */
+  .cx-layer:has(.cx-cast-bubble):not(:has(.cx-device)) .cx-bubble[data-kind='narration'] { top: auto; bottom: 84px; }
 
   .cx-device { left: 14px; right: 14px; width: auto; top: auto; bottom: 88px; translate: none; padding: 7px; border-radius: 18px; }
   .cx-device-in { padding: 14px 14px 4px; }
@@ -481,14 +486,14 @@
   .cx-navbtn { width: 50px; height: 50px; }
 }
 /*
- * Portrait: the room and its people sit in the lower 76% of the screen, both by
+ * Portrait: the room and its people sit in the lower 72% of the screen, both by
  * the same box, so scale is untouched. Fitted to the full height, heads landed
  * under the top bar and speech had nowhere to go. The top of the screen shows
  * the blurred fill, darkened, which is where narration and speech now read.
  */
 @container cx (orientation: portrait) {
-  .cx-room-box { top: auto; height: 76%; }
-  .cx-cast-layer { top: auto; height: 76%; width: min(100cqw, calc(76cqh * 1344 / 768)); }
+  .cx-room-box { top: auto; height: 72%; }
+  .cx-cast-layer { top: auto; height: 72%; width: min(100cqw, calc(72cqh * 1344 / 768)); }
   .cx-room-box::before { content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 14%; z-index: 1;
     background: linear-gradient(180deg, rgba(11, 10, 13, .55), transparent); pointer-events: none; }
 }

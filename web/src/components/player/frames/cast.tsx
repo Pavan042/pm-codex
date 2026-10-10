@@ -133,11 +133,14 @@ function placeSpeech(layer: HTMLElement, stageEl: Element, box: DOMRect) {
   if (els.length === 0) return;
 
   /** The lowest edge speech may not rise above: the narration, the top bar, or the stage. */
+  // Only what sits in the upper half caps the speech. On a phone the narration
+  // moves to the bottom when there is dialogue, and must not become a ceiling.
   const ceiling = Math.max(
     box.top,
-    ...Array.from(stageEl.querySelectorAll<HTMLElement>('.cx-bubble, [data-ceiling]')).map(
-      (el) => el.getBoundingClientRect().bottom,
-    ),
+    ...Array.from(stageEl.querySelectorAll<HTMLElement>('.cx-bubble, [data-ceiling]'))
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.top < box.top + box.height / 2)
+      .map((r) => r.bottom),
   ) + gap;
 
   // ---- shift: keep each bubble on stage ----
@@ -177,9 +180,10 @@ function placeSpeech(layer: HTMLElement, stageEl: Element, box: DOMRect) {
       const centre = box.left + box.width / 2;
       const toward = rect.left + rect.width / 2 < centre ? 1 : -1;
       const reach = rect.width / 2 + (fig ? fig.width * 0.42 : 60);
-      // Everyone else's head: the top 30% of each other figure, middle 60%.
+      // Every face, the speaker's own included: a bubble clamped against a
+      // narrow screen's edge can slide back over the person saying it.
+      // The top 30% of each figure, middle 60%.
       const heads = Array.from(layer.querySelectorAll<HTMLImageElement>('.cx-cast img'))
-        .filter((img) => img !== own)
         .map((img) => {
           const r = img.getBoundingClientRect();
           return { l: r.left + r.width * 0.2, r: r.right - r.width * 0.2, t: r.top, b: r.top + r.height * 0.3 };
@@ -203,11 +207,18 @@ function placeSpeech(layer: HTMLElement, stageEl: Element, box: DOMRect) {
       // side that covers least.
       const inner = covers(toward * reach);
       const outer = covers(-toward * reach);
-      const clamped = inner.area === 0 || inner.area <= outer.area ? inner.dx : outer.dx;
       const prev = parseFloat(el.style.getPropertyValue('--shift')) || 0;
       el.dataset.beside = 'true';
-      el.style.setProperty('--shift', `${prev + clamped}px`);
-      el.style.setProperty('--lift', `${lift - over}px`);
+      if (inner.area === 0 || outer.area === 0) {
+        el.style.setProperty('--shift', `${prev + (inner.area === 0 ? inner.dx : outer.dx)}px`);
+        el.style.setProperty('--lift', `${lift - over}px`);
+      } else {
+        // LAST RESORT, phones mostly: no side is clear of a face, so the line
+        // drops to just below the faces, over the shoulders, still above its
+        // speaker. Covering a jacket is acceptable. Covering a face is not.
+        const below = Math.max(...heads.map((h) => h.b)) + gap / 2;
+        el.style.setProperty('--lift', `${lift - (below - rect.top)}px`);
+      }
       rect = el.getBoundingClientRect();
       // Two bubbles moved beside their speakers can land on the same line,
       // one hiding the other. Beside bubbles only ever move DOWN to clear.
