@@ -71,6 +71,8 @@ export type Artwork = {
   alt: string;
   /** Scene key, when no image has been drawn — drives the deterministic gradient. */
   fallbackKey?: string | null;
+  /** Cutouts only: the room the character stands in (null src = gradient for `key`). */
+  backdrop?: { src: string | null; key: string };
 };
 
 export type BubbleAnchor = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
@@ -126,12 +128,13 @@ export type DecisionOption = {
   id: string;
   text: string;
   /**
-   * Whether this choice reflects reading the evidence. Scores the frame, and is
-   * NEVER surfaced as right/wrong in the UI — the frames that follow do that
-   * work. Rendering a tick here would collapse the whole mechanic.
+   * Whether this choice reflects reading the evidence. Scores the frame. It is
+   * never shown BEFORE the reader commits — the commit is the generation step
+   * that makes the principle stick. Once committed, the v5 player reveals it
+   * with the option's `followUp` (design/redesign/BUILD.md, "feedback explains").
    */
   readsEvidence: boolean;
-  /** One-line acknowledgement shown in the reason slot after locking in. */
+  /** The reasoning for this option, shown in the verdict after locking in. */
   followUp?: string;
 };
 
@@ -187,6 +190,8 @@ export type DecisionFrame = FrameBase & {
   artwork: Artwork;
   judgmentDelta: JudgmentDelta;
   options: DecisionOption[];
+  /** The lead, carried in silent so the reader decides alongside them — see `carryCast`. */
+  cast?: CastFigure[];
 };
 
 export type PrincipleFrame = FrameBase & {

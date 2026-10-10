@@ -94,6 +94,17 @@ function srcsetDensity(img: HTMLImageElement): number {
   return 1;
 }
 
+/**
+ * Whether a cutout ships at exactly one size (the illustrated set in /art).
+ *
+ * Those files pass through the loader unchanged, so `next/image` would emit
+ * `file 1x, file 2x` — one URL twice. Chrome then reports `naturalHeight`
+ * divided by 2 while `srcsetDensity` matches the 1x entry, and every figure
+ * came out half height. Served without a srcset there is nothing to undo.
+ * Exported so the prefetch asks for the same plain URL.
+ */
+export const isSingleSize = (url: string) => url.startsWith('/art/');
+
 /** Clearance kept between a bubble and the stage edge. */
 const EDGE = 10;
 /** How close a shifted bubble's own edge may come to its tail. */
@@ -159,10 +170,10 @@ export function CastLayer({ cast }: { cast: CastFigure[] }) {
 
     if (els.length === 0) return;
 
-    /** The lowest edge speech may not rise above: the narration, or the stage. */
+    /** The lowest edge speech may not rise above: the narration, the top bar, or the stage. */
     const ceiling = Math.max(
       stage.top,
-      ...Array.from(stageEl.querySelectorAll<HTMLElement>('.cx-bubble')).map(
+      ...Array.from(stageEl.querySelectorAll<HTMLElement>('.cx-bubble, [data-ceiling]')).map(
         (el) => el.getBoundingClientRect().bottom,
       ),
     ) + gap;
@@ -264,6 +275,7 @@ export function CastLayer({ cast }: { cast: CastFigure[] }) {
               width={CUTOUT_W}
               height={REF_H}
               quality={CAST_QUALITY}
+              unoptimized={isSingleSize(c.url)}
               loading="eager"
               onLoad={(e) => {
                 const img = e.currentTarget;
@@ -278,6 +290,7 @@ export function CastLayer({ cast }: { cast: CastFigure[] }) {
 
           {c.says.map((b, n) => (
             <div className="cx-cast-bubble" data-kind={b.kind} data-order={b.order} key={n}>
+              <span className="cx-who">{c.member.charAt(0).toUpperCase() + c.member.slice(1)}</span>
               {b.text}
               <span className="cx-bubble-tail" aria-hidden />
             </div>

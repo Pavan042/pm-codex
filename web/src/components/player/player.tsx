@@ -23,10 +23,10 @@ import { useRouter } from 'next/navigation';
 import { readReturn, serverReturn, subscribeReturn } from '@/lib/return-to';
 import type { CodexLesson } from '@/lib/codex/types';
 import { DECISION_BONUS, DECISION_REASONS, decisionBonus } from '@/lib/codex/judgment';
-import { roman } from '@/lib/codex/taxonomy';
-import { FrameBody, prefetchFrameArt } from './frames';
+import { topicSlug } from '@/lib/codex/taxonomy';
+import { Arrow, FrameBackdrop, FrameBody, backdropKey, prefetchFrameArt } from './frames';
 import { useLessonAnalytics } from './use-analytics';
-import { InlineRail, JudgmentGutter, TotalPill, computeMeter } from './judgment-meter';
+import { MeterPill, computeMeter } from './judgment-meter';
 import './player.css';
 
 type Aspect = '16:9' | '9:16';
@@ -160,11 +160,17 @@ export type PlayerProps = {
    * not resume wherever they happened to stop reading it as a learner.
    */
   progressScope?: string;
+  /**
+   * Show the phone-view toggle. The CMS sets it, so a reviewer can see the
+   * portrait layout (bottom sheets, stacked cover) inside a desktop window; a
+   * reader's player simply follows the size of their screen.
+   */
+  showAspectToggle?: boolean;
 };
 
 export function LessonPlayer({
   lesson, homeHref, homeLabel = 'All lessons', followReturnPath = false,
-  nextHref, progressScope = 'codex',
+  nextHref, progressScope = 'codex', showAspectToggle = false,
 }: PlayerProps) {
   const router = useRouter();
   const reducer = useMemo(() => makeReducer(lesson), [lesson]);
@@ -392,182 +398,159 @@ export function LessonPlayer({
       : []),
   ];
 
+  /*
+   * What the finish screen recaps: the lesson's principle, named, so the reader
+   * leaves with the one idea they can recall later (BUILD.md, "competence is
+   * visible"). A lesson without a principle frame recaps its framework.
+   */
+  const recap = useMemo(() => {
+    const principle = frames.find((f) => f.type === 'principle');
+    if (principle?.type === 'principle') {
+      // The eyebrow is the concept's name ("Survivorship bias") unless the
+      // lesson has none, in which case it is the generic label and says nothing.
+      const concept = principle.eyebrow !== 'Codex principle' ? principle.eyebrow : undefined;
+      return { heading: principle.heading, detail: principle.takeaway ?? concept };
+    }
+    const framework = frames.find((f) => f.type === 'framework');
+    if (framework?.type === 'framework') {
+      return { heading: framework.name, detail: framework.rungs.map((r) => r.label).join(' · ') };
+    }
+    return null;
+  }, [frames]);
+
+  const lessonNo = lesson.number !== null ? `Lesson ${String(lesson.number).padStart(2, '0')}` : null;
+  const lessonMeta = {
+    label: [lessonNo, lesson.title].filter(Boolean).join(' · '),
+    facts: [lessonNo, `${lesson.minutes} min`, lesson.depth].filter(Boolean) as string[],
+  };
+
+  /* The player takes keyboard focus on arrival, so arrows work without a click. */
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => { rootRef.current?.focus({ preventScroll: true }); }, []);
+
   if (!frame) return null;
 
-  const advanceDisabled = isLast || (isDecision && !s.locked);
   /*
-   * Tap-to-advance covers the stage, so it is only safe on frames whose stage is
-   * purely art.
-   *
-   * On any frame with a panel over it the invisible zones sit ON TOP of that
-   * panel and eat its input — which is how the principle frame's prose column
-   * ended up unscrollable: the wheel hit a button that cannot scroll, and the
-   * page scrolled instead of the text. Decision, complete, principle and
-   * framework all carry panels; their own controls do the advancing.
+   * Tap-to-advance covers the stage, so it is only live on frames whose stage
+   * is purely art. On frames with a sheet, a cover or a finish, invisible zones
+   * would sit on top of that panel and eat its input (the old principle frame's
+   * prose became unscrollable that way); their own controls do the advancing.
    */
-  const TAPPABLE = new Set(['opening', 'scene', 'evidence']);
+  const TAPPABLE = new Set(['scene', 'evidence']);
   const tapZonesLive = TAPPABLE.has(frame.type);
+  const counter = `${String(s.i + 1).padStart(2, '0')} / ${String(frames.length).padStart(2, '0')}`;
+  const chrome = frame.type !== 'opening' && frame.type !== 'complete';
 
   return (
-    <div className="cx-player" data-aspect={s.aspect}>
-      <div className="cx-shell">
-        {/* ---- desktop header ---- */}
-        <header className="cx-header">
-          <div className="cx-header-left">
-            <button type="button" className="cx-back-pill" onClick={exit}>← {home.label}</button>
-            <span className="cx-volume">
-              Volume {roman(lesson.volume)} · {lesson.topic}
-            </span>
-          </div>
-          <div className="cx-header-right">
-            <span className="cx-lesson-title">{lesson.title}</span>
-            <span className="cx-duration">{lesson.minutes} min</span>
-          </div>
-        </header>
+    <div
+      ref={rootRef}
+      tabIndex={-1}
+      className="site cx-player"
+      data-aspect={s.aspect}
+      aria-roledescription="lesson player"
+      aria-label={lesson.title}
+      style={{ '--topic': `var(--t-${topicSlug(String(lesson.topic))}, #2f5bd8)` } as React.CSSProperties}
+    >
+      <div
+        className="cx-stage"
+        data-frame={frame.type}
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+      >
+        {/* Keyed by room, not by frame: same room, same picture, no flash. */}
+        <FrameBackdrop key={backdropKey(frame)} frame={frame} aspect={s.aspect} />
 
-        {/* ---- mobile top bar ---- */}
-        <div className="cx-mobile-bar">
-          <button type="button" className="cx-textlink" onClick={exit}>← {home.label}</button>
-          <TotalPill meter={meter} />
+        {tapZonesLive && (
+          <>
+            <button type="button" className="cx-tap" data-side="back"
+                    aria-label="Previous frame" tabIndex={-1} onClick={back} />
+            <button type="button" className="cx-tap" data-side="next"
+                    aria-label="Next frame" tabIndex={-1} onClick={advance} />
+          </>
+        )}
+
+        {/* `key` restarts the enter animations on every frame change. */}
+        <div className="cx-layer" key={frame.ordinal}>
+          <FrameBody
+            frame={frame}
+            aspect={s.aspect}
+            lessonMeta={lessonMeta}
+            onAdvance={advance}
+            selected={s.selected}
+            locked={s.locked}
+            onSelect={(id) => dispatch({ type: 'select', id })}
+            onCommit={() => dispatch({ type: 'commit' })}
+            total={total}
+            breakdown={breakdown}
+            recap={recap}
+            nextHref={nextHref ?? undefined}
+            onRestart={() => dispatch({ type: 'restart' })}
+            onAllLessons={exit}
+            allLessonsLabel={home.label}
+          />
         </div>
 
-        <div className="cx-row">
-          <JudgmentGutter meter={meter} range={lesson.meterRange} />
-
-          <div>
-            <div className="cx-ticks" role="progressbar" aria-valuenow={s.i + 1}
-                 aria-valuemin={1} aria-valuemax={frames.length}
-                 aria-label={`Frame ${s.i + 1} of ${frames.length}`}>
-              {frames.map((f, i) => (
-                <span
-                  key={f.ordinal}
-                  className="cx-tick"
-                  data-read={i <= s.i ? 'true' : undefined}
-                  data-decision={f.type === 'decision' ? 'true' : undefined}
-                />
-              ))}
-            </div>
-
-            <div className="cx-frame">
-              {/* `data-frame` lets CSS give story frames and card frames
-                  different stage shapes on a phone — see player.css. */}
-              <div
-                className="cx-stage"
-                data-frame={frame.type}
-                onTouchStart={onTouchStart}
-                onTouchEnd={onTouchEnd}
-              >
-                <InlineRail meter={meter} />
-
-                {/* `key` restarts the enter transition on every frame change. */}
-                <div className="cx-stage-inner" key={frame.ordinal}>
-                  <FrameBody
-                    frame={frame}
-                    aspect={s.aspect}
-                    selected={s.selected}
-                    locked={s.locked}
-                    onSelect={(id) => dispatch({ type: 'select', id })}
-                    onCommit={() => dispatch({ type: 'commit' })}
-                    total={total}
-                    breakdown={breakdown}
-                    nextHref={nextHref ?? undefined}
-                    onRestart={() => dispatch({ type: 'restart' })}
-                    onAllLessons={exit}
-                    allLessonsLabel={home.label}
-                  />
-                </div>
-
-                {tapZonesLive && (
-                  <>
-                    <button
-                      type="button"
-                      aria-label="Previous frame"
-                      onClick={back}
-                      style={{ position: 'absolute', inset: '0 60% 0 0', zIndex: 1,
-                               background: 'transparent', border: 0, cursor: 'w-resize' }}
-                    />
-                    <button
-                      type="button"
-                      aria-label="Next frame"
-                      onClick={advance}
-                      style={{ position: 'absolute', inset: '0 0 0 40%', zIndex: 1,
-                               background: 'transparent', border: 0, cursor: 'e-resize' }}
-                    />
-                  </>
-                )}
-
-                <span className="cx-frame-counter">
-                  {String(s.i + 1).padStart(2, '0')} / {String(frames.length).padStart(2, '0')}
-                </span>
-              </div>
-
-              <div className="cx-controls">
-                <span className="cx-act" data-decision={isDecision ? 'true' : undefined}>
-                  {frame.act}
-                </span>
-                {/* The counter, for phones only. In the stage it would sit over
-                    the bottom sheet's prose; here it always has its own room. */}
-                <span className="cx-counter-bar">
-                  {String(s.i + 1).padStart(2, '0')} / {String(frames.length).padStart(2, '0')}
-                </span>
-                <div className="cx-buttons">
-                  <button type="button" className="cx-btn" onClick={back} disabled={s.i === 0}>
-                    ← Back
-                  </button>
-                  <button
-                    type="button"
-                    className="cx-btn cx-btn--primary"
-                    onClick={advance}
-                    disabled={advanceDisabled}
-                  >
-                    Advance →
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  className="cx-aspect"
-                  onClick={() =>
-                    dispatch({ type: 'aspect', value: s.aspect === '16:9' ? '9:16' : '16:9' })
-                  }
-                >
-                  {s.aspect}
-                </button>
-              </div>
-            </div>
-
-            {/* ---- mobile thumb zone ---- */}
-            <div className="cx-thumb">
-              <button
-                type="button"
-                className="cx-thumb-back"
-                onClick={back}
-                disabled={s.i === 0}
-                aria-label="Back"
-              >
-                ←
-              </button>
-              {isDecision && !s.locked ? (
-                <button
-                  type="button"
-                  className="cx-thumb-primary"
-                  data-commit="true"
-                  disabled={!s.selected}
-                  onClick={() => dispatch({ type: 'commit' })}
-                >
-                  {frame.commitLabel}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="cx-thumb-primary"
-                  onClick={advance}
-                  disabled={isLast}
-                >
-                  Advance →
-                </button>
-              )}
-            </div>
+        {/* ---- top bar: exit, progress, judgment ---- */}
+        <div className="cx-top" data-ceiling>
+          <button type="button" className="cx-x" onClick={exit} aria-label={`Back to ${home.label}`}
+                  title={`Back to ${home.label} (Esc)`}>
+            <svg viewBox="0 0 16 16" aria-hidden>
+              <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </button>
+          <div className="cx-prog" role="progressbar" aria-valuenow={s.i + 1}
+               aria-valuemin={1} aria-valuemax={frames.length}
+               aria-label={`Frame ${s.i + 1} of ${frames.length}`}>
+            {frames.map((f, i) => (
+              <i
+                key={f.ordinal}
+                data-read={i <= s.i ? 'true' : undefined}
+                data-decision={f.type === 'decision' ? 'true' : undefined}
+              />
+            ))}
           </div>
+          <MeterPill meter={meter} />
+        </div>
+        {chrome && (
+          <p className="cx-where" data-ceiling>
+            <span data-decision={isDecision ? 'true' : undefined}>{frame.act}</span>
+            {lessonMeta.label}
+          </p>
+        )}
+
+        {/* ---- bottom: hint on the first frame, then counter and arrows ---- */}
+        {s.i === 0 && (
+          <p className="cx-hint">
+            <span className="cx-hint-keys"><kbd>&larr;</kbd><kbd>&rarr;</kbd> to move through the story</span>
+            <span className="cx-hint-touch">Swipe or use the arrows to move through the story</span>
+          </p>
+        )}
+        <div className="cx-nav">
+          {showAspectToggle && (
+            <button
+              type="button"
+              className="cx-aspect"
+              aria-pressed={s.aspect === '9:16'}
+              onClick={() => dispatch({ type: 'aspect', value: s.aspect === '16:9' ? '9:16' : '16:9' })}
+            >
+              {s.aspect === '9:16' ? 'Full view' : 'Phone view'}
+            </button>
+          )}
+          <span className="cx-count">{counter}</span>
+          <button type="button" className="cx-navbtn" onClick={back} disabled={s.i === 0}
+                  aria-label="Previous frame">
+            <Arrow />
+          </button>
+          <button
+            type="button"
+            className="cx-navbtn"
+            data-primary="true"
+            onClick={advance}
+            disabled={isLast || (isDecision && !s.locked)}
+            aria-label={isDecision && !s.locked ? 'Next frame (make your call first)' : 'Next frame'}
+          >
+            <Arrow />
+          </button>
         </div>
       </div>
     </div>

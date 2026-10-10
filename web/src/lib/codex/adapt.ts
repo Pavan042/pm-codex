@@ -98,7 +98,15 @@ function artworkFor(frame: Frame, input: AdaptInput): Artwork {
     const lead = frame.cast?.[0];
     const url = lead ? input.cast[`${lead.member}/${lead.mood}`] : undefined;
     if (url) {
-      return { src16x9: url, src9x16: url, cutout: true, focal: DEFAULT_FOCAL, alt, fallbackKey: null };
+      // The full-screen player stands the character in a room. Title frames
+      // carry no scene of their own, so they borrow the nearest one in the
+      // lesson: the opening takes the first room, the closing frame the last.
+      const scenes = input.lesson.frames.map((f) => f.scene).filter(Boolean) as string[];
+      const key = frame.scene ?? (frame.kind === 'title' ? scenes[0] : scenes[scenes.length - 1]) ?? null;
+      return {
+        src16x9: url, src9x16: url, cutout: true, focal: DEFAULT_FOCAL, alt, fallbackKey: null,
+        backdrop: key ? { src: input.scenes[key] ?? null, key } : undefined,
+      };
     }
   }
 
@@ -310,23 +318,37 @@ function adaptFrame(
  * brightness beside the prose, and an empty office there reads as a missing
  * character rather than as a deliberately quiet shot.
  *
- * So a frame of these two types with no cast of its own borrows the LEAD figure
+ * So a principle, framework or decision frame with no cast of its own borrows the LEAD figure
  * from the last frame that had one, with no dialogue. It is the same person the
  * reader has been following, standing in the same room, one beat later.
+ *
+ * They arrive THINKING, not with the face they last wore: a lead carried in
+ * from a shocked beat would otherwise stand through the principle with her
+ * hands on her cheeks. `REFLECTIVE` is tried in order against the poses this
+ * character actually has; none available keeps the last pose.
  *
  * This is the only place the adapter invents a character's presence. To turn it
  * off, return `frames` unchanged.
  */
-function carryCast(frames: CodexFrame[]): CodexFrame[] {
+const REFLECTIVE: Record<'principle' | 'framework' | 'decision', string[]> = {
+  principle: ['think', 'neutral'],
+  framework: ['determined', 'think', 'neutral'],
+  decision: ['skeptical', 'think', 'neutral'],
+};
+
+function carryCast(frames: CodexFrame[], poses: Record<string, string>): CodexFrame[] {
   let lead: CastFigure | null = null;
 
   return frames.map((f) => {
-    if ('cast' in f && f.cast.length > 0) {
+    if ('cast' in f && f.cast && f.cast.length > 0) {
       lead = f.cast[0];
       return f;
     }
-    if ((f.type === 'principle' || f.type === 'framework') && lead) {
-      return { ...f, cast: [{ ...lead, says: [] }] };
+    if ((f.type === 'principle' || f.type === 'framework' || f.type === 'decision') && lead) {
+      const who: CastFigure = lead;
+      const mood = REFLECTIVE[f.type].find((m) => poses[`${who.member}/${m}`]);
+      const pose = mood ? { mood, url: poses[`${who.member}/${mood}`] } : {};
+      return { ...f, cast: [{ ...who, ...pose, says: [] }] };
     }
     return f;
   });
@@ -365,7 +387,7 @@ export function adaptLesson(input: AdaptInput): CodexLesson {
     return adaptFrame(f, acts[i], input, running, running - previous);
   });
 
-  const scored = carryCast(frames);
+  const scored = carryCast(frames, input.cast);
   const decision = scored.find((f) => f.type === 'decision');
 
   return {

@@ -107,6 +107,7 @@ export default async function LessonReviewPage({ params }: Props) {
           homeHref="/cms"
           nextHref={neighbours.next ? `/cms/lessons/${neighbours.next.id}` : null}
           progressScope="codex-review"
+          showAspectToggle
         />
       </div>
 

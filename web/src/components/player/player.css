@@ -1,1638 +1,496 @@
-/*
- * The lesson player — design handoff sections A (desktop) and B (mobile).
- *
- * Every value here reads a custom property from src/app/tokens.css, which is
- * generated from src/design/tokens.json. There are no literal colours in this
- * file and there must not be: changing the design means editing tokens.json and
- * running `npm run tokens`, not hunting through stylesheets.
- *
- * The exceptions, and why they are unavoidable:
- *   - @media widths. Media queries cannot read var(); the three breakpoints are
- *     written literally and are listed in the comment at the foot of tokens.css.
- *   - A handful of rgba() overlays composed on the fly (frame counter, mobile
- *     rail track). These are transparency over whatever is behind them rather
- *     than palette colours.
- *
- * Layout order below follows the reader's eye: shell, gutter/meter, frame
- * chrome, then one block per frame type.
- */
+/* ============================================================================
+   The lesson player, v5 (October 2026). See design/redesign/v5.html, "Lesson
+   player", and design/redesign/BUILD.md.
+
+   Full screen, dark, the room filling the frame. Colour tokens and fonts come
+   from `.site` in app/site.css; the player root carries that class, so the
+   CMS preview gets the same look without wrapping it.
+
+   PHONE LAYOUT IS A CONTAINER QUERY, NOT A MEDIA QUERY. `.cx-stage` is the
+   container, so the CMS "Phone view" toggle (which narrows the stage) shows the
+   real portrait layout inside a desktop window. Container queries cannot style
+   the container itself, which is why the stage's own rules never change.
+
+   Layers inside the stage, bottom to top:
+     0  .cx-room        the scene art, keyed by room so it does not re-flash
+     3  .cx-tap         invisible back/next halves, art-only frames
+     4  .cx-layer       cast, narration, device card, sheet, cover, finish
+     8  .cx-top / .cx-where / .cx-hint / .cx-nav   the chrome
+   ============================================================================ */
 
 /*
- * Cast-compositing defaults.
+ * Cast-compositing defaults. The rules are inherited from the previous reader;
+ * read the header of frames/cast.tsx before changing any of them.
  *
- * At :root rather than on `.cx-player`, because frames are also rendered
- * OUTSIDE the player — the homepage shows a real frame as a still. Scoped to
- * the player, these went undefined there, the height calc became invalid, and
- * the figure fell back to its natural pixel size and towered over the room.
- *
- * `--cx-fig-shrink` is the ONE shared factor from `shrinkFor` in
- * frames/cast.tsx; it depends only on the stage's aspect, so it is a token per
- * aspect rather than a measured layout pass. Ancestors override it below.
+ *   --cx-fig-pct     figure height as a % of stage height
+ *   --cx-fig-shrink  ONE shared factor per stage shape, never per image
+ *   --fig-h          this cutout's height / the reference height, set on load
+ *   --cx-fit         set by `declutter` when speech needs more headroom
  */
-:root {
-  --cx-fig-pct: 66%;
-  --cx-fig-shrink: 1;
-  --cx-bubble-gap: 2.5%;
-  --cx-bubble-max: min(300px, 34vw);
-}
-
-/* ============================================================ page shell == */
-
 .cx-player {
-  --stage-h: var(--player-stage-height16x9);
-  background: var(--paper);
-  color: var(--ink);
-  min-height: 100vh;
-  font-family: var(--font-display);
-}
-
-.cx-shell {
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 0 40px;
-}
-
-/* ---- lesson header ---- */
-
-.cx-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-20);
-  padding: 18px 0 16px;
-}
-
-.cx-header-left,
-.cx-header-right {
-  display: flex;
-  align-items: center;
-  gap: var(--space-14);
-  min-width: 0;
-}
-
-.cx-back-pill {
-  padding: 9px 14px;
-  border-radius: var(--radius-pill);
-  border: 1.5px solid var(--rule);
-  background: transparent;
-  font: 600 12px / 1 var(--font-display);
-  color: var(--ink);
-  cursor: pointer;
-  white-space: nowrap;
-}
-.cx-back-pill:hover { background: #fff; }
-
-.cx-volume {
-  font: 500 11px / 1 var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--ink-40);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.cx-lesson-title {
-  font: 700 15px / 1.2 var(--font-display);
-  letter-spacing: -0.02em;
-  color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cx-duration {
-  padding: 7px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--amber-wash);
-  font: 600 10.5px / 1 var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--amber-ink);
-  white-space: nowrap;
-}
-
-/* ================================================== frame row + gutter === */
-
-.cx-row {
-  display: grid;
-  grid-template-columns: var(--player-gutter-width) 1fr;
-  gap: var(--player-gutter-gap);
-  align-items: start;
-  padding-bottom: 40px;
-}
-
-/* ---- judgment meter (desktop gutter) ---- */
-
-.cx-gutter { position: sticky; top: 18px; }
-
-.cx-gutter-label {
-  font: 600 9.5px / 1 var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.18em;
-  color: var(--ink-40);
-}
-
-/* Coloured by `tone` — where the meter STANDS — which is a different question
-   from the rail's `sign`, i.e. what this frame DID. A step backwards on a story
-   that is still well above the line is a coral rail and an ink number, and both
-   are true. */
-.cx-total {
-  margin-top: 6px;
-  font: 800 34px / 1 var(--font-display);
-  letter-spacing: -0.04em;
-  color: var(--ink-40);
-  font-variant-numeric: tabular-nums;
-  transition: color var(--motion-meter-fill-duration) var(--motion-meter-fill-easing);
-}
-.cx-total[data-tone='idle'] { color: var(--ink-40); }
-.cx-total[data-tone='live'] { color: var(--ink); }
-.cx-total[data-tone='negative'] { color: var(--coral-deep); }
-.cx-total[data-tone='closing'] { color: var(--green); }
-
-.cx-rail {
+  --cx-fig-pct: 70%;
+  --cx-fig-shrink: 1;
+  --cx-bubble-gap: 2.2%;
+  /* cqw, not %: a percentage here resolves against the speaker, not the stage. */
+  --cx-bubble-max: min(340px, 34cqw);
+  --paper: #fbfaf7;
+  --paper-ink: #15131a;
+  --paper-2: #4b4754;
+  --paper-3: #8a8693;
+  --topic: #2f5bd8;
   position: relative;
-  height: var(--player-meter-rail-height);
-  margin-top: var(--space-14);
-}
-
-.cx-rail-track {
-  position: absolute;
-  left: var(--space-14);
-  top: 0;
-  bottom: 0;
-  width: var(--player-rail-width-desktop);
-  border-radius: var(--radius-xs);
-  /* --rule, not --track. #ece3d2 against #fbf7f0 paper is a two-percent
-     difference: the empty part of the rail simply was not there, so the fill
-     had nothing to read against and the meter looked like a floating chip. */
-  background: var(--rule);
-}
-
-/* The zero line: the rail's only fixed landmark, so the reader can see at a
-   glance whether the story is above or below water. */
-.cx-rail-zero {
-  position: absolute;
-  left: calc(var(--space-14) - 3px);
-  width: calc(var(--player-rail-width-desktop) + 6px);
-  height: 2px;
-  background: var(--ink);
-  border-radius: 1px;
-  z-index: 2;
-}
-
-/* Grows from the zero line in BOTH directions, so `bottom` moves as well as
-   `height` — a fill anchored to the floor cannot show a story going wrong. */
-.cx-rail-fill {
-  position: absolute;
-  left: var(--space-14);
-  width: var(--player-rail-width-desktop);
-  border-radius: var(--radius-xs);
-  background: var(--amber-strong);
-  box-shadow: inset 0 0 0 1px rgba(20, 17, 15, 0.16);
-  transition:
-    height var(--motion-meter-fill-duration) var(--motion-meter-fill-easing),
-    bottom var(--motion-meter-fill-duration) var(--motion-meter-fill-easing);
-}
-.cx-rail-fill[data-sign='loss'] { background: var(--coral-deep); }
-/* The lesson closes in green — the handoff's one colour reserved for arrival. */
-.cx-rail-fill[data-sign='closing'] { background: var(--green); }
-.cx-rail-fill[data-sign='none'] { background: var(--ink-20); }
-/* A pending delta is shown, not animated — the handoff is explicit. */
-.cx-rail-fill[data-sign='pending'] {
-  background: var(--pattern-pending-rail);
-  transition: none;
-}
-
-.cx-delta-chip {
-  position: absolute;
-  left: calc(var(--space-14) + var(--player-rail-width-desktop) + 6px);
-  transform: translateY(-50%);
-  padding: 4px 8px;
-  border-radius: var(--radius-xs);
-  font: 600 11px / 1 var(--font-mono);
-  white-space: nowrap;
-  background: var(--ink);
-  color: var(--amber);
-}
-.cx-delta-chip[data-sign='loss'] { background: var(--coral-deep); color: #fff; }
-.cx-delta-chip[data-sign='pending'] { background: var(--green); color: #fff; }
-.cx-delta-chip[data-sign='closing'] { background: var(--green); color: #fff; }
-
-@media (prefers-reduced-motion: no-preference) {
-  .cx-delta-chip[data-animate='true'] {
-    animation: cx-chip-in var(--motion-delta-chip-duration) var(--motion-delta-chip-easing)
-      var(--motion-delta-chip-delay) both;
-  }
-}
-@keyframes cx-chip-in {
-  from { opacity: 0; transform: translateY(calc(-50% + 8px)); }
-  to { opacity: 1; transform: translateY(-50%); }
-}
-
-.cx-scale {
-  position: absolute;
-  left: 0;
-  transform: translateY(50%);
-  width: var(--space-12);
-  text-align: right;
-  font: 500 9.5px / 1 var(--font-mono);
-  color: var(--ink-40);
-}
-.cx-scale:first-of-type { transform: none; }
-
-.cx-reason {
-  margin-top: var(--space-12);
-  font: italic 400 12px / 1.4 var(--font-editorial);
-  color: var(--ink-60);
-}
-.cx-reason[data-sign='loss'] { color: var(--coral-deep); }
-.cx-reason[data-sign='gain'] { color: var(--green); }
-
-/* ============================================== progress ticks + frame === */
-
-.cx-ticks {
-  display: flex;
-  gap: var(--player-progress-tick-gap);
-  margin-bottom: var(--space-12);
-}
-
-.cx-tick {
-  flex: 1;
-  height: var(--player-progress-tick-height);
-  border-radius: 3px;
-  background: var(--track-dark);
-}
-.cx-tick[data-read='true'] { background: var(--coral-deep); }
-/* The decision frame is ink whether read or not, so the reader sees it coming. */
-.cx-tick[data-decision='true'] { background: var(--ink); }
-
-.cx-frame {
-  border: var(--player-frame-border) solid var(--ink);
-  border-radius: var(--radius-frame);
-  overflow: hidden;
-  box-shadow: var(--shadow-frame-desktop);
-  background: var(--ink);
+  height: 100dvh;
+  min-height: 540px;
+  outline: none;
+  background: #0b0a0d;
 }
 
 .cx-stage {
+  container: cx / inline-size;
   position: relative;
-  height: var(--stage-h);
-  background: var(--ink);
-  overflow: hidden;
-}
-.cx-player[data-aspect='9:16'] { --cx-fig-shrink: 0.623; }
-.cx-player[data-aspect='9:16'] .cx-stage {
-  height: auto;
-  aspect-ratio: 9 / 16;
-  max-height: 78vh;
+  height: 100%;
   margin: 0 auto;
-  width: auto;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .cx-stage > .cx-stage-inner {
-    animation: cx-frame-in var(--motion-frame-change-duration) var(--motion-frame-change-easing) both;
-  }
-}
-@keyframes cx-frame-in { from { opacity: 0; } to { opacity: 1; } }
-
-.cx-stage-inner { position: absolute; inset: 0; }
-
-/* The room and its cast. Full stage on a wide screen; a bottom strip on a
-   phone, where the speech moves into the ink above it. `overflow: visible` so a
-   bubble pinned to a figure's head can rise out of the band. */
-.cx-scene-band { position: absolute; inset: 0; overflow: visible; }
-
-/* Mobile only — see SpeechBand in frames/index.tsx. Hidden on a wide stage,
-   where the speech floats over the artwork as the handoff draws it. */
-.cx-speech { display: none; }
-
-/* ---- artwork ---- */
-
-.cx-art {
-  position: absolute;
-  inset: 0;
-  background: var(--pattern-art-placeholder);
-  background-size: cover;
-  background-position: center;
-}
-.cx-art img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-/* A cutout is transparent by design: no hatch behind it, contained rather than
-   cropped, and stood on the bottom edge so it meets whatever floor it is over. */
-.cx-art[data-cutout='true'] { background: none; }
-.cx-art[data-cutout='true'] img { object-fit: contain; object-position: bottom; }
-
-.cx-art[data-placeholder='true']::after {
-  content: attr(data-label);
-  position: absolute;
-  left: 50%;
-  bottom: var(--space-16);
-  transform: translateX(-50%);
-  font: 500 10px var(--font-mono);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink-50);
-}
-
-.cx-frame-counter {
-  position: absolute;
-  right: var(--space-16);
-  bottom: var(--space-14);
-  padding: 5px 11px;
-  border-radius: var(--radius-xs);
-  background: rgba(255, 255, 255, 0.09);
-  font: 500 11px var(--font-mono);
-  color: #a8a096;
-  z-index: 5;
-}
-
-/* ---- control bar ---- */
-
-.cx-controls {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: var(--space-12);
-  padding: var(--player-control-bar-padding);
-  background: var(--ink-black);
-  border-top: 1px solid var(--ink-line);
-}
-
-.cx-act {
-  font: 500 11px / 1 var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--ink-50);
-}
-.cx-act[data-decision='true'] { color: var(--amber); }
-
-.cx-buttons { display: flex; align-items: center; gap: var(--space-9); }
-
-.cx-btn {
-  padding: 10px 18px;
-  border-radius: var(--radius-md);
-  border: 0;
-  cursor: pointer;
-  font: 500 12.5px / 1 var(--font-display);
-  background: #1b1815;
-  color: var(--ink-30);
-}
-.cx-btn--primary {
-  background: var(--paper);
-  color: var(--ink);
-  font-weight: 700;
-}
-.cx-btn:disabled {
-  background: #1b1815;
-  color: #4d4741;
-  cursor: not-allowed;
-}
-
-.cx-aspect {
-  justify-self: end;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--ink-line);
-  background: transparent;
-  font: 500 11px / 1 var(--font-mono);
-  color: var(--ink-50);
-  cursor: pointer;
-}
-
-/* ============================================= frame type: opening ====== */
-
-.cx-opening { position: absolute; inset: 0; }
-
-.cx-opening-floor {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 34%;
-  background: var(--pattern-opening-floor);
-  border-top: 1px solid var(--ink-line);
-}
-
-.cx-opening-figure {
-  position: absolute;
-  right: 96px;
-  bottom: 34%;
-  width: 230px;
-  height: 392px;
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
   overflow: hidden;
+  isolation: isolate;
+  background: #0b0a0d;
 }
-.cx-opening-figure img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
-
-.cx-opening-text {
-  position: absolute;
-  left: 64px;
-  top: 50%;
-  transform: translateY(-50%);
-  max-width: 520px;
-  z-index: 2;
+/* The CMS phone preview: a phone-shaped stage, centred. */
+.cx-player[data-aspect='9:16'] { display: grid; place-items: center; padding: 16px 0; }
+.cx-player[data-aspect='9:16'] .cx-stage {
+  width: 390px; height: min(844px, 100%); border-radius: 28px;
+  box-shadow: 0 0 0 8px #1b1a20, 0 40px 80px -30px rgba(0, 0, 0, .8);
 }
 
-.cx-eyebrow {
-  font: 600 var(--type-eyebrow-size) / 1 var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: var(--type-eyebrow-tracking);
-  color: var(--amber);
+/* ------------------------------------------------------------- the room -- */
+
+.cx-room { position: absolute; inset: 0; z-index: 0; }
+.cx-room img { transform: scale(1.02); }
+.cx-room-fallback { position: absolute; inset: 0; background: radial-gradient(90% 80% at 50% 40%, #2a2530, #121015); }
+/* A soft vignette, so the chrome and the notes always have contrast to sit on. */
+.cx-room::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 50% 40%, transparent 50%, rgba(0, 0, 0, .5)),
+    linear-gradient(180deg, rgba(0, 0, 0, .42), transparent 20%, transparent 72%, rgba(0, 0, 0, .4));
+}
+/* Opening and finish dim the room: the words lead there, not the picture. */
+.cx-room[data-frame='opening']::after {
+  background: linear-gradient(90deg, rgba(11, 10, 13, .86) 0%, rgba(11, 10, 13, .55) 45%, rgba(11, 10, 13, .1) 75%),
+              linear-gradient(180deg, rgba(0, 0, 0, .4), transparent 25%);
 }
 
-.cx-opening-title {
-  margin: var(--space-16) 0 0;
-  font: var(--type-frame-title-weight) var(--type-frame-title-size) / var(--type-frame-title-line)
-    var(--font-display);
-  letter-spacing: var(--type-frame-title-tracking);
-  color: var(--paper);
-  text-wrap: balance;
-}
+/* ------------------------------------------------------------ tap zones -- */
 
-.cx-standfirst {
-  margin: var(--space-16) 0 0;
-  max-width: 38ch;
-  font: italic 400 17px / 1.55 var(--font-editorial);
-  color: #a8a096;
-}
+.cx-tap { position: absolute; top: 0; bottom: 0; z-index: 3; border: 0; padding: 0; background: transparent; }
+.cx-tap[data-side='back'] { left: 0; width: 40%; cursor: w-resize; }
+.cx-tap[data-side='next'] { right: 0; width: 60%; cursor: e-resize; }
+.cx-tap:focus-visible { outline: none; }
 
-.cx-cta-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-16);
-  margin-top: var(--space-26);
-}
+/* -------------------------------------------------------------- the layer -- */
 
-.cx-cta {
-  padding: 15px 24px;
-  border-radius: var(--radius-pill);
-  border: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font: 700 14.5px / 1 var(--font-display);
-  box-shadow: var(--shadow-button-ink);
-  cursor: pointer;
-}
+.cx-layer { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.cx-layer :where(.cx-cover, .cx-sheet, .cx-finish, .cx-device) { pointer-events: auto; }
 
-.cx-hint { font: 500 12px / 1 var(--font-mono); color: var(--ink-50); }
+/* ------------------------------------------------------------- the cast -- */
 
-/* ================================================== cast compositing ==== */
-
-/*
- * The characters, composited onto the scene.
- *
- * This curriculum's scenes are EMPTY ROOMS; the cast are separate transparent
- * cutouts placed here. The rules below are inherited from the previous reader
- * and the reasoning lives in components/reader/scene-fallbacks.ts — read it
- * before changing any number in this block.
- *
- *   --cx-fig-pct     figure height as a % of stage height (66)
- *   --cx-fig-shrink  ONE shared factor per stage aspect, never per image
- *   --fig-h          this cutout's height / the reference height, set on load,
- *                    which is what keeps a short character shorter
- */
-.cx-cast-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-}
-
-.cx-cast {
-  position: absolute;
-  bottom: 0;
-  height: 100%;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-
+.cx-cast-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.cx-cast { position: absolute; bottom: 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
 .cx-cast img {
   /* Scaled by HEIGHT only. Clamping against a pose's own width makes a
      character shrink when they raise their arms — see REF_W. */
   height: calc(var(--fig-h, 1) * var(--cx-fig-pct) * var(--cx-fig-shrink) * var(--cx-fit, 1));
-  width: auto;
-  display: block;
-  /* Deliberately faint: a drop-shadow traces the figure's own silhouette, so at
-     any real strength it reads as a sticker. This is edge separation only —
-     planting the figure on the floor is the contact shadow's job, below. */
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.28));
+  width: auto; max-width: none; display: block;
+  filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .38));
 }
-
-/* The cue that a figure stands IN the scene rather than in front of it: an
-   ellipse on the ground at the feet, unrelated to the body's outline. Identical
-   for every character, never per-figure. */
+/* A contact shadow at the feet, so the figure stands IN the room. */
 .cx-cast::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: 0.4%;
-  transform: translateX(-50%);
-  width: 74%;
-  height: 2.6%;
-  background: radial-gradient(
-    ellipse at center,
-    rgba(0, 0, 0, 0.5) 0%,
-    rgba(0, 0, 0, 0.26) 46%,
-    transparent 72%
-  );
+  content: ''; position: absolute; left: 50%; bottom: .4%; transform: translateX(-50%);
+  width: 74%; height: 2.6%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, .55) 0%, rgba(0, 0, 0, .26) 46%, transparent 72%);
 }
-
-/* 12%, not 6%: at 6% a two-person conversation has a dead void down the middle
-   of a 16:9 stage and the pair stop reading as talking to each other. */
-.cx-cast[data-pos='left'] { left: 12%; }
+.cx-cast[data-pos='left'] { left: 14%; }
 .cx-cast[data-pos='mid'] { left: 50%; transform: translateX(-50%); }
-.cx-cast[data-pos='right'] { right: 12%; }
-.cx-cast[data-pos='corner'] { right: 2%; }
+.cx-cast[data-pos='right'] { right: 14%; }
+.cx-cast[data-pos='corner'] { right: 3%; }
 
-/* ---- speech, pinned to its speaker ---- */
-
-/*
- * A line sits above the head of whoever says it.
- *
- * `bottom` reuses the same expression that sizes the figure, so the bubble
- * clears the head exactly however tall that cutout turned out to be. This is
- * why --fig-h is set on the figure rather than on the image.
- */
+/* Speech sits above the head of whoever says it. `bottom` reuses the figure's
+   own height expression, so it clears the head however tall the cutout is;
+   --shift / --lift come from `declutter` in frames/cast.tsx. */
 .cx-cast-bubble {
   position: absolute;
-  bottom: calc(
-    var(--fig-h, 1) * var(--cx-fig-pct) * var(--cx-fig-shrink) * var(--cx-fit, 1)
-      + var(--cx-bubble-gap)
-  );
-  /*
-   * Centred OVER the speaker's head, not beside them.
-   *
-   * `--shift` slides the box back inside the stage when a character standing
-   * near an edge would push it off; `--lift` raises it clear of another
-   * speaker's bubble. Both are set by `declutter` in frames/cast.tsx. Using
-   * `translate` rather than `transform` keeps them composable and leaves
-   * `transform` free for the figure's own centring.
-   */
+  bottom: calc(var(--fig-h, 1) * var(--cx-fig-pct) * var(--cx-fig-shrink) * var(--cx-fit, 1) + var(--cx-bubble-gap));
   left: 50%;
   translate: calc(-50% + var(--shift, 0px)) calc(-1 * var(--lift, 0px));
   width: max-content;
   max-width: var(--cx-bubble-max);
-  padding: 14px 17px;
-  border-radius: var(--radius-xl);
+  padding: 13px 17px 14px;
+  border-radius: 20px;
   background: #fff;
-  color: #1b1b1b;
-  font: 400 var(--type-dialogue-size) / var(--type-dialogue-line) var(--font-display);
-  box-shadow: var(--shadow-bubble);
-  pointer-events: none;
+  color: #15131a;
+  font: 500 clamp(15px, 1.25vw, 18px)/1.4 var(--sans);
+  text-wrap: pretty;
+  box-shadow: 0 16px 36px -16px rgba(0, 0, 0, .6);
 }
-/* A thought is the same voice held in; dashed edge, no tail pointing out. */
-.cx-cast-bubble[data-kind='thought'] {
-  border: 1.5px dashed var(--ink-20);
-  font-style: italic;
-}
+.cx-who { display: block; margin-bottom: 5px; font: 600 11px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: #8a8693; }
+.cx-cast-bubble[data-kind='thought'] { background: #f1eff9; font-style: italic; box-shadow: inset 0 0 0 1.5px #c9c4dc, 0 16px 36px -16px rgba(0, 0, 0, .6); }
 .cx-cast-bubble[data-kind='thought'] .cx-bubble-tail { display: none; }
-
-/*
- * The tail stays over the head even when the bubble has been shifted.
- *
- * It cancels `--shift` exactly, so wherever the box slid to keep itself on
- * stage, the point still lands on the character who is speaking. That is the
- * whole job of the tail; a tail under the bubble's own centre points at
- * whatever happens to be there.
- */
-.cx-cast-bubble .cx-bubble-tail {
-  left: 50%;
-  bottom: -6px;
-  margin-left: calc(-7px - var(--shift, 0px));
-}
-
-/* =============================================== frame type: scene ====== */
-
-.cx-bubble {
-  position: absolute;
-  padding: 15px 18px;
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-bubble);
-  z-index: 3;
-}
-.cx-bubble[data-kind='narration'] {
-  background: var(--butter);
-  font: italic 400 var(--type-narration-size) / var(--type-narration-line) var(--font-editorial);
-  color: #231d0c;
-}
-.cx-bubble[data-kind='dialogue'] {
-  padding: 14px 17px;
-  border-radius: var(--radius-xl);
-  background: #fff;
-  font: 400 var(--type-dialogue-size) / var(--type-dialogue-line) var(--font-display);
-  color: #1b1b1b;
-}
-
+/* The tail cancels --shift, so it still points at the speaker. */
 .cx-bubble-tail {
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  background: inherit;
-  transform: rotate(45deg);
-}
-.cx-bubble-tail[data-tail='bottom-left'] { left: 22px; bottom: -6px; }
-.cx-bubble-tail[data-tail='bottom-right'] { right: 22px; bottom: -6px; }
-.cx-bubble-tail[data-tail='top-left'] { left: 22px; top: -6px; }
-.cx-bubble-tail[data-tail='top-right'] { right: 22px; top: -6px; }
-
-/* ============================================ frame type: evidence ====== */
-
-.cx-data-card {
-  position: absolute;
-  right: 44px;
-  top: 50%;
-  transform: translateY(-50%);
-  /* Capped for the same reason as the decision panel: anchored to the right at
-     a fixed width, it hung 41px off the LEFT edge of the 9:16 stage. */
-  width: min(392px, calc(100% - 88px));
-  border-radius: var(--radius-xl);
-  background: var(--paper);
-  border: 2px solid var(--ink);
-  box-shadow: var(--shadow-data-card);
-  overflow: hidden;
-  z-index: 4;
+  position: absolute; left: 50%; bottom: -6px; width: 14px; height: 14px;
+  margin-left: calc(-7px - var(--shift, 0px));
+  background: inherit; transform: rotate(45deg); border-radius: 3px;
 }
 
-.cx-data-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-12);
-  padding: 13px 18px;
-  background: var(--ink);
-}
-.cx-data-title {
-  font: 600 10.5px / 1.2 var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--amber);
-}
-.cx-data-meta { font: 500 10px / 1 var(--font-mono); color: var(--ink-50); }
+/* ------------------------------------------------------------ narration -- */
 
-.cx-data-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-16);
-  padding: 13px 18px;
-  border-bottom: 1px solid var(--divider);
+.cx-bubble[data-kind='narration'] {
+  position: absolute; z-index: 3; top: 100px; left: 32px;
+  max-width: min(440px, 44cqw);
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--note); color: var(--note-ink);
+  font: 500 clamp(15px, 1.3vw, 19px)/1.45 var(--sans);
+  text-wrap: pretty;
+  box-shadow: 0 16px 36px -16px rgba(0, 0, 0, .6);
 }
+
+/* ---------------------------------------------------------- evidence card -- */
+
+.cx-device {
+  position: absolute; z-index: 3; right: 10%; top: 50%; translate: 0 -50%;
+  width: min(380px, 36%);
+  padding: 10px; border-radius: 22px; background: #1b1a20;
+  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .85), inset 0 0 0 1px rgba(255, 255, 255, .08);
+}
+.cx-device-in { padding: 18px 18px 6px; border-radius: 14px; background: #fff; color: #15131a; }
+.cx-data-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding-bottom: 6px; }
+.cx-data-title { font: 600 12px/1.3 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: #8a8693; }
+.cx-data-meta { font: 500 12px/1 var(--mono); color: #8a8693; }
+.cx-data-row { display: flex; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid #efede8; font-size: 15px; }
 .cx-data-row:last-child { border-bottom: 0; }
-.cx-data-label { font: 500 14px / 1.3 var(--font-display); color: var(--ink-60); }
-.cx-data-row[data-emphasis='true'] .cx-data-label { font-weight: 700; color: var(--ink); }
-.cx-data-value {
-  font: 600 var(--type-figure-size) / 1.2 var(--font-mono);
-  color: var(--ink);
-  white-space: nowrap;
+.cx-data-row b { font: 600 15.5px/1.2 var(--mono); text-align: right; }
+.cx-data-row[data-emphasis='true'] span { font-weight: 600; }
+.cx-data-row[data-tone='good'] b { color: #1c9a62; }
+.cx-data-row[data-tone='bad'] b { color: #d2442b; }
+
+/* -------------------------------------------------------------- the sheet -- */
+
+.cx-sheet {
+  /* Hugs its content, centred in the space between the top bar and the arrows. */
+  position: absolute; z-index: 5; top: calc(50% - 6px); right: 24px; translate: 0 -50%;
+  max-height: calc(100% - 184px);
+  width: min(460px, 46%);
+  overflow: auto; overscroll-behavior: contain;
+  padding: 28px;
+  border-radius: 20px;
+  background: var(--paper); color: var(--paper-ink);
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .8);
+  scrollbar-width: thin;
 }
-.cx-data-row[data-tone='bad'] .cx-data-value { color: var(--coral-deep); }
-.cx-data-row[data-tone='good'] .cx-data-value { color: var(--green); }
-
-/* ============================================ frame type: decision ====== */
-
-/* Art keeps a 38% column at full brightness, fading left into the ink. */
-.cx-decision-art {
-  position: absolute;
-  inset: 0;
-  -webkit-mask-image: linear-gradient(90deg, transparent 40%, #000 62%);
-  mask-image: linear-gradient(90deg, transparent 40%, #000 62%);
+.cx-tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 9px; border-radius: 7px;
+  font: 700 11px/1.2 var(--sans); letter-spacing: .09em; text-transform: uppercase;
 }
+.cx-tag[data-kind='principle'] { background: #ffe7ef; color: #b0225a; }
+.cx-tag[data-kind='framework'] { background: #e5edff; color: #2244b8; }
+.cx-tag[data-kind='decision'] { background: #fff1c2; color: #8a6200; }
+.cx-sheet-title { margin-top: 14px; font: 700 clamp(22px, 2vw, 27px)/1.17 var(--sans); letter-spacing: -.025em; }
+.cx-version { margin-left: 8px; font: 500 13px/1 var(--mono); letter-spacing: 0; color: var(--paper-3); vertical-align: middle; }
+.cx-sheet-p { margin-top: 12px; color: var(--paper-2); font-size: 16px; line-height: 1.58; text-wrap: pretty; }
+.cx-sheet-cite { margin-top: 18px; padding-top: 14px; border-top: 1px solid #e7e4dd; font: 500 13px/1.35 var(--mono); color: var(--paper-3); }
 
-.cx-decision-panel {
-  position: absolute;
-  left: 44px;
-  top: 44px;
-  bottom: 44px;
-  /* 600px is the panel's designed width against a 16:9 stage, which is ~1062px
-     wide at this breakpoint. The 9:16 preview gives it a 395px stage, and a
-     fixed width there put the question and every option 249px OUTSIDE the
-     frame. The cap keeps the intended width wherever there is room for it and
-     mirrors the 44px inset on the right when there is not. */
-  width: min(600px, calc(100% - 88px));
-  display: flex;
-  flex-direction: column;
-  padding: 34px 36px;
-  border-radius: var(--radius-frame);
-  background: var(--paper);
-  border: 2px solid #0a0908;
-  box-shadow: var(--shadow-decision-panel);
-  /* The same guard the mobile sheet has always had, for the same reason: a
-     narrow panel wraps the question onto more lines, and the commit button
-     was pushed past the panel's own bottom edge. Invisible while the content
-     fits, which is every lesson at 16:9. */
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  z-index: 4;
-}
+.cx-rungs { list-style: none; margin: 4px 0 0; padding: 0; }
+.cx-rung { display: grid; grid-template-columns: 32px 1fr; gap: 12px; margin-top: 16px; }
+.cx-rung > b { width: 32px; height: 32px; border-radius: 9px; background: #2244b8; color: #fff; display: grid; place-items: center; font: 500 13px/1 var(--mono); }
+.cx-rung strong { display: block; font: 600 16px/1.3 var(--sans); }
+.cx-rung span { display: block; margin-top: 4px; color: var(--paper-2); font-size: 14.5px; line-height: 1.5; }
 
-.cx-decision-eyebrow {
-  font: 600 var(--type-eyebrow-size) / 1 var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: var(--type-eyebrow-tracking);
-  color: var(--coral-deep);
-}
+/* ---- the call ---- */
 
-.cx-question {
-  margin: var(--space-14) 0 0;
-  font: var(--type-decision-question-weight) var(--type-decision-question-size) /
-    var(--type-decision-question-line) var(--font-display);
-  letter-spacing: var(--type-decision-question-tracking);
-  color: var(--ink);
-  text-wrap: balance;
-}
-
-.cx-options {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-11);
-  margin-top: var(--space-22);
-}
-
+.cx-options { margin-top: 6px; }
 .cx-option {
-  display: flex;
-  align-items: center;
-  min-height: 56px;
-  padding: var(--space-12) var(--space-18);
-  border-radius: var(--radius-lg);
-  border: 1.5px solid var(--rule);
-  background: #fff;
-  font: var(--type-option-weight) var(--type-option-size) / var(--type-option-line)
-    var(--font-display);
-  color: var(--ink);
-  text-align: left;
-  cursor: pointer;
+  display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: center;
+  width: 100%; margin-top: 10px; padding: 13px 14px;
+  text-align: left; border: 0; border-radius: 14px; cursor: pointer;
+  background: #f1efea; color: var(--paper-ink);
+  font: 500 16px/1.35 var(--sans);
+  box-shadow: inset 0 0 0 1.5px transparent;
+  transition: transform 240ms var(--back), box-shadow 200ms, background-color 200ms, opacity 200ms;
 }
-.cx-option[data-selected='true'] {
-  border: 2px solid var(--ink);
-  box-shadow: var(--shadow-option-selected);
+.cx-option > b {
+  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+  background: #fff; font: 500 14px/1 var(--mono); box-shadow: inset 0 0 0 1px #e1ded6;
+  transition: background-color 200ms, color 200ms;
 }
-.cx-option:disabled { cursor: default; }
+.cx-option:hover:not([disabled]) { transform: translateX(4px); box-shadow: inset 0 0 0 1.5px var(--paper-ink); }
+.cx-option[data-selected='true'] { background: #fff; box-shadow: inset 0 0 0 2px var(--paper-ink); }
+.cx-option[data-selected='true'] > b { background: var(--paper-ink); color: #fff; box-shadow: none; }
+.cx-option[disabled] { cursor: default; }
+.cx-option[data-verdict='other'] { opacity: .5; }
+.cx-option[data-verdict='right'] { background: #e3f7ec; box-shadow: inset 0 0 0 1.5px #1c9a62; }
+.cx-option[data-verdict='right'] > b { background: #1c9a62; color: #fff; box-shadow: none; }
+.cx-option[data-verdict='wrong'] { background: #fde9e5; box-shadow: inset 0 0 0 1.5px #d2442b; }
+.cx-option[data-verdict='wrong'] > b { background: #d2442b; color: #fff; box-shadow: none; }
 
-.cx-decision-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-16);
-  margin-top: auto;
-  padding-top: var(--space-20);
-}
+.cx-decision-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-top: 18px; }
+.cx-decision-hint { flex: 1 1 180px; font-size: 13.5px; line-height: 1.45; color: var(--paper-3); }
+.cx-verdict { margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: #15131a; color: #f6f4f1; }
+.cx-verdict b { font: 600 15px/1.3 var(--sans); color: #ffb4a6; }
+.cx-verdict[data-good='true'] b { color: #7be0b0; }
+.cx-verdict p { margin-top: 6px; color: rgba(246, 244, 241, .78); font-size: 14.5px; line-height: 1.5; }
 
-.cx-decision-hint {
-  font: italic 400 13.5px / 1.4 var(--font-editorial);
-  color: var(--ink-40);
-}
+/* ------------------------------------------------------------------ CTAs -- */
 
-.cx-lock {
-  padding: 13px 22px;
-  border-radius: var(--radius-pill);
-  border: 0;
-  background: var(--ink);
-  color: var(--paper);
-  font: 700 14px / 1 var(--font-display);
-  box-shadow: var(--shadow-button-ink);
-  cursor: pointer;
-  white-space: nowrap;
+.cx-cta {
+  display: inline-flex; align-items: center; gap: 9px; white-space: nowrap;
+  padding: 13px 20px; border: 0; border-radius: 10px; cursor: pointer;
+  background: var(--cta); color: var(--cta-ink); font: 600 15px/1 var(--sans);
+  box-shadow: 0 8px 24px -10px rgba(255, 212, 59, .6), inset 0 -2px 0 rgba(0, 0, 0, .12);
+  transition: transform 260ms var(--back), background-color 200ms, box-shadow 260ms var(--ease), opacity 200ms;
 }
-.cx-lock:disabled { background: var(--ink-20); box-shadow: none; cursor: not-allowed; }
+.cx-cta:hover:not([disabled]) { background: var(--cta-hi); transform: translateY(-2px); }
+.cx-cta:active:not([disabled]) { transform: scale(.97); }
+.cx-cta[disabled] { opacity: .4; cursor: default; box-shadow: none; }
+.cx-arrow { width: 16px; height: 16px; flex: none; }
 
-/* ================================ frame types: principle + framework ==== */
+/* --------------------------------------------------------------- opening -- */
 
-.cx-split {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: 1.32fr 1fr;
+.cx-cover { position: absolute; z-index: 3; left: 6%; top: 50%; translate: 0 -50%; max-width: min(540px, 52%); }
+.cx-tag[data-kind='topic'] {
+  padding: 7px 10px; border-radius: 8px; font-size: 11.5px;
+  background: color-mix(in srgb, var(--topic) 32%, transparent);
+  color: color-mix(in srgb, var(--topic) 30%, #fff);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--topic) 70%, transparent);
 }
+.cx-cover-title { margin-top: 16px; font: 700 clamp(38px, 4.6vw, 62px)/1.02 var(--sans); letter-spacing: -.04em; text-shadow: 0 2px 30px rgba(0, 0, 0, .4); }
+.cx-cover-standfirst { margin-top: 16px; font-size: 18px; line-height: 1.55; color: rgba(255, 255, 255, .8); max-width: 46ch; text-wrap: pretty; }
+.cx-cover-meta { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 16px; font: 500 13px/1 var(--mono); color: rgba(255, 255, 255, .6); }
+.cx-cover .cx-cta { margin-top: 28px; }
+.cx-opening-figure { position: absolute; inset: 0; }
+.cx-opening-figure .cx-cast[data-pos='right'] { right: 12%; }
 
-.cx-split-prose {
-  padding: 44px 40px;
-  background: var(--ink);
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  /* A default scrollbar on the ink column is a bright system-coloured slab in
-     the middle of the frame. Thin and inked keeps the stage looking like one
-     object while still showing there is more to read. */
-  scrollbar-width: thin;
-  scrollbar-color: var(--ink-line) transparent;
-  overscroll-behavior: contain;
-}
-.cx-split-prose::-webkit-scrollbar { width: 6px; }
-.cx-split-prose::-webkit-scrollbar-track { background: transparent; }
-.cx-split-prose::-webkit-scrollbar-thumb {
-  background: var(--ink-line);
-  border-radius: 3px;
-}
+/* ---------------------------------------------------------------- finish -- */
 
-.cx-split-art {
-  position: relative;
-  border-left: 1px solid var(--ink-line);
-  overflow: hidden;
-}
-
-.cx-principle-heading {
-  margin: var(--space-14) 0 0;
-  font: var(--type-principle-heading-weight) var(--type-principle-heading-size) /
-    var(--type-principle-heading-line) var(--font-display);
-  letter-spacing: var(--type-principle-heading-tracking);
-  color: var(--paper);
-  text-wrap: balance;
-}
-
-.cx-principle-rule {
-  width: 56px;
-  height: 4px;
-  background: var(--coral);
-  margin: var(--space-18) 0;
-}
-
-.cx-principle-body p {
-  margin: 0 0 var(--space-16);
-  max-width: 52ch;
-  font: 400 var(--type-body-editorial-size) / var(--type-body-editorial-line)
-    var(--font-editorial);
-  color: #cfc7ba;
-}
-
-.cx-takeaway {
-  margin-top: auto;
-  padding: var(--space-16) var(--space-20);
-  border-radius: var(--radius-lg);
-  border-left: 4px solid var(--amber);
-  background: rgba(255, 201, 60, 0.12);
-  font: 600 16px / 1.5 var(--font-display);
-  color: var(--paper);
-}
-
-/* Rungs are the framework extension: a principle stage whose body is a ladder. */
-.cx-rungs { display: flex; flex-direction: column; gap: var(--space-12); margin-top: var(--space-6); }
-
-.cx-rung {
-  display: grid;
-  grid-template-columns: 26px 1fr;
-  gap: var(--space-14);
-  align-items: start;
-  padding: var(--space-14) var(--space-16);
-  border-radius: var(--radius-lg);
-  background: rgba(255, 255, 255, 0.04);
-  border-left: 3px solid var(--amber);
-}
-.cx-rung-n {
-  font: 700 11.5px / 26px var(--font-mono);
+.cx-finish {
+  position: absolute; inset: 0; z-index: 6; overflow: auto;
+  display: grid; place-items: center;
+  padding: 88px 24px 104px;
+  background: radial-gradient(60% 60% at 50% 35%, rgba(255, 170, 60, .22), transparent), rgba(10, 9, 12, .84);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   text-align: center;
-  border-radius: var(--radius-md);
-  background: var(--amber);
-  color: var(--ink);
-  height: 26px;
 }
-.cx-rung-label { font: 700 16px / 1.25 var(--font-display); color: var(--paper); }
-.cx-rung-detail {
-  margin-top: 5px;
-  font: 400 14.5px / 1.5 var(--font-editorial);
-  color: #cfc7ba;
-}
-
-.cx-framework-name {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-9);
-  margin: var(--space-14) 0 var(--space-18);
-}
-.cx-framework-name b {
-  font: 800 var(--type-section-heading-size) / 1 var(--font-display);
-  letter-spacing: -0.03em;
-  color: var(--paper);
-}
-.cx-framework-name span { font: 500 11px var(--font-mono); color: var(--ink-50); }
-
-/* ============================================ frame type: complete ====== */
-
-.cx-complete {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: 1fr 34%;
-  background: var(--paper);
-}
-
-.cx-complete-body {
-  padding: 44px 40px;
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--rule) transparent;
-  overscroll-behavior: contain;
-}
-
-.cx-complete-eyebrow {
-  font: 600 var(--type-eyebrow-size) / 1 var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: var(--type-eyebrow-tracking);
-  color: var(--coral-deep);
-}
-
-.cx-complete-title {
-  margin: var(--space-14) 0 var(--space-22);
-  font: 800 var(--type-principle-heading-size) / 1.06 var(--font-display);
-  letter-spacing: -0.038em;
-  color: var(--ink);
-  text-wrap: balance;
-}
-
-.cx-score-card {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--space-26);
-  align-items: center;
-  padding: 22px 24px;
-  border-radius: var(--radius-frame);
-  background: #fff;
-  border: 1.5px solid var(--divider);
-}
+.cx-finish-in { width: min(640px, 100%); }
+.cx-finish-label { font: 600 11.5px/1 var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--text-3); }
+.cx-finish-title { margin-top: 14px; font: 700 clamp(32px, 4vw, 50px)/1.05 var(--sans); letter-spacing: -.035em; }
+.cx-finish-lesson { margin-top: 10px; font: 500 13px/1.3 var(--mono); color: var(--text-3); }
+.cx-score { margin-top: 22px; display: inline-flex; flex-direction: column; align-items: center; gap: 12px; }
 .cx-score-total {
-  font: 800 52px / 1 var(--font-display);
-  letter-spacing: -0.04em;
-  color: var(--green);
-  font-variant-numeric: tabular-nums;
+  display: inline-flex; gap: 9px; align-items: center; padding: 12px 18px; border-radius: 14px;
+  background: rgba(255, 212, 59, .12); color: var(--cta); font: 600 17px/1 var(--sans);
+  box-shadow: inset 0 0 0 1px rgba(255, 212, 59, .35);
 }
-.cx-score-rows { display: flex; flex-direction: column; gap: var(--space-6); }
-.cx-score-row {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-16);
-  font: 500 12px / 1.4 var(--font-mono);
-  color: var(--ink-60);
+.cx-score-total svg { width: 16px; height: 16px; }
+.cx-score-rows { display: flex; gap: 22px; flex-wrap: wrap; justify-content: center; margin: 0; }
+.cx-score-row { display: flex; gap: 7px; align-items: baseline; font-size: 13.5px; color: var(--text-3); }
+.cx-score-row dd { margin: 0; font: 600 14px/1 var(--mono); color: var(--text-2); }
+.cx-score-row[data-tone='good'] dd { color: var(--gain); }
+.cx-score-row[data-tone='bad'] dd { color: var(--loss); }
+.cx-recap {
+  margin-top: 28px; padding: 20px 22px; border-radius: 16px; text-align: left;
+  background: var(--paper); color: var(--paper-ink);
 }
-/* The sign carries the meaning. A -10 low point set in the same ink as a +12
-   gain reads as three neutral facts; it is the shape of the story. */
-.cx-score-row b { color: var(--ink); font-weight: 600; }
-.cx-score-row[data-tone='bad'] b { color: var(--coral-deep); }
-.cx-score-row[data-tone='good'] b { color: var(--green); }
-
-.cx-closing {
-  margin: var(--space-20) 0 0;
-  max-width: 46ch;
-  font: italic 400 16.5px / 1.5 var(--font-editorial);
-  color: var(--ink-60);
+.cx-recap-heading { margin-top: 12px; font: 700 20px/1.25 var(--sans); letter-spacing: -.02em; text-wrap: balance; }
+.cx-recap-detail { margin-top: 8px; font: 500 13px/1.45 var(--mono); color: var(--paper-3); }
+.cx-closing { margin: 22px auto 0; max-width: 52ch; font-size: 16.5px; line-height: 1.55; color: var(--text-2); text-wrap: pretty; }
+.cx-next-up { margin-top: 26px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: left; }
+.cx-nu {
+  display: block; width: 100%; padding: 16px; border: 0; border-radius: 14px; cursor: pointer; text-align: left;
+  background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2);
+  transition: transform 260ms var(--back), background-color 200ms;
 }
+.cx-nu:hover { transform: translateY(-3px); background: var(--surface-2); }
+.cx-nu span { font: 500 12px/1 var(--mono); color: var(--text-3); }
+.cx-nu b { display: block; margin-top: 8px; font: 600 16px/1.3 var(--sans); }
+.cx-nu[data-primary='true'] { background: var(--cta); color: var(--cta-ink); box-shadow: 0 10px 26px -12px rgba(255, 212, 59, .7); }
+.cx-nu[data-primary='true'] span { color: rgba(28, 22, 6, .62); }
+.cx-nu[data-primary='true']:hover { background: var(--cta-hi); }
+.cx-next-up:has(> :only-child) { grid-template-columns: 1fr; }
+.cx-again { margin-top: 18px; padding: 8px 10px; border: 0; background: none; cursor: pointer; color: var(--text-2); font: 500 14px/1 var(--sans); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line-2); }
+.cx-again:hover { color: var(--text); }
 
-.cx-complete-ctas {
-  display: flex;
-  align-items: center;
-  gap: var(--space-12);
-  flex-wrap: wrap;
-  margin-top: auto;
-  padding-top: var(--space-22);
+/* ------------------------------------------------------------ the chrome -- */
+
+.cx-top { position: absolute; z-index: 8; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 14px; padding: 16px 20px; pointer-events: none; }
+.cx-top > * { pointer-events: auto; }
+.cx-x, .cx-navbtn {
+  display: grid; place-items: center; border: 0; cursor: pointer; color: #fff;
+  background: rgba(18, 16, 21, .62); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  transition: transform 240ms var(--back), background-color 200ms, opacity 200ms;
 }
+.cx-x { width: 40px; height: 40px; border-radius: 12px; flex: none; }
+.cx-x svg { width: 15px; height: 15px; }
+.cx-x:hover { background: rgba(40, 37, 46, .85); }
+.cx-prog { flex: 1; display: flex; align-items: center; gap: 4px; min-width: 0; }
+.cx-prog > i { position: relative; flex: 1; height: 4px; min-width: 0; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, .2); }
+.cx-prog > i::after { content: ''; position: absolute; inset: 0; background: #fff; transform: scaleX(0); transform-origin: left; transition: transform 400ms var(--ease); }
+.cx-prog > i[data-read='true']::after { transform: scaleX(1); }
+.cx-prog > i[data-decision='true'] { background: rgba(255, 212, 59, .38); }
+.cx-prog > i[data-decision='true']::after { background: var(--cta); }
 
-.cx-next {
-  padding: 15px 24px;
-  border-radius: var(--radius-pill);
-  background: var(--ink);
-  color: var(--paper);
-  font: 700 14.5px / 1 var(--font-display);
-  box-shadow: var(--shadow-button-ink);
-  text-decoration: none;
+/* ---- judgment ---- */
+
+.cx-meter { position: relative; flex: none; }
+.cx-meter-pill {
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px;
+  background: rgba(18, 16, 21, .62); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  font: 600 14px/1 var(--sans);
 }
-.cx-outline {
-  padding: 15px 22px;
-  border-radius: var(--radius-pill);
-  border: 1.5px solid var(--rule);
-  color: var(--ink);
-  font: 600 14.5px / 1 var(--font-display);
-  text-decoration: none;
-  background: transparent;
-  cursor: pointer;
+.cx-meter-bolt { width: 15px; height: 15px; color: var(--cta); }
+.cx-meter-track { position: relative; width: 44px; height: 4px; border-radius: 3px; background: rgba(255, 255, 255, .16); }
+.cx-meter-zero { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: rgba(255, 255, 255, .55); }
+.cx-meter-track i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--cta); transition: left 500ms var(--ease), width 500ms var(--ease), background-color 300ms; }
+.cx-meter[data-sign='loss'] .cx-meter-track i { background: var(--loss); }
+.cx-meter[data-sign='pending'] .cx-meter-track i { background: repeating-linear-gradient(90deg, var(--cta) 0 4px, transparent 4px 7px); }
+.cx-meter-value { min-width: 2.6ch; text-align: right; font: 500 14px/1 var(--mono); }
+.cx-meter[data-tone='negative'] .cx-meter-value { color: #ff9b8c; }
+.cx-meter[data-tone='idle'] .cx-meter-value { color: var(--text-3); }
+.cx-meter-chip {
+  position: absolute; right: 8px; top: calc(100% + 8px);
+  padding: 5px 8px; border-radius: 8px;
+  font: 600 12.5px/1 var(--mono); color: var(--cta-ink); background: var(--cta);
 }
-.cx-textlink {
-  font: 600 14px / 1 var(--font-display);
-  color: var(--ink-40);
-  background: none;
-  border: 0;
-  cursor: pointer;
-  text-decoration: none;
+.cx-meter[data-sign='loss'] .cx-meter-chip { background: var(--loss); color: #2a0b06; }
+.cx-meter[data-sign='pending'] .cx-meter-chip { background: rgba(18, 16, 21, .7); color: var(--cta); box-shadow: none; outline: 1.5px dashed rgba(255, 212, 59, .8); outline-offset: -1.5px; }
+.cx-meter[data-sign='closing'] .cx-meter-chip { display: none; }
+
+.cx-where { position: absolute; z-index: 8; top: 66px; left: 20px; right: 200px; display: flex; gap: 10px; align-items: center; font: 500 12.5px/1.2 var(--mono); color: rgba(255, 255, 255, .62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.cx-where span { padding: 4px 7px; border-radius: 6px; background: rgba(255, 255, 255, .1); color: #fff; }
+.cx-where span[data-decision='true'] { background: var(--cta); color: var(--cta-ink); }
+
+.cx-hint { position: absolute; z-index: 8; left: 20px; bottom: 26px; font: 500 13px/1 var(--sans); color: rgba(255, 255, 255, .72); pointer-events: none; }
+.cx-hint-keys { display: inline-flex; gap: 8px; align-items: center; }
+.cx-hint kbd { min-width: 26px; height: 26px; padding: 0 6px; border-radius: 7px; display: inline-grid; place-items: center; background: rgba(255, 255, 255, .14); font: 500 13px/1 var(--mono); color: #fff; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .3); }
+.cx-hint-touch { display: none; }
+@media (hover: none) { .cx-hint-keys { display: none; } .cx-hint-touch { display: inline; } }
+
+.cx-nav { position: absolute; z-index: 8; right: 20px; bottom: 20px; display: flex; gap: 8px; align-items: center; }
+.cx-count { margin-right: 8px; font: 500 13px/1 var(--mono); color: rgba(255, 255, 255, .72); }
+.cx-navbtn { width: 52px; height: 52px; border-radius: 16px; }
+.cx-navbtn:first-of-type .cx-arrow { transform: scaleX(-1); }
+.cx-navbtn .cx-arrow { width: 19px; height: 19px; }
+.cx-navbtn:hover:not([disabled]) { transform: translateY(-2px); background: rgba(40, 37, 46, .85); }
+.cx-navbtn[data-primary='true'] { background: var(--cta); color: var(--cta-ink); box-shadow: 0 10px 26px -10px rgba(255, 212, 59, .7); }
+.cx-navbtn[data-primary='true']:hover:not([disabled]) { background: var(--cta-hi); }
+.cx-navbtn[disabled] { opacity: .35; cursor: default; }
+.cx-aspect { margin-right: 6px; padding: 9px 11px; border: 0; border-radius: 10px; cursor: pointer; background: rgba(18, 16, 21, .62); color: #fff; font: 500 12.5px/1 var(--mono); box-shadow: inset 0 0 0 1px var(--line-2); }
+
+/* The finish has its own buttons; the chrome steps back so they lead. */
+.cx-stage[data-frame='complete'] .cx-count,
+.cx-stage[data-frame='opening'] .cx-count { display: none; }
+
+/* --------------------------------------------------------------- motion -- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .cx-room { animation: cx-fade 500ms var(--ease) both; }
+  .cx-room img { animation: cx-drift 9s linear both; }
+  .cx-cast { animation: cx-rise 520ms var(--ease) both; }
+  .cx-cast + .cx-cast { animation-delay: 90ms; }
+  .cx-cast-bubble { animation: cx-bubble 520ms var(--back) both; animation-delay: 240ms; }
+  .cx-bubble[data-kind='narration'], .cx-device, .cx-cover, .cx-finish-in { animation: cx-pop 560ms var(--back) both; }
+  .cx-device { animation-delay: 160ms; }
+  .cx-sheet { animation: cx-slide 560ms var(--ease) both; }
+  .cx-verdict { animation: cx-pop 480ms var(--back) both; }
+  .cx-meter-value { animation: cx-bump 550ms var(--back); }
+  .cx-meter-chip { animation: cx-chip 700ms var(--back) both; }
+  .cx-meter[data-sign='pending'] .cx-meter-chip { animation: none; }
 }
+@keyframes cx-fade { from { opacity: 0; } }
+@keyframes cx-drift { from { transform: scale(1.06); } to { transform: scale(1.02); } }
+@keyframes cx-rise { from { opacity: 0; translate: 0 14px; } }
+/* transform, not translate: the cover and the device card are positioned with
+   `translate`, and animating that property would fight their centring. */
+@keyframes cx-pop { from { opacity: 0; transform: translateY(8px) scale(.94); } }
+/* Bubbles already use `translate` for --shift/--lift, so they pop by scale and opacity only. */
+.cx-cast-bubble { transform-origin: 50% 100%; }
+@keyframes cx-slide { from { opacity: 0; transform: translateX(40px); } }
+@keyframes cx-bump { 40% { transform: scale(1.3); } }
+@keyframes cx-chip { from { opacity: 0; transform: translateY(-6px) scale(.8); } }
+@keyframes cx-bubble { from { opacity: 0; scale: .9; } }
 
-.cx-complete-art {
-  position: relative;
-  overflow: hidden;
-  /* A floor for the cutout, so the figure is not floating on bare paper. */
-  background: var(--pattern-opening-floor);
+/* ============================================================ the phone == */
+
+@container cx (max-width: 767px) {
+  .cx-layer { --cx-fig-pct: 56%; --cx-bubble-max: 66cqw; }
+  .cx-cast[data-pos='left'] { left: 1%; }
+  .cx-cast[data-pos='right'] { right: 1%; }
+  .cx-cast-bubble { font-size: 15px; padding: 11px 14px 12px; }
+
+  .cx-bubble[data-kind='narration'] { top: 94px; left: 14px; right: 14px; max-width: none; font-size: 15.5px; padding: 12px 15px; }
+
+  .cx-device { left: 14px; right: 14px; width: auto; top: auto; bottom: 88px; translate: none; padding: 7px; border-radius: 18px; }
+  .cx-device-in { padding: 14px 14px 4px; }
+  .cx-data-row { padding: 10px 0; font-size: 14px; }
+
+  .cx-sheet { top: auto; left: 10px; right: 10px; bottom: 84px; translate: none; width: auto; max-height: calc(100% - 84px - 110px); padding: 22px 20px; border-radius: 18px; }
+  .cx-sheet-title { font-size: 21px; }
+  .cx-sheet-p { font-size: 15px; }
+  .cx-option { font-size: 15px; padding: 11px 12px; }
+
+  .cx-cover { left: 18px; right: 18px; top: auto; bottom: 92px; translate: none; max-width: none; }
+  .cx-cover-title { font-size: 36px; }
+  .cx-cover-standfirst { font-size: 16px; }
+  .cx-cover .cx-cta { margin-top: 20px; }
+  .cx-opening-figure { opacity: .5; }
+  .cx-opening-figure .cx-cast[data-pos='right'] { right: -4%; }
+
+  .cx-finish { place-items: start center; padding: 80px 16px 100px; }
+  .cx-next-up { grid-template-columns: 1fr; }
+
+  .cx-top { padding: 12px 12px; gap: 10px; }
+  .cx-meter-label { display: none; }
+  .cx-meter-track { width: 30px; }
+  .cx-where { top: 60px; left: 12px; right: 64px; } /* clear of the meter chip */
+  .cx-hint { display: none; }
+  .cx-nav { right: 12px; bottom: 14px; }
+  .cx-navbtn { width: 50px; height: 50px; }
 }
-
-/* ================================================== mobile top bar ====== */
-
-.cx-mobile-bar,
-.cx-counter-bar,
-.cx-thumb { display: none; }
-
-.cx-total-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-6);
-  padding: 7px 13px;
-  border-radius: var(--radius-pill);
-  background: var(--amber-wash);
-  border: 1.5px solid var(--amber-strong);
-  font: 600 13px / 1 var(--font-mono);
-  color: var(--ink);
+/* On a phone the opening's room needs a scrim from the bottom, not the side. */
+@container cx (max-width: 767px) {
+  .cx-room[data-frame='opening']::after {
+    background: linear-gradient(0deg, rgba(11, 10, 13, .94) 0%, rgba(11, 10, 13, .7) 45%, rgba(11, 10, 13, .1) 80%);
+  }
 }
-.cx-total-pill i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--amber-strong);
-}
-.cx-total-pill[data-tone='negative'] { background: #ffe9e3; border-color: var(--coral-deep); }
-.cx-total-pill[data-tone='closing'] { border-color: var(--green); }
-.cx-total-pill[data-sign='loss'] i { background: var(--coral-deep); }
-.cx-total-pill[data-sign='closing'] i { background: var(--green); }
-.cx-total-pill[data-sign='gain'] i { background: var(--amber-strong); }
-
-/* The inline rail replaces the gutter below 1024px: 5px on the frame's inside
-   left edge, above the artwork and any sheet. */
-.cx-inline-rail {
-  position: absolute;
-  left: var(--player-rail-inset-mobile);
-  top: var(--player-rail-inset-mobile);
-  bottom: var(--player-rail-inset-mobile);
-  width: var(--player-rail-width-mobile);
-  border-radius: 4px;
-  /* Sat at 10% white this was indistinguishable from the artwork behind it.
-     A dark trough plus a hairline gives the fill something to read against on
-     a bright scene and a dark one alike. */
-  background: rgba(10, 9, 8, 0.42);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
-  z-index: 6;
-  display: none;
-}
-.cx-inline-rail i {
-  position: absolute;
-  left: 0;
-  width: 100%;
-  border-radius: 3px;
-  background: var(--amber-strong);
-  transition:
-    height var(--motion-meter-fill-duration) var(--motion-meter-fill-easing),
-    bottom var(--motion-meter-fill-duration) var(--motion-meter-fill-easing);
-}
-.cx-inline-rail i[data-sign='loss'] { background: var(--coral-deep); }
-.cx-inline-rail i[data-sign='closing'] { background: var(--green); }
-.cx-inline-rail i[data-sign='none'] { background: rgba(255, 255, 255, 0.35); }
-.cx-inline-rail i[data-sign='pending'] { background: var(--pattern-pending-rail); transition: none; }
-
-.cx-inline-zero {
-  position: absolute;
-  left: -2px;
-  right: -2px;
-  height: 2px;
-  background: rgba(255, 255, 255, 0.65);
-  border-radius: 1px;
-  z-index: 1;
-}
-
-/* ==================================================== 1024–1239px ======= */
-
-@media (max-width: 1239px) {
-  .cx-shell { padding: 0 26px; }
-  .cx-row { grid-template-columns: 64px 1fr; }
-  .cx-stage { height: auto; aspect-ratio: 16 / 9; }
-  .cx-rail { height: 380px; }
-  .cx-decision-panel { width: 54%; left: 32px; }
-  .cx-opening-text { left: 40px; max-width: 44%; }
-  .cx-opening-title { font-size: 44px; }
-  .cx-opening-figure { right: 48px; width: 190px; height: 320px; }
-}
-
-/* ============ 768–1023px: gutter collapses, stage stays 16:9 ============ */
-
-@media (max-width: 1023px) {
-  .cx-row { grid-template-columns: 1fr; gap: 0; }
-  .cx-gutter { display: none; }
-  .cx-inline-rail { display: block; }
-  .cx-mobile-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-12);
-    padding: var(--space-12) 0;
-  }
-  .cx-header { display: none; }
-}
-
-/* ================= <1024px: the compact composition (section B) ========= */
-
-/*
- * ONE COMPACT LAYOUT FOR EVERYTHING WITHOUT A GUTTER, not just for phones.
- *
- * This block used to start at 767px, and the 768–1023 band kept the desktop
- * composition — floating bubbles, side-by-side splits, an inset decision panel
- * — on a stage far too small to hold it. At 850px that meant a decision panel
- * taller than its own stage with the third option cut off, bubbles crowding
- * each other, and a completion column squeezed into four-line wraps. All three
- * were invisible to testing at exactly 768 and exactly 1240.
- *
- * The gutter already disappears at 1024, so that is the honest line: below it
- * the player is a single column and every rule here applies. The shell is
- * capped so a 1000px tablet gets the same column a phone does rather than a
- * stretched one.
- */
-@media (max-width: 1023px) {
-  .cx-shell { max-width: 560px; }
-
-  /*
-   * HEIGHT FROM THE VIEWPORT, NOT FROM A RATIO.
-   *
-   * A fixed portrait ratio does not know how tall the window is: a 560px column
-   * at 9:16 is 996px, so on an 800px-high tablet the frame ran off the bottom.
-   * Adding `max-height` to fix that was worse — with `aspect-ratio` still set,
-   * the browser preserves the ratio by shrinking the WIDTH, so the stage
-   * collapsed to 324px inside a 500px frame and sat between two black bars.
-   *
-   * So the compact stage takes the full width of its column and a height the
-   * window can actually show. The art is `cover`, so the crop simply adjusts;
-   * everything inside is positioned in percentages of the stage and follows.
-   */
-  .cx-stage {
-    aspect-ratio: auto;
-    height: min(72vh, 640px);
-    max-height: none;
-  }
-  /* The stage is 9:16 here whatever the aspect toggle says, so the cast shrink
-     factor has to follow the stage rather than the toggle. */
-  /*
-   * STORY FRAMES KEEP 16:9 ON A PHONE. Card frames go tall.
-   *
-   * This is not a preference; the previous reader measured it and wrote the
-   * result down. Cropping a 16:9 scene into a 9:16 box magnifies the room while
-   * the cast must shrink to fit the width, landing cast-to-scene proportion at
-   * about a fifth of what 16:9 gives — "the chair is bigger than the
-   * character", and no amount of figure tuning fixes it, because the room
-   * itself is the wrong size. Its note ends "NO AUTOMATIC PORTRAIT".
-   *
-   * The handoff's section B does specify a 9:16 mobile stage, and it is right
-   * for the product it describes: one finished illustration per frame, with the
-   * 9:16 crop AUTHORED. This curriculum composites an empty room and cutouts,
-   * so a portrait stage has to crop, and cropping is what breaks it.
-   *
-   * A card frame pays none of that cost — it covers the scene with a sheet and
-   * shows no cast, so there is no proportion left to get wrong and the height
-   * is free. Which is exactly the split below.
-   */
-  /*
-   * A portrait stage that CROPS INTO the landscape room, and cast scaled to match.
-   *
-   * The art is 16:9. Fitting the whole of it on a phone leaves a letterbox strip
-   * in which a person is about 130px tall — too small to read a face, let alone
-   * a mood. That was the first attempt and it looked exactly as bad as it
-   * sounds.
-   *
-   * The previous reader's note warns that a portrait crop "magnifies the room
-   * 1.41x while the cast must shrink to fit the width", giving furniture bigger
-   * than characters. The magnification is not the fault — a close-up is
-   * supposed to magnify. THE WIDTH CLAMP WAS THE FAULT: it shrank the cast while
-   * the room grew, so the two scaled in opposite directions.
-   *
-   * So: crop the room (cover, anchored to the floor so feet stay on the ground)
-   * and size the cast against this same box, with no width clamp. Room and cast
-   * magnify together, proportion holds, and the character is around 290px tall
-   * instead of 130. 4:5 rather than 9:16 because a taller box crops away more of
-   * the room than the composition can spare.
-   */
-  /*
-   * ART ON TOP, WORDS UNDERNEATH.
-   *
-   * The art is 16:9 and a phone is not. Fitting the whole of it leaves a
-   * letterbox in which a person is 130px tall — too small to read a face. So the
-   * room is CROPPED (cover, anchored to the floor so feet stay on the ground)
-   * and the cast are sized against the same box, with no width clamp: room and
-   * cast magnify together, so proportion holds and the figure roughly doubles.
-   *
-   * The previous reader's note blames the portrait crop for "the chair is bigger
-   * than the character". The crop was not the fault — the width clamp was, which
-   * shrank the cast while the room grew.
-   *
-   * The speech then moves out of the artwork into a band below it. Floating
-   * bubbles cannot share this height with a readable figure, and every attempt
-   * to make them broke one frame to rescue another.
-   */
-  .cx-stage[data-frame='scene'],
-  .cx-stage[data-frame='evidence'] {
-    --cx-fig-shrink: 1;
-    --cx-fig-pct: 72%;
-  }
-  .cx-stage[data-frame='scene'] .cx-scene-band,
-  .cx-stage[data-frame='evidence'] .cx-scene-band {
-    bottom: auto;
-    height: 66%;
-    overflow: hidden;
-  }
-  .cx-stage[data-frame='scene'] .cx-art img,
-  .cx-stage[data-frame='evidence'] .cx-art img {
-    object-position: 50% 100%;
-  }
-
-  /* The floating layer stands down; the band takes over. */
-  .cx-stage[data-frame='scene'] .cx-bubble,
-  .cx-stage[data-frame='evidence'] .cx-bubble,
-  .cx-cast-bubble { display: none; }
-
-  .cx-stage[data-frame='scene'] .cx-speech,
-  .cx-stage[data-frame='evidence'] .cx-speech {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-9);
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 66%;
-    bottom: 0;
-    padding: var(--space-14) var(--space-16);
-    background: var(--ink);
-    border-top: 1px solid var(--ink-line);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: var(--ink-line) transparent;
-  }
-  .cx-speech-line {
-    margin: 0;
-    font: 400 var(--type-m-dialogue-size) / 1.45 var(--font-display);
-    color: var(--paper);
-  }
-  .cx-speech-line[data-kind='narration'] {
-    font-family: var(--font-editorial);
-    font-style: italic;
-    font-size: var(--type-m-narration-size);
-    color: var(--butter);
-  }
-  .cx-speech-line[data-kind='thought'] { font-style: italic; color: var(--ink-30); }
-  /* Who is speaking, since the tail that used to say so has gone. */
-  .cx-speech-line b {
-    display: inline-block;
-    margin-right: var(--space-9);
-    font: 600 10.5px / 1 var(--font-mono);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--amber);
-    vertical-align: 1px;
-  }
-
-  /*
-   * The card sits UNDER the art, not over it.
-   *
-   * Floated at the top it covered better than half the frame and left a strip
-   * of the character's legs — the picture may as well not have been there. The
-   * room shortens to make honest room for the card, and the narration follows
-   * below both.
-   */
-  .cx-stage[data-frame='evidence'] .cx-scene-band { height: 44%; }
-  .cx-stage[data-frame='evidence'] .cx-data-card {
-    top: calc(44% + var(--space-9));
-    left: var(--space-12);
-    right: var(--space-12);
-    bottom: auto;
-    width: auto;
-    transform: none;
-    max-height: 34%;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  .cx-stage[data-frame='evidence'] .cx-speech { top: 80%; }
-
-  .cx-player {
-    min-height: 100dvh;
-    --cx-fig-shrink: 0.623;
-    /* 34vw is 127px here — a column two words wide. Wider bubbles overlap, and
-       `declutter` in cast.tsx lifts them apart, which is the better trade. */
-    --cx-bubble-max: 62vw;
-  }
-  /*
-   * `width: 100%` is load-bearing, not belt-and-braces.
-   *
-   * `.cx-shell` centres itself with `margin: 0 auto`. An auto margin on the
-   * cross axis of a flex container cancels the default `stretch`, so the shell
-   * became shrink-to-fit — 200px inside a 375px phone — and the 9:16 stage
-   * dutifully sized itself to a sliver. Stating the width removes the
-   * dependency on how the ancestor happens to lay out.
-   */
-  .cx-shell { padding: 0 var(--player-mobile-frame-inset); width: 100%; }
-
-  .cx-frame {
-    border-radius: var(--radius-xl);
-    box-shadow: var(--shadow-frame-mobile);
-  }
-  /* The stage's height is set at the top of this block, from the viewport.
-     Re-declaring a ratio here would undo it — see the note there. */
-
-  .cx-ticks { gap: var(--player-progress-tick-gap-mobile); }
-  .cx-tick { height: var(--player-progress-tick-height-mobile); background: var(--ink-line); }
-  .cx-tick[data-read='true'] { background: var(--amber); }
-  .cx-tick[data-decision='true'] { background: #fff; }
-
-  /* Controls move to the thumb zone; the in-frame bar keeps the act name and
-     takes over the frame counter, which over a bottom sheet would otherwise sit
-     on top of the prose. */
-  .cx-controls { grid-template-columns: 1fr auto; }
-  .cx-buttons { display: none; }
-  .cx-frame-counter { display: none; }
-  .cx-counter-bar {
-    display: block;
-    grid-column: 2;
-    font: 500 11px var(--font-mono);
-    color: var(--ink-50);
-  }
-
-  .cx-thumb {
-    display: flex;
-    align-items: stretch;
-    gap: var(--space-9);
-    padding: var(--space-12) var(--space-16) var(--space-16);
-  }
-  .cx-thumb-back {
-    min-width: 52px;
-    min-height: var(--primary-tap-target);
-    border-radius: var(--radius-xl);
-    border: 0;
-    background: #1b1815;
-    color: var(--ink-30);
-    font: 500 18px / 1 var(--font-display);
-    cursor: pointer;
-  }
-  /*
-   * Ink on paper, not the handoff's paper on ink.
-   *
-   * Section B specifies `--paper` for the mobile primary, which reads because
-   * the mock sits the phone on a dark ground. This page IS paper, so a paper
-   * button on it is invisible. The relationship the design wants — primary is
-   * the solid, loudest control — is preserved by inverting it.
-   */
-  .cx-thumb-primary {
-    flex: 1;
-    min-height: var(--primary-tap-target);
-    border-radius: var(--radius-xl);
-    border: 0;
-    background: var(--ink);
-    color: var(--paper);
-    font: 700 15px / 1 var(--font-display);
-    cursor: pointer;
-  }
-  .cx-thumb-primary[data-commit='true'] {
-    background: var(--coral);
-    color: #fff;
-    box-shadow: var(--shadow-button-coral);
-  }
-  .cx-thumb-primary:disabled { background: var(--ink-20); color: #fff; box-shadow: none; }
-
-  /* Every text panel becomes a bottom sheet rather than a side-by-side split. */
-  .cx-decision-art {
-    -webkit-mask-image: linear-gradient(180deg, #000 18%, transparent 34%);
-    mask-image: linear-gradient(180deg, #000 18%, transparent 34%);
-  }
-  .cx-decision-panel {
-    left: 0;
-    right: 0;
-    bottom: 0;
-    top: var(--player-decision-sheet-top-mobile);
-    /* A long question with four options is taller than the sheet. It scrolls
-       rather than hiding the last option below the fold. */
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    width: auto;
-    padding: var(--space-22) var(--space-20);
-    border: 0;
-    border-top: 2px solid #0a0908;
-    border-radius: var(--radius-frame) var(--radius-frame) 0 0;
-    box-shadow: none;
-  }
-  .cx-question {
-    font-size: var(--type-m-decision-question-size);
-    line-height: var(--type-m-decision-question-line);
-    letter-spacing: var(--type-m-decision-question-tracking);
-  }
-  .cx-option { min-height: var(--option-tap-target); font-size: var(--type-m-option-size); }
-  .cx-decision-foot { display: none; }
-
-  .cx-data-card {
-    right: var(--space-16);
-    left: var(--space-16);
-    top: auto;
-    bottom: var(--space-16);
-    width: auto;
-    transform: none;
-  }
-  .cx-data-value { font-size: var(--type-m-figure-size); }
-
-  .cx-split { grid-template-columns: 1fr; grid-template-rows: 34% 1fr; }
-  .cx-split-art { border-left: 0; border-bottom: 1px solid var(--ink-line); order: -1; }
-  .cx-split-prose { padding: var(--space-22) var(--space-20); }
-  .cx-principle-heading { font-size: 26px; }
-  .cx-principle-body p { font-size: 15px; }
-  .cx-framework-name b { font-size: 22px; }
-  .cx-rung { padding: var(--space-11) var(--space-12); gap: var(--space-11); }
-  .cx-rung-label { font-size: 14.5px; }
-  .cx-rung-detail { font-size: 13.5px; }
-  .cx-takeaway { font-size: 14.5px; padding: var(--space-12) var(--space-14); }
-
-  .cx-complete { grid-template-columns: 1fr; grid-template-rows: 34% 1fr; }
-  .cx-complete-art { order: -1; }
-  .cx-complete-body { padding: var(--space-22) var(--space-20); }
-  .cx-complete-title { font-size: var(--type-m-complete-title-size); }
-  .cx-score-total { font-size: 40px; }
-
-  .cx-opening-text {
-    left: var(--space-20);
-    right: var(--space-20);
-    top: auto;
-    bottom: 12%;
-    transform: none;
-    max-width: none;
-  }
-  .cx-opening-title { font-size: var(--type-m-frame-title-size); }
-  /* The height is capped against the stage, not fixed. Standing 46% up a
-     409px stage — which is what a 320px-wide phone gets — a 250px figure
-     started 29px ABOVE the top edge and lost its head to the crop. `contain`
-     keeps the pose's proportions inside whatever height is left. */
-  .cx-opening-figure {
-    right: 50%;
-    transform: translateX(50%);
-    bottom: 46%;
-    width: 150px;
-    height: min(250px, 52%);
-  }
-  .cx-opening-floor { height: 46%; }
-  .cx-standfirst { font-size: 15px; }
-
-  /* The opening eyebrow is a three-part string; at 11px it breaks mid-clause. */
-  .cx-eyebrow { font-size: var(--type-m-meta-label-size); letter-spacing: 0.12em; }
-
-  /*
-   * Speech, sized for a phone.
-   *
-   * The cast bubbles kept desktop metrics — 15px type in 14/17px padding —
-   * because the mobile rules only ever named `.cx-bubble`, and a line of
-   * dialogue is a `.cx-cast-bubble`. Two of those on a 347px stage is most of
-   * the frame.
-   */
-  .cx-bubble[data-kind='narration'] { font-size: var(--type-m-narration-size); }
-  .cx-bubble[data-kind='dialogue'] { font-size: var(--type-m-dialogue-size); }
-
-  .cx-cast-bubble {
-    font-size: var(--type-m-dialogue-size);
-    line-height: var(--type-m-dialogue-line);
-    padding: 10px 13px;
-    border-radius: var(--radius-lg);
-  }
-
-  /* Narration spans the top rather than floating in a corner: it belongs to the
-     frame, and a full-width band leaves the middle clear for the speech. */
-  .cx-stage[data-frame='scene'] .cx-bubble[data-kind='narration'],
-  .cx-stage[data-frame='evidence'] .cx-bubble[data-kind='narration'] {
-    left: var(--space-11);
-    right: var(--space-11);
-    top: var(--space-11);
-    max-width: none;
-    padding: 11px 13px;
-  }
-
-  .cx-aspect { display: none; }
-}
-
 
 /* =========================================================== transcript == */
 
 /*
- * The lesson as text, under the player.
- *
- * Set in the editorial face rather than the display one, because that is what
- * it is: a long read, not UI. The measure is capped at 68ch — the player's own
- * shell is 1240px wide, and prose set that wide is prose nobody finishes.
- *
- * Everything here is a browser primitive. `<details>` opens and closes with no
- * JavaScript, which is why this whole surface costs the reader nothing: the
- * markup is already in the document, so opening it is a paint, not a fetch.
+ * The lesson as text, under the player. A long read, not UI, so the measure is
+ * capped at 68ch. `<details>` opens with no JavaScript: the markup is already in
+ * the document, so opening it is a paint, not a fetch.
  */
-
-.cx-transcript {
-  background: var(--paper-alt);
-  border-top: var(--rule) solid var(--divider);
-  padding: var(--space-40) 0 var(--space-46);
-}
-
-.cx-transcript-box {
-  max-width: 68ch;
-  margin: 0 auto;
-}
-
+.cx-transcript { background: #121015; color: #f6f4f1; border-top: 1px solid rgba(255, 255, 255, .08); padding: 56px 16px 72px; font-family: var(--font-site-sans), system-ui, sans-serif; }
+.cx-transcript .cx-shell { max-width: 1240px; margin: 0 auto; }
+.cx-transcript-box { max-width: 68ch; margin: 0 auto; }
 .cx-transcript-summary {
-  cursor: pointer;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-  padding: var(--space-16) var(--space-18);
-  border: var(--rule) solid var(--ink-20);
-  border-radius: var(--radius-lg);
-  background: var(--paper);
-  transition: border-color 120ms ease, background-color 120ms ease;
+  cursor: pointer; list-style: none; display: flex; flex-direction: column; gap: 6px;
+  padding: 18px 20px; border-radius: 14px; background: #1f1d24; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14);
+  transition: background-color 160ms;
 }
-
-/* Safari draws its own disclosure triangle through a shadow pseudo-element that
-   `list-style: none` alone does not reach. */
 .cx-transcript-summary::-webkit-details-marker { display: none; }
-
-.cx-transcript-summary:hover { border-color: var(--ink-40); }
-
-/* The focus ring is stated rather than left to the UA default: `outline: none`
-   is nowhere in this file and must stay nowhere, but a summary is a control
-   many readers reach by keyboard and the default ring is invisible on paper. */
-.cx-transcript-summary:focus-visible {
-  outline: 2px solid var(--amber-strong);
-  outline-offset: 2px;
-}
-
-.cx-transcript-title {
-  font-family: var(--font-display);
-  font-size: var(--type-card-title-size);
-  font-weight: var(--type-card-title-weight);
-  line-height: var(--type-card-title-line);
-  letter-spacing: var(--type-card-title-tracking);
-  color: var(--ink);
-  margin: 0;
-}
-
-/* The affordance, since the triangle is gone. `::after` on the title rather
-   than a separate element, so the label and its marker cannot wrap apart. */
-.cx-transcript-title::after {
-  content: ' ▸';
-  color: var(--ink-50);
-}
+.cx-transcript-summary:hover { background: #29262f; }
+.cx-transcript-summary:focus-visible { outline: 2px solid #8fb4ff; outline-offset: 3px; }
+.cx-transcript-title { margin: 0; font: 600 17px/1.3 var(--font-site-sans), system-ui, sans-serif; letter-spacing: -.01em; }
+.cx-transcript-title::after { content: ' ▸'; color: rgba(246, 244, 241, .48); }
 .cx-transcript-box[open] .cx-transcript-title::after { content: ' ▾'; }
-
-.cx-transcript-note {
-  font-family: var(--font-mono);
-  font-size: var(--type-meta-label-size);
-  letter-spacing: var(--type-meta-label-tracking);
-  color: var(--ink-60);
-}
-
-.cx-transcript-body {
-  padding: var(--space-22) var(--space-18) 0;
-  font-family: var(--font-editorial);
-  font-size: var(--type-body-editorial-size);
-  line-height: var(--type-body-editorial-line);
-  color: var(--ink);
-}
-
-.cx-transcript-standfirst {
-  margin: 0 0 var(--space-26);
-  padding-bottom: var(--space-16);
-  border-bottom: var(--rule) solid var(--divider);
-  color: var(--ink-60);
-}
-.cx-transcript-standfirst b { color: var(--ink); }
-
-.cx-transcript-frames {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-26);
-}
-
-.cx-transcript-act {
-  font-family: var(--font-mono);
-  font-size: var(--type-eyebrow-size);
-  font-weight: var(--type-eyebrow-weight);
-  letter-spacing: var(--type-eyebrow-tracking);
-  text-transform: uppercase;
-  color: var(--ink-50);
-  margin: 0 0 var(--space-6);
-}
-
-.cx-transcript-heading {
-  font-family: var(--font-display);
-  font-size: var(--type-section-heading-size);
-  font-weight: var(--type-section-heading-weight);
-  line-height: var(--type-section-heading-line);
-  letter-spacing: var(--type-section-heading-tracking);
-  color: var(--ink);
-  margin: 0 0 var(--space-9);
-}
-
-.cx-transcript-line { margin: 0 0 var(--space-11); }
+.cx-transcript-note { font: 500 12.5px/1.4 var(--font-site-mono), ui-monospace, monospace; color: rgba(246, 244, 241, .55); }
+.cx-transcript-body { padding: 26px 4px 0; font-size: 17px; line-height: 1.65; color: rgba(246, 244, 241, .82); }
+.cx-transcript-standfirst { margin: 0 0 26px; padding-bottom: 18px; border-bottom: 1px solid rgba(255, 255, 255, .08); color: rgba(246, 244, 241, .62); }
+.cx-transcript-standfirst b { color: #f6f4f1; }
+.cx-transcript-frames { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 26px; }
+.cx-transcript-act { margin: 0 0 6px; font: 500 11.5px/1 var(--font-site-mono), ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: rgba(246, 244, 241, .45); }
+.cx-transcript-heading { margin: 0 0 8px; font: 650 20px/1.3 var(--font-site-sans), system-ui, sans-serif; letter-spacing: -.015em; color: #f6f4f1; }
+.cx-transcript-line { margin: 0 0 10px; }
 .cx-transcript-line:last-child { margin-bottom: 0; }
-
-@media (max-width: 768px) {
-  .cx-transcript { padding: var(--space-26) 0 var(--space-34); }
-  .cx-transcript-body { padding: var(--space-18) 0 0; }
-}

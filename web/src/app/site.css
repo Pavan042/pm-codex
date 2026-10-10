@@ -20,13 +20,14 @@
   background: var(--bg); color: var(--text); font-family: var(--sans);
   min-height: 100dvh; -webkit-font-smoothing: antialiased; color-scheme: dark;
 }
-.site *, .site *::before, .site *::after { box-sizing: border-box; }
-.site a { color: inherit; text-decoration: none; }
-.site h1, .site h2, .site h3, .site p { margin: 0; }
-.site h1, .site h2, .site h3 { text-wrap: balance; }
-.site img { display: block; max-width: 100%; }
-.site button, .site input { font: inherit; color: inherit; }
-.site :focus-visible { outline: 2px solid #8fb4ff; outline-offset: 3px; border-radius: 8px; }
+/* Resets at zero specificity (:where), so any component class beats them. */
+:where(.site) *, :where(.site) *::before, :where(.site) *::after { box-sizing: border-box; }
+:where(.site) a { color: inherit; text-decoration: none; }
+:where(.site) :where(h1, h2, h3, p) { margin: 0; }
+:where(.site) :where(h1, h2, h3) { text-wrap: balance; }
+:where(.site) img { display: block; max-width: 100%; }
+:where(.site) :where(button, input) { font: inherit; color: inherit; }
+:where(.site) :focus-visible { outline: 2px solid #8fb4ff; outline-offset: 3px; border-radius: 8px; }
 
 .s-wrap { max-width: 1240px; margin: 0 auto; padding: 0 32px; }
 @media (max-width: 767px) { .s-wrap { padding: 0 16px; } }
@@ -231,17 +232,6 @@
 .s-cat-hero h1 { font: 700 clamp(36px, 4.4vw, 54px)/1.05 var(--sans); letter-spacing: -.04em; }
 .s-cat-hero p { margin-top: 12px; color: var(--text-2); font-size: 17.5px; max-width: 54ch; }
 
-/* --------------------------------------------------------------- 404 */
-.s-nf { position: relative; overflow: hidden; border-radius: 22px; margin-top: 28px; min-height: 520px; display: flex; align-items: flex-end; isolation: isolate; }
-.s-nf > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; filter: brightness(.55) saturate(.8); }
-.s-nf::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(18,16,21,.92), rgba(18,16,21,.4) 60%, transparent); }
-.s-nf-copy { padding: 48px; max-width: 620px; }
-.s-nf-copy h1 { font: 700 clamp(34px, 4.4vw, 54px)/1.05 var(--sans); letter-spacing: -.035em; margin-top: 12px; }
-.s-nf-copy p { margin-top: 14px; color: var(--text-2); font-size: 17px; line-height: 1.55; }
-.s-nf-copy code { font: 400 14px/1 var(--mono); background: rgba(255,255,255,.1); padding: 3px 6px; border-radius: 5px; }
-.s-nf-fig { position: absolute; right: 8%; bottom: 0; height: 88%; z-index: -1; }
-.s-nf-fig img { height: 100%; width: auto; }
-@media (max-width: 767px) { .s-nf-copy { padding: 28px 22px; } .s-nf-fig { display: none; } }
 
 /* ------------------------------------------------- testimonials (tm-) */
 .site .tm-wrap { margin-top: 40px; columns: 3 300px; column-gap: 16px; }
@@ -263,3 +253,27 @@
 .site .tm-hero-quote { margin: 0; font: 500 18px/1.5 var(--sans); }
 .site .tm-hero-foot { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
 .site .tm-hero-flag { display: inline-block; margin-bottom: 10px; font: 700 11px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--loss); }
+
+/* ------------------------------------------------------------ 404 */
+/* One panel for both 404s: the empty office after hours, the narration note
+   from the player, and the way back in. See components/site/not-found-panel. */
+.s-nf { position: relative; isolation: isolate; overflow: hidden; margin-top: 28px; min-height: min(620px, calc(100dvh - 140px));
+  border-radius: 24px; background: #0b0a0d; box-shadow: inset 0 0 0 1px var(--line); }
+.s-nf-scene { object-fit: cover; z-index: -2; filter: saturate(.7) brightness(.62); }
+.s-nf::after { content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, rgba(11,10,13,.92) 0%, rgba(11,10,13,.6) 46%, rgba(11,10,13,.05) 78%); }
+.s-nf-maya { position: absolute; z-index: 0; right: 12%; bottom: 0; height: 74%; width: auto; max-width: none;
+  filter: drop-shadow(0 16px 18px rgba(0,0,0,.4)); }
+.s-nf-note { position: absolute; top: clamp(16px, 3vw, 32px); left: clamp(16px, 3vw, 32px); max-width: 340px; padding: 12px 16px;
+  border-radius: 12px; background: var(--note); color: var(--note-ink); font: 500 15.5px/1.45 var(--sans); box-shadow: 0 16px 36px -16px rgba(0,0,0,.6); }
+.s-nf-copy { position: absolute; z-index: 1; left: clamp(20px, 4vw, 56px); right: 20px; bottom: clamp(24px, 4vw, 56px); max-width: 600px; }
+.s-nf-copy h1 { font: 700 clamp(40px, 5.4vw, 72px)/1.02 var(--sans); letter-spacing: -.04em; }
+.s-nf-copy p { margin-top: 16px; max-width: 52ch; font-size: 17px; line-height: 1.55; color: var(--text-2); text-wrap: pretty; }
+.s-nf-copy code { font: 500 14px/1 var(--mono); padding: 3px 6px; border-radius: 6px; background: rgba(255,255,255,.12); color: var(--text); }
+.s-nf-copy .s-ctas { margin-top: 26px; }
+@media (max-width: 767px) {
+  .s-nf { min-height: 640px; }
+  .s-nf::after { background: linear-gradient(0deg, rgba(11,10,13,.96) 0%, rgba(11,10,13,.75) 50%, rgba(11,10,13,.1) 85%); }
+  .s-nf-maya { right: -2%; height: 56%; bottom: 34%; opacity: .55; }
+  .s-nf-copy h1 { font-size: 40px; }
+}

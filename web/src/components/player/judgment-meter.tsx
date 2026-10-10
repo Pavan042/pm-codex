@@ -1,11 +1,8 @@
 /**
- * The judgment meter — the story's standing, drawn on the paper.
+ * The judgment meter — the story's standing.
  *
- * The handoff is deliberate about this living OUTSIDE the artwork: everything
- * inside the 16:9 belongs to the fiction, and a meter inside the frame both
- * occluded the illustration and had no room for a scale. Below 1024px there is
- * no gutter to live in, so it collapses to a thin rail on the frame's inside
- * edge plus a pill in the top bar — same numbers, two presentations.
+ * The v5 player is full-screen, so the meter lives in the top bar as one pill
+ * (see `MeterPill`). The scale's maths is unchanged from the paper version.
  *
  * THE RAIL IS BIPOLAR. Zero sits wherever it falls between the lesson's low and
  * high, gains fill upward from it in amber, losses downward in coral. A rail
@@ -13,15 +10,15 @@
  * still: it cannot show a story going wrong, and going wrong is the middle act
  * of every lesson here.
  *
- * EVERY presentation reads one computed object. The gutter, the inline rail and
- * the top-bar pill used to each derive their own colours, and they disagreed:
+ * EVERY presentation reads one computed object. The old gutter, inline rail and
+ * top-bar pill used to each derive their own colours, and they disagreed:
  * eleven frames into lesson 1 the rail was amber for a gain while the number
  * beside it was greyed out as "unscored". Two questions are being asked — what
  * this frame DID (the rail) and where the meter STANDS (the number) — so
  * `computeMeter` answers both, once.
  */
 import type { MeterRange } from '@/lib/codex/judgment';
-import { railFraction, scaleMarks } from '@/lib/codex/judgment';
+import { railFraction } from '@/lib/codex/judgment';
 
 export type MeterState = {
   /** The displayed value: this frame's story meter plus the reader's bonus. */
@@ -156,77 +153,42 @@ function fillBox(m: MeterState): { bottom: number; height: number } {
   return { bottom: lo, height: Math.abs(m.at - m.zero) };
 }
 
-/** The desktop gutter: label, running value, rail, scale marks, reason line. */
-export function JudgmentGutter({ meter, range }: { meter: MeterState; range: MeterRange }) {
-  const marks = scaleMarks(range);
+/**
+ * The meter in the v5 player: one pill in the top bar.
+ *
+ * The full-screen player has no paper to put a gutter on, so the rail shrinks
+ * to a short bipolar track inside the pill: zero tick in the middle of the
+ * lesson's range, gains filling one way and losses the other. The chip under
+ * the pill is the move this frame made, and while a decision is open it shows
+ * the stake, dashed, exactly as the old rail did. (The reason clause now lives
+ * in the decision sheet's verdict, beside the reasoning it summarises.) Same `MeterState`, so every
+ * number here is the one `computeMeter` already settled.
+ *
+ * `key={meter.value}` on the number restarts its bump animation whenever the
+ * standing changes, which is the "the meter moving" motion BUILD.md allows.
+ */
+export function MeterPill({ meter }: { meter: MeterState }) {
   const box = fillBox(meter);
-
+  const shown = meter.value > 0 ? `+${meter.value}` : `${meter.value}`;
   return (
-    <div className="cx-gutter">
-      <div className="cx-gutter-label">Judgment</div>
-      <div className="cx-total" data-tone={meter.tone}>
-        {meter.value > 0 ? `+${meter.value}` : meter.value}
-      </div>
-
-      <div className="cx-rail">
-        <div className="cx-rail-track" />
-
-        {/* The zero line: the rail's only fixed landmark, so the reader can see
-            at a glance whether the story is above or below water. */}
-        <div className="cx-rail-zero" style={{ bottom: `${meter.zero * 100}%` }} />
-
-        <div
-          className="cx-rail-fill"
-          data-sign={meter.sign}
-          style={{ bottom: `${box.bottom * 100}%`, height: `${box.height * 100}%` }}
-        />
-
-        {meter.chip && (
-          <span
-            className="cx-delta-chip"
-            data-sign={meter.sign}
-            data-animate={meter.sign === 'pending' ? undefined : 'true'}
-            style={{ bottom: `${meter.chipAt * 100}%` }}
-          >
-            {meter.chip}
-          </span>
-        )}
-
-        <span className="cx-scale" style={{ top: 0 }}>+{marks.top}</span>
-        <span className="cx-scale" style={{ bottom: `${meter.zero * 100}%` }}>{marks.zero}</span>
-        <span className="cx-scale" style={{ bottom: 0 }}>{marks.bottom}</span>
-      </div>
-
-      {meter.reason && (
-        <p className="cx-reason" data-sign={meter.sign === 'loss' ? 'loss' : 'gain'}>
-          {meter.reason}
-        </p>
+    <div className="cx-meter" data-tone={meter.tone} data-sign={meter.sign}>
+      <span className="cx-meter-pill">
+        <svg className="cx-meter-bolt" viewBox="0 0 16 16" aria-hidden>
+          <path d="M9.2 1 3 9.1h4.3L6.6 15 13 6.8H8.6L9.2 1Z" fill="currentColor" />
+        </svg>
+        <span className="cx-meter-label">Judgment</span>
+        <span className="cx-meter-track" aria-hidden>
+          <span className="cx-meter-zero" style={{ left: `${meter.zero * 100}%` }} />
+          <i style={{ left: `${box.bottom * 100}%`, width: `${box.height * 100}%` }} />
+        </span>
+        <b className="cx-meter-value" key={meter.value}>{shown}</b>
+        <span className="sr-only"> judgment</span>
+      </span>
+      {meter.chip && (
+        <span className="cx-meter-chip" key={`${meter.chip}${meter.sign}`} aria-hidden>
+          {meter.chip}
+        </span>
       )}
     </div>
-  );
-}
-
-/** Below 1024px: a thin rail inside the frame's left edge. */
-export function InlineRail({ meter }: { meter: MeterState }) {
-  const box = fillBox(meter);
-  return (
-    <div className="cx-inline-rail" aria-hidden>
-      <span className="cx-inline-zero" style={{ bottom: `${meter.zero * 100}%` }} />
-      <i
-        data-sign={meter.sign}
-        style={{ bottom: `${box.bottom * 100}%`, height: `${box.height * 100}%` }}
-      />
-    </div>
-  );
-}
-
-/** ...and the running value as a pill in the mobile top bar. */
-export function TotalPill({ meter }: { meter: MeterState }) {
-  return (
-    <span className="cx-total-pill" data-tone={meter.tone} data-sign={meter.sign}>
-      <i />
-      {meter.value > 0 ? `+${meter.value}` : meter.value}
-      <span className="sr-only"> judgment</span>
-    </span>
   );
 }

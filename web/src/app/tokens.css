@@ -235,7 +235,7 @@
 
 /*
  * Breakpoints (media queries cannot read custom properties, so these are
- * written literally in player.css and home.css — change both if you change
+ * written literally in the CSS files — change them if you change
  * tokens.json):
  *   desktop: 1240px
  *   compact: 1024px

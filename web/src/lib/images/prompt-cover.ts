@@ -559,8 +559,9 @@ export const COVER_SUBJECT_MAX = 4000;
 /**
  * 768x432, the same 16:9 the scenes use.
  *
- * `.hm-card-art` is `aspect-ratio: 16 / 9` (components/home/home.css), so a 16:9
- * source fills the card with nothing cropped — which matters more on a centred
+ * (Written for the old 16:9 shelf card. The v5 library tile, `.s-tile` in
+ * app/site.css, is 16:11, so it trims a little off each side.) A 16:9
+ * source filled that card with nothing cropped — which matters more on a centred
  * subject than on a room, because a room survives losing its edges and a single
  * arrangement does not. fal takes this as `landscape_16_9` rather than as pixel
  * dimensions; the numbers are kept here because the card, the scenes and the
