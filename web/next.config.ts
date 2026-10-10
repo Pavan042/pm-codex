@@ -50,11 +50,19 @@ const nextConfig: NextConfig = {
      * `sizes` string, which is where the 256 rung earns its place: a cast cutout
      * in its 45vw column on a phone.
      *
-     * 768 is the ceiling because the source art IS 768 wide. The old config let
+     * 768 was the ceiling because the bucket art IS 768 wide. The old config let
      * `artSizes()` ask for 1180 and 1920; the optimiser never upscales, so it
      * returned the same 768 pixels each time under three different cache keys.
+     *
+     * 1344 was added in v5 (October 2026) for the illustrated scenes in
+     * web/public/art, which ship at 1344 and 768 (-sm). Without it the largest
+     * candidate was 768, so the loader served every room at 768 even on a large
+     * desktop, where the full-screen player shows it at ~1300 px: visibly soft.
+     * Bucket art is unaffected: ladderWidth() clamps a 1344 request to its 768
+     * rung, which is the same file it was getting. Nothing here is transformed
+     * at request time; both widths are static WebP files.
      */
-    deviceSizes: [384, 768],
+    deviceSizes: [384, 768, 1344],
     imageSizes: [256],
 
     /*

@@ -1,0 +1,32 @@
+[
+ {
+  "out": "scenes3/canteen-v3-s21.png",
+  "refs": [
+   "scenes2/office-desk-cluster.png"
+  ],
+  "w": 1344,
+  "h": 768,
+  "seed": 21,
+  "prompt": "Edit this room into a bright office canteen: replace the desks, monitors, keyboards and office chairs with two long wooden canteen tables with simple wooden chairs, replace the back wall with a long serving counter with a coffee machine and a few plates, and hang three pendant lights from the ceiling. The tables stand exactly where the desks stood, at the same height and size. Keep the exact same camera position, framing, scale, floor and flat illustration style as the reference image. No people at all. No text, no signs, no logos, no readable writing anywhere."
+ },
+ {
+  "out": "scenes3/canteen-v3-s34.png",
+  "refs": [
+   "scenes2/office-desk-cluster.png"
+  ],
+  "w": 1344,
+  "h": 768,
+  "seed": 34,
+  "prompt": "Edit this room into a bright office canteen: replace the desks, monitors, keyboards and office chairs with two long wooden canteen tables with simple wooden chairs, replace the back wall with a long serving counter with a coffee machine and a few plates, and hang three pendant lights from the ceiling. The tables stand exactly where the desks stood, at the same height and size. Keep the exact same camera position, framing, scale, floor and flat illustration style as the reference image. No people at all. No text, no signs, no logos, no readable writing anywhere."
+ },
+ {
+  "out": "scenes3/canteen-v3-s55.png",
+  "refs": [
+   "scenes2/office-desk-cluster.png"
+  ],
+  "w": 1344,
+  "h": 768,
+  "seed": 55,
+  "prompt": "Edit this room into a bright office canteen: replace the desks, monitors, keyboards and office chairs with two long wooden canteen tables with simple wooden chairs, replace the back wall with a long serving counter with a coffee machine and a few plates, and hang three pendant lights from the ceiling. The tables stand exactly where the desks stood, at the same height and size. Keep the exact same camera position, framing, scale, floor and flat illustration style as the reference image. No people at all. No text, no signs, no logos, no readable writing anywhere."
+ }
+]

@@ -40,6 +40,7 @@ import type {
 } from '@/lib/codex/types';
 import { DECISION_BONUS } from '@/lib/codex/judgment';
 import { REF_H, sceneFallback } from '@/lib/codex/scene-fallbacks';
+import { stageFor, type Stage } from '@/lib/codex/scene-stage';
 import { CAST_QUALITY, CUTOUT_W, CastLayer, isSingleSize } from './cast';
 
 /* ------------------------------------------------------------- artwork -- */
@@ -67,6 +68,11 @@ function roomOf(frame: CodexFrame): Artwork | null {
     fallbackKey: artwork.backdrop.key,
     focal: artwork.focal,
   };
+}
+
+/** The room's calibration: where people stand in it and how tall they are. */
+function stageOf(frame: CodexFrame) {
+  return stageFor(roomOf(frame)?.fallbackKey);
 }
 
 /** What the player keys the backdrop by: same room, same element. */
@@ -131,22 +137,45 @@ export function prefetchFrameArt(frame: CodexFrame | undefined) {
  * error. Eager and high priority: only the current frame is mounted, so this is
  * always the image the reader is looking at.
  */
-function StageArt({ artwork }: { artwork: Artwork; aspect: Aspect }) {
+function StageArt({ artwork, stage }: { artwork: Artwork; aspect: Aspect; stage?: Stage }) {
   const src = artwork.src16x9 ?? artwork.src9x16;
-  const focal = artwork.focal ?? { x: 0.5, y: 0.45 };
 
   if (src) {
+    /*
+     * The room is fitted by HEIGHT, inside a box with the art's own aspect,
+     * never cropped to cover. That is what lets the cast be sized in the
+     * image's coordinates (scene-stage.ts): on a wide screen the box is
+     * narrower than the stage and a blurred copy fills the sides, on a narrow
+     * one the box is wider and its sides are cropped evenly.
+     * Either way a desk and a person keep the same proportion.
+     */
     return (
-      <Image
-        src={src}
-        alt={artwork.alt}
-        fill
-        sizes={artSizes(false)}
-        quality={ART_QUALITY}
-        loading="eager"
-        fetchPriority="high"
-        style={{ objectFit: 'cover', objectPosition: `${focal.x * 100}% ${focal.y * 100}%` }}
-      />
+      <>
+        <Image
+          className="cx-room-fill"
+          src={src}
+          alt=""
+          aria-hidden
+          fill
+          sizes={artSizes(false)}
+          quality={ART_QUALITY}
+          loading="eager"
+        />
+        <div
+          className="cx-room-box"
+          style={{ '--origin': stage?.originY ?? 1, '--zoom': stage?.zoom ?? 1 } as React.CSSProperties}
+        >
+          <Image
+            src={src}
+            alt={artwork.alt}
+            fill
+            sizes={artSizes(false)}
+            quality={ART_QUALITY}
+            loading="eager"
+            fetchPriority="high"
+          />
+        </div>
+      </>
     );
   }
 
@@ -165,7 +194,9 @@ export function FrameBackdrop({ frame, aspect }: { frame: CodexFrame; aspect: As
   const room = roomOf(frame);
   return (
     <div className="cx-room" data-frame={frame.type}>
-      {room ? <StageArt artwork={room} aspect={aspect} /> : <div className="cx-room-fallback" />}
+      {room
+        ? <StageArt artwork={room} aspect={aspect} stage={stageOf(frame)} />
+        : <div className="cx-room-fallback" />}
     </div>
   );
 }
@@ -213,17 +244,19 @@ export type FrameProps = {
 };
 
 /** The lead, standing silent at the left while a sheet holds the right. */
-function SheetCast({ cast }: { cast?: CastFigure[] }) {
+function SheetCast({ cast, frame }: { cast?: CastFigure[]; frame: CodexFrame }) {
   const lead = cast?.[0];
   if (!lead) return null;
-  return <CastLayer cast={[{ ...lead, position: 'left', says: [] }]} />;
+  return <CastLayer stage={stageOf(frame)} cast={[{ ...lead, position: 'left', says: [] }]} />;
 }
 
 /** A single cutout from a frame's own artwork: the opening's and finish's lead. */
-function Lead({ artwork, position }: { artwork: Artwork; position: CastFigure['position'] }) {
+function Lead({ frame, position }: { frame: CodexFrame; position: CastFigure['position'] }) {
+  const { artwork } = frame;
   if (!artwork.cutout || !artwork.src16x9) return null;
   return (
     <CastLayer
+      stage={stageOf(frame)}
       cast={[{ member: 'lead', mood: '', position, url: artwork.src16x9, says: [] }]}
     />
   );
@@ -232,7 +265,7 @@ function Lead({ artwork, position }: { artwork: Artwork; position: CastFigure['p
 function Opening({ frame, lessonMeta, onAdvance }: { frame: OpeningFrame } & FrameProps) {
   return (
     <>
-      <div className="cx-opening-figure"><Lead artwork={frame.artwork} position="right" /></div>
+      <div className="cx-opening-figure"><Lead frame={frame} position="right" /></div>
       <div className="cx-cover">
         {frame.eyebrow && <span className="cx-tag" data-kind="topic">{frame.eyebrow}</span>}
         <h1 className="cx-cover-title">{frame.title}</h1>
@@ -251,7 +284,7 @@ function Opening({ frame, lessonMeta, onAdvance }: { frame: OpeningFrame } & Fra
 function Scene({ frame }: { frame: SceneFrame } & FrameProps) {
   return (
     <>
-      <CastLayer cast={frame.cast} />
+      <CastLayer stage={stageOf(frame)} cast={frame.cast} />
       <Narration bubbles={frame.bubbles} />
     </>
   );
@@ -261,7 +294,7 @@ function Evidence({ frame }: { frame: EvidenceFrame } & FrameProps) {
   const { dataCard } = frame;
   return (
     <>
-      <CastLayer cast={frame.cast} />
+      <CastLayer stage={stageOf(frame)} cast={frame.cast} />
       <Narration bubbles={frame.bubbles} />
       <div className="cx-device">
         <div className="cx-device-in">
@@ -316,7 +349,7 @@ function Decision({
 
   return (
     <>
-      <SheetCast cast={frame.cast} />
+      <SheetCast frame={frame} cast={frame.cast} />
       <aside className="cx-sheet" data-kind="decision" aria-label="Your call">
         <span className="cx-tag" data-kind="decision">{frame.eyebrow}</span>
         <h2 className="cx-sheet-title">{frame.question}</h2>
@@ -374,7 +407,7 @@ function Decision({
 function Principle({ frame }: { frame: PrincipleFrame } & FrameProps) {
   return (
     <>
-      <SheetCast cast={frame.cast} />
+      <SheetCast frame={frame} cast={frame.cast} />
       <aside className="cx-sheet" data-kind="principle" aria-label={frame.eyebrow}>
         <span className="cx-tag" data-kind="principle">{frame.eyebrow}</span>
         <h2 className="cx-sheet-title">{frame.heading}</h2>
@@ -389,7 +422,7 @@ function Principle({ frame }: { frame: PrincipleFrame } & FrameProps) {
 function Framework({ frame }: { frame: FrameworkFrame } & FrameProps) {
   return (
     <>
-      <SheetCast cast={frame.cast} />
+      <SheetCast frame={frame} cast={frame.cast} />
       <aside className="cx-sheet" data-kind="framework" aria-label={frame.eyebrow}>
         <span className="cx-tag" data-kind="framework">{frame.eyebrow}</span>
         <h2 className="cx-sheet-title">

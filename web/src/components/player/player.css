@@ -19,17 +19,17 @@
    ============================================================================ */
 
 /*
- * Cast-compositing defaults. The rules are inherited from the previous reader;
- * read the header of frames/cast.tsx before changing any of them.
+ * Cast compositing. Read the header of frames/cast.tsx before changing these.
  *
- *   --cx-fig-pct     figure height as a % of stage height
- *   --cx-fig-shrink  ONE shared factor per stage shape, never per image
- *   --fig-h          this cutout's height / the reference height, set on load
- *   --cx-fit         set by `declutter` when speech needs more headroom
+ *   --floor   where feet go, as a fraction of the ROOM image's height
+ *   --person  an adult's height, as a fraction of the room image's height
+ *             (both per room, lib/codex/scene-stage.ts, set on .cx-cast-layer)
+ *   --fig-h   this cutout's canvas height / the reference height, set on load
+ *
+ * The room is fitted to the stage by height, so "image height" and "stage
+ * height" are the same length and people scale with the furniture.
  */
 .cx-player {
-  --cx-fig-pct: 70%;
-  --cx-fig-shrink: 1;
   --cx-bubble-gap: 2.2%;
   /* cqw, not %: a percentage here resolves against the speaker, not the stage. */
   --cx-bubble-max: min(340px, 34cqw);
@@ -46,7 +46,9 @@
 }
 
 .cx-stage {
-  container: cx / inline-size;
+  /* size, not inline-size: the cast layer needs the stage's HEIGHT (cqh) to
+     match the room box's width. The stage has an explicit height, so this is safe. */
+  container: cx / size;
   position: relative;
   height: 100%;
   margin: 0 auto;
@@ -63,8 +65,18 @@
 
 /* ------------------------------------------------------------- the room -- */
 
-.cx-room { position: absolute; inset: 0; z-index: 0; }
-.cx-room img { transform: scale(1.02); }
+.cx-room { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+/* The room, fitted by height in a box with the art's aspect (see StageArt). */
+.cx-room-box { position: absolute; top: 0; bottom: 0; left: 50%; translate: -50% 0; aspect-ratio: 1344 / 768; }
+.cx-room-box img { object-fit: fill; }
+/* Each room scaled so its furniture matches the one fixed person size
+   (scene-stage.ts): up about its floor line, or down about its bottom edge. */
+.cx-room-box { scale: var(--zoom, 1); transform-origin: 50% calc(var(--origin, 1) * 100%); }
+/* A room scaled down leaves a strip above it; its top edge fades into the
+   blurred fill instead of showing as a hard line under the top bar. */
+.cx-room-box { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 7%); mask-image: linear-gradient(180deg, transparent 0, #000 7%); }
+/* Behind it, the same picture blurred: only seen where the screen is wider than the room. */
+.cx-room-fill { object-fit: cover; filter: blur(26px) brightness(.5) saturate(.9); transform: scale(1.12); }
 .cx-room-fallback { position: absolute; inset: 0; background: radial-gradient(90% 80% at 50% 40%, #2a2530, #121015); }
 /* A soft vignette, so the chrome and the notes always have contrast to sit on. */
 .cx-room::after {
@@ -93,12 +105,20 @@
 
 /* ------------------------------------------------------------- the cast -- */
 
-.cx-cast-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.cx-cast { position: absolute; bottom: 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.cx-cast-layer {
+  /* Exactly over the room box: positions like "left 14%" mean 14% of the ROOM,
+     so on an ultra-wide screen nobody stands in the blurred side band. */
+  position: absolute; top: 0; bottom: 0; left: 50%; translate: -50% 0;
+  width: min(100cqw, calc(100cqh * 1344 / 768));
+  z-index: 2; pointer-events: none;
+}
+/* The figure's box runs from the top of the stage down to the room's floor line,
+   so its feet land on --floor and percentages inside it are of that height. */
+.cx-cast { position: absolute; bottom: calc((1 - var(--floor, .84)) * 100%); height: calc(var(--floor, .84) * 100%); display: flex; align-items: flex-end; justify-content: center; }
 .cx-cast img {
   /* Scaled by HEIGHT only. Clamping against a pose's own width makes a
      character shrink when they raise their arms — see REF_W. */
-  height: calc(var(--fig-h, 1) * var(--cx-fig-pct) * var(--cx-fig-shrink) * var(--cx-fit, 1));
+  height: calc(var(--fig-h, 1) * var(--person, .58) / var(--floor, .84) * 100%);
   width: auto; max-width: none; display: block;
   filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .38));
 }
@@ -118,7 +138,7 @@
    --shift / --lift come from `declutter` in frames/cast.tsx. */
 .cx-cast-bubble {
   position: absolute;
-  bottom: calc(var(--fig-h, 1) * var(--cx-fig-pct) * var(--cx-fig-shrink) * var(--cx-fit, 1) + var(--cx-bubble-gap));
+  bottom: calc(var(--fig-h, 1) * var(--person, .58) / var(--floor, .84) * 100% + var(--cx-bubble-gap));
   left: 50%;
   translate: calc(-50% + var(--shift, 0px)) calc(-1 * var(--lift, 0px));
   width: max-content;
@@ -133,7 +153,8 @@
 }
 .cx-who { display: block; margin-bottom: 5px; font: 600 11px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: #8a8693; }
 .cx-cast-bubble[data-kind='thought'] { background: #f1eff9; font-style: italic; box-shadow: inset 0 0 0 1.5px #c9c4dc, 0 16px 36px -16px rgba(0, 0, 0, .6); }
-.cx-cast-bubble[data-kind='thought'] .cx-bubble-tail { display: none; }
+.cx-cast-bubble[data-kind='thought'] .cx-bubble-tail,
+.cx-cast-bubble[data-beside='true'] .cx-bubble-tail { display: none; }
 /* The tail cancels --shift, so it still points at the speaker. */
 .cx-bubble-tail {
   position: absolute; left: 50%; bottom: -6px; width: 14px; height: 14px;
@@ -395,7 +416,9 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .cx-room { animation: cx-fade 500ms var(--ease) both; }
-  .cx-room img { animation: cx-drift 9s linear both; }
+  /* Only the blurred fill drifts. Moving the room itself would change its
+     scale against the cast, which is exactly what the room box prevents. */
+  .cx-room-fill { animation: cx-drift 9s linear both; }
   .cx-cast { animation: cx-rise 520ms var(--ease) both; }
   .cx-cast + .cx-cast { animation-delay: 90ms; }
   .cx-cast-bubble { animation: cx-bubble 520ms var(--back) both; animation-delay: 240ms; }
@@ -408,7 +431,7 @@
   .cx-meter[data-sign='pending'] .cx-meter-chip { animation: none; }
 }
 @keyframes cx-fade { from { opacity: 0; } }
-@keyframes cx-drift { from { transform: scale(1.06); } to { transform: scale(1.02); } }
+@keyframes cx-drift { from { transform: scale(1.18); } to { transform: scale(1.12); } }
 @keyframes cx-rise { from { opacity: 0; translate: 0 14px; } }
 /* transform, not translate: the cover and the device card are positioned with
    `translate`, and animating that property would fight their centring. */
@@ -423,7 +446,7 @@
 /* ============================================================ the phone == */
 
 @container cx (max-width: 767px) {
-  .cx-layer { --cx-fig-pct: 56%; --cx-bubble-max: 66cqw; }
+  .cx-layer { --cx-bubble-max: 66cqw; }
   .cx-cast[data-pos='left'] { left: 1%; }
   .cx-cast[data-pos='right'] { right: 1%; }
   .cx-cast-bubble { font-size: 15px; padding: 11px 14px 12px; }
@@ -456,6 +479,18 @@
   .cx-hint { display: none; }
   .cx-nav { right: 12px; bottom: 14px; }
   .cx-navbtn { width: 50px; height: 50px; }
+}
+/*
+ * Portrait: the room and its people sit in the lower 76% of the screen, both by
+ * the same box, so scale is untouched. Fitted to the full height, heads landed
+ * under the top bar and speech had nowhere to go. The top of the screen shows
+ * the blurred fill, darkened, which is where narration and speech now read.
+ */
+@container cx (orientation: portrait) {
+  .cx-room-box { top: auto; height: 76%; }
+  .cx-cast-layer { top: auto; height: 76%; width: min(100cqw, calc(76cqh * 1344 / 768)); }
+  .cx-room-box::before { content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 14%; z-index: 1;
+    background: linear-gradient(180deg, rgba(11, 10, 13, .55), transparent); pointer-events: none; }
 }
 /* On a phone the opening's room needs a scrim from the bottom, not the side. */
 @container cx (max-width: 767px) {

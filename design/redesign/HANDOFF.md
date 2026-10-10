@@ -67,10 +67,26 @@ Branch: **`redesign-v5`** (local git, not on master). Dev server: `.claude/launc
 - WebP audit: all lesson art is static WebP in `/art`; optimizer bypassed by the custom
   loader; OG images built at build time.
 
+## Done in session 2, part 2: one character size everywhere
+
+- User ran the lesson-pass SQL; live DB verified to match it exactly (361 frames).
+- **Every character is the same size in every frame** (`PERSON` in
+  `web/src/lib/codex/scene-stage.ts`). Rooms are fitted to the people: the room image is fitted
+  to the stage by height, and each room is zoomed by `PERSON / person` (its measured adult
+  height). The per-frame "shrink to fit the speech" was removed; bubbles with no room above a
+  head move beside it. Portrait screens place room + cast in the lower 76%.
+- Redrawn at the right camera distance (free tier): `call` (edit of home-desk),
+  `meeting-room` (edit of office-desk-cluster), `whiteboard-wall`. Old PNGs in
+  `design/redesign/gen/scenes2-prev/`. Check any room with `tools/stage_check.py`.
+- `deviceSizes` gained 1344: scenes were being served at 768 px even on big desktops.
+  **Restart the dev server** to see it (the running one belongs to another session).
+
 ## Next, in order
 
-1. User runs `007-v5-lesson-pass.sql` in Supabase; then walk 3 to 4 lessons in the player
-   (decision position, hooks on cover and tiles, lesson 26 text).
+1. Redraw `canteen` (still the old wide shot at zoom 1.35): run
+   `python tools/cf_batch.py design/redesign/gen/scenes3d.json` once the daily allowance resets,
+   pick one, copy to `gen/scenes2/canteen.png`, run `tools/publish_art.py`, re-measure its entry in
+   `SCENE_ROOM`, and confirm with `tools/stage_check.py`.
 2. Validation from LESSON-REVIEW.md: 5-reader test; watch decision right-answer rate.
    Consider a glossary for churn / retention / cohort / proxy / activation / percentile.
 3. Small art fixes: a few covers contain stray words ("ON", "nothing"); Maya `determined`
