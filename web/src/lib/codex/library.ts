@@ -3,9 +3,12 @@
  * not already return, so they are fetched here rather than by loading 27 full
  * lesson documents to draw 27 cards.
  *
- *   the lesson's question  — the decision frame states the dilemma better than
- *                            anything else in the record, so the shelf card
- *                            borrows it. One query over quiz frames only.
+ *   the lesson's hook      — the spoiler-free standfirst on the title frame
+ *                            (v5). Before v5 the card borrowed the decision's
+ *                            question, which names the story's turn and so
+ *                            answered the call before the lesson was opened.
+ *                            The question stays the fallback.  One query over
+ *                            title and quiz frames only.
  *   the emotional swing    — how far the authored per-frame meter travels, low
  *                            to high. One query returning three small columns.
  *   shape / depth / topic  — already in the catalogue row; translated here.
@@ -18,7 +21,7 @@
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { listPublicLessons, listVolumes, type ReadOpts, type VolumeRow } from '@/lib/lessons';
 import { DECISION_BONUS } from './judgment';
-import { depthFromDifficulty, shapeFromArc } from './taxonomy';
+import { depthFromDifficulty, lessonMinutes, shapeFromArc } from './taxonomy';
 import type { Depth, Shape } from './types';
 
 export type ShelfLesson = {
@@ -100,16 +103,17 @@ export async function getLibraryIndex(opts: ReadOpts = {}): Promise<LibraryIndex
   const [rows, volumes, questions, kinds] = await Promise.all([
     listPublicLessons(opts.client),
     listVolumes(opts),
-    db.from('lesson_frames').select('lesson_id, payload').eq('kind', 'quiz'),
+    db.from('lesson_frames').select('lesson_id, kind, payload').in('kind', ['title', 'quiz']),
     db.from('lesson_frames').select('lesson_id, ordinal, meter'),
   ]);
 
   const questionByLesson = new Map<number, string>();
+  const hookByLesson = new Map<number, string>();
   for (const r of questions.data ?? []) {
-    const q = (r.payload as { question?: string } | null)?.question;
-    if (q && !questionByLesson.has(r.lesson_id as number)) {
-      questionByLesson.set(r.lesson_id as number, q);
-    }
+    const p = r.payload as { question?: string; standfirst?: string } | null;
+    const id = r.lesson_id as number;
+    if (r.kind === 'title' && p?.standfirst) hookByLesson.set(id, p.standfirst);
+    if (r.kind === 'quiz' && p?.question && !questionByLesson.has(id)) questionByLesson.set(id, p.question);
   }
 
   const metersByLesson = new Map<number, { ordinal: number; meter: number | null }[]>();
@@ -139,10 +143,9 @@ export async function getLibraryIndex(opts: ReadOpts = {}): Promise<LibraryIndex
     topic: r.moduleTitle ?? 'Value',
     shape: shapeFromArc(r.arcType),
     depth: depthFromDifficulty(r.difficulty),
-    question: questionByLesson.get(r.id) ?? r.premise,
-    // No lesson records its reading time, so it is estimated from length at the
-    // handoff's own rate — thirteen frames is about seven minutes.
-    minutes: Math.max(5, Math.round((r.frameCount / 13) * 7)),
+    question: hookByLesson.get(r.id) ?? questionByLesson.get(r.id) ?? r.premise,
+    // No lesson records its reading time; one shared estimate, see taxonomy.
+    minutes: lessonMinutes(r.frameCount),
     frameCount: r.frameCount,
     volumeNumber: r.volumeNumber,
     coverUrl: r.coverUrl,

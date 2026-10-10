@@ -45,6 +45,8 @@ export type FramePayload = {
   kicker?: string;
   title?: string;
   duration?: string;
+  /** Title frames: the spoiler-free hook on the cover and library tile (v5). */
+  standfirst?: string;
   body?: string[];
   citation?: string;
   name?: string;

@@ -21,7 +21,7 @@
  */
 import type { Frame, Lesson } from '@/lib/types';
 import { DECISION_BONUS, meterRange } from './judgment';
-import { depthFromDifficulty, shapeFromArc } from './taxonomy';
+import { depthFromDifficulty, lessonMinutes, shapeFromArc } from './taxonomy';
 import type {
   Act, Artwork, Bubble, CastFigure, CodexFrame, CodexLesson, DataRow,
 } from './types';
@@ -217,7 +217,11 @@ function adaptFrame(
         type: 'opening',
         eyebrow: p.kicker,
         title: p.title ?? input.lesson.title,
-        standfirst: input.lesson.premiseSituation ?? undefined,
+        // The authored hook, never the premise: `premise_situation` states the
+        // story's twist (it is a reviewer's line), and a cover that gives away
+        // the turn removes the prediction the decision depends on. The premise
+        // stays the fallback for a lesson nobody has written a hook for yet.
+        standfirst: p.standfirst ?? input.lesson.premiseSituation ?? undefined,
         cta: 'Begin',
         artwork,
       };
@@ -403,7 +407,7 @@ export function adaptLesson(input: AdaptInput): CodexLesson {
     question: decision?.type === 'decision' ? decision.question : lesson.premiseSituation,
     shape: shapeFromArc(lesson.arcType),
     depth: depthFromDifficulty(input.difficulty),
-    minutes: input.minutes ?? Math.max(5, Math.round(lesson.frames.length / 2)),
+    minutes: input.minutes ?? lessonMinutes(lesson.frames.length),
     meterRange: meterRange(scored),
     frames: scored,
   };

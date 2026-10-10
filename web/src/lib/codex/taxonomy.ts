@@ -46,6 +46,18 @@ export const TOPIC_ORDER: Topic[] = [
  * `--topic-{slug}-bg` / `--topic-{slug}-ink`. Returning a slug rather than a hex
  * keeps the rule that no component hardcodes a colour.
  */
+/**
+ * A lesson's reading time, estimated from its length.
+ *
+ * ONE formula for every surface. The homepage used thirteen frames to seven
+ * minutes and the player used two frames a minute, so lesson 1 read "9 min" on
+ * its tile and "8 min" on its own cover. The thirteen-to-seven rate is the
+ * design handoff's, so it is the one kept.
+ */
+export function lessonMinutes(frameCount: number): number {
+  return Math.max(5, Math.round((frameCount / 13) * 7));
+}
+
 export function topicSlug(topic: string | null | undefined): string {
   return (topic ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'value';
 }
