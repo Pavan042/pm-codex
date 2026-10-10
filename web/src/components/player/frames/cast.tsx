@@ -217,6 +217,7 @@ function placeSpeech(layer: HTMLElement, stageEl: Element, box: DOMRect) {
         // drops to just below the faces, over the shoulders, still above its
         // speaker. Covering a jacket is acceptable. Covering a face is not.
         const below = Math.max(...heads.map((h) => h.b)) + gap / 2;
+        el.dataset.beside = 'below';
         el.style.setProperty('--lift', `${lift - (below - rect.top)}px`);
       }
       rect = el.getBoundingClientRect();
@@ -234,6 +235,42 @@ function placeSpeech(layer: HTMLElement, stageEl: Element, box: DOMRect) {
       }
     }
     placed.push(rect);
+  }
+
+  // ---- order: every moved line, in the order spoken, never on a face ----
+  // Lines dropped beside their speakers (or below the faces) were placed one
+  // at a time, so a reply could land above the line it answers, or flow back
+  // onto a face. Lay the moved ones out again strictly in speech order: each
+  // goes as high as it may (the ceiling, or under the faces for 'below'), but
+  // never above an earlier line it overlaps, and if that lands it on a face it
+  // drops under the faces instead.
+  const faces = Array.from(layer.querySelectorAll<HTMLImageElement>('.cx-cast img')).map((img) => {
+    const r = img.getBoundingClientRect();
+    return { l: r.left + r.width * 0.2, r: r.right - r.width * 0.2, t: r.top, b: r.top + r.height * 0.3 };
+  });
+  const underFaces = Math.max(ceiling, ...faces.map((f) => f.b + gap / 2));
+  const onFace = (x: DOMRect, top: number) =>
+    faces.some((f) => x.left < f.r && x.right > f.l && top < f.b && top + x.height > f.t);
+  const laid: DOMRect[] = [];
+  for (const el of els) {
+    const r0 = el.getBoundingClientRect();
+    if (!el.dataset.beside) {
+      // An unmoved line is fine unless an earlier line it overlaps sits lower,
+      // which would put the reply first. Then it joins the moved ones.
+      const earlierBelow = laid.some((p) => r0.left < p.right && r0.right > p.left && p.top > r0.top);
+      if (!earlierBelow) { laid.push(r0); continue; }
+      el.dataset.beside = 'below';
+    }
+    const floorOf = (min: number) => laid.reduce(
+      (m, p) => (r0.left < p.right && r0.right > p.left ? Math.max(m, p.bottom + gap) : m), min);
+    let want = floorOf(el.dataset.beside === 'below' ? underFaces : ceiling);
+    if (onFace(r0, want)) {
+      el.dataset.beside = 'below';
+      want = floorOf(underFaces);
+    }
+    const lift = parseFloat(el.style.getPropertyValue('--lift')) || 0;
+    el.style.setProperty('--lift', `${lift - (want - r0.top)}px`);
+    laid.push(el.getBoundingClientRect());
   }
 }
 

@@ -154,7 +154,7 @@
 .cx-who { display: block; margin-bottom: 5px; font: 600 11px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: #8a8693; }
 .cx-cast-bubble[data-kind='thought'] { background: #f1eff9; font-style: italic; box-shadow: inset 0 0 0 1.5px #c9c4dc, 0 16px 36px -16px rgba(0, 0, 0, .6); }
 .cx-cast-bubble[data-kind='thought'] .cx-bubble-tail,
-.cx-cast-bubble[data-beside='true'] .cx-bubble-tail { display: none; }
+.cx-cast-bubble[data-beside] .cx-bubble-tail { display: none; }
 /* The tail cancels --shift, so it still points at the speaker. */
 .cx-bubble-tail {
   position: absolute; left: 50%; bottom: -6px; width: 14px; height: 14px;
