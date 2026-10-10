@@ -10,6 +10,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { assertFrameKind, type CastOnFrame, type Frame, type Lesson } from '@/lib/types';
+import { ART_CAST, ART_COVERS, ART_SCENES } from '@/lib/art-manifest';
+import { slugify } from '@/lib/seo';
 
 
 type DbFrame = {
@@ -208,7 +210,26 @@ export async function getLessonAssets(
         .filter((e): e is [string, string] => Boolean(e[1])),
     );
 
-  return { scenes: remap(scenePath), cast: remap(castPath) };
+  /*
+   * The illustrated set that ships inside the app wins over the bucket.
+   *
+   * Every key listed in ART_CAST / ART_SCENES has a redrawn image in
+   * web/public/art (see tools/publish_art.py); anything not listed keeps
+   * whatever the bucket has, so a lesson using a scene that has not been
+   * redrawn yet shows the old picture instead of a blank frame. Static files,
+   * so no proxy hop and no signing.
+   */
+  const scenesOut = remap(scenePath);
+  for (const key of sceneKeys) {
+    if (ART_SCENES.includes(key)) scenesOut[key] = `/art/scenes/${key}.webp`;
+  }
+  const castOut = remap(castPath);
+  for (const id of pairs) {
+    const [member, mood] = id.split('/');
+    if (ART_CAST[member]?.includes(mood)) castOut[id] = `/art/cast/${member}/${mood}.webp`;
+  }
+
+  return { scenes: scenesOut, cast: castOut };
 }
 
 /**
@@ -381,8 +402,13 @@ export async function listPublicLessons(
     // a lesson with its own cover still needs one for the moment before the
     // image has loaded — the gradient is what fills the card until then.
     r.coverSceneKey = c?.key ?? null;
-    // The lesson's own art wins; the opening scene is what it falls back to.
-    r.coverUrl = ownCovers.get(r.id) ?? c?.url ?? null;
+    // The illustrated cover that ships with the app wins (a transparent cutout,
+    // drawn on the topic colour by the tile); then the lesson's own bucket art;
+    // then its opening scene.
+    const slug = slugify(r.title as string);
+    r.coverUrl = ART_COVERS.includes(slug)
+      ? `/art/covers/${slug}.webp`
+      : (ownCovers.get(r.id) ?? c?.url ?? null);
   }
   return rows;
 }

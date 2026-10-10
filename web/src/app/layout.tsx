@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Bricolage_Grotesque, IBM_Plex_Mono, Newsreader } from 'next/font/google';
+import { Bricolage_Grotesque, Geist, Geist_Mono, IBM_Plex_Mono, Newsreader } from 'next/font/google';
 import { GoogleAnalytics } from '@next/third-parties/google';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
@@ -7,6 +7,7 @@ import { ReturnTracker } from '@/components/return-tracker';
 import { SITE_URL } from '@/lib/site';
 import { AUTHOR, SITE_NAME, SITE_TAGLINE } from '@/lib/seo';
 import './globals.css';
+import './site.css';
 
 /**
  * Three families, each with a job — the design handoff's type section.
@@ -40,6 +41,30 @@ const editorial = Newsreader({
   subsets: ['latin'],
   weight: ['400', '600'],
   style: ['normal', 'italic'],
+  display: 'swap',
+});
+
+/**
+ * The public site's two families, from the October 2026 redesign (v5).
+ *
+ *   Geist       display and UI, headings at 700, body at 400.
+ *   Geist Mono  figures and meta: lesson numbers, minutes, the meter.
+ *
+ * The three above stay because the CMS is still set in them. The public pages
+ * and the player read these through `--site-sans` / `--site-mono` (site.css),
+ * so the CMS does not change face.
+ */
+const siteSans = Geist({
+  variable: '--font-site-sans',
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  display: 'swap',
+});
+
+const siteMono = Geist_Mono({
+  variable: '--font-site-mono',
+  subsets: ['latin'],
+  weight: ['400', '500'],
   display: 'swap',
 });
 
@@ -168,9 +193,12 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
-      className={`${display.variable} ${mono.variable} ${editorial.variable} h-full antialiased`}
+      className={`${display.variable} ${mono.variable} ${editorial.variable} ${siteSans.variable} ${siteMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        {/* The first focusable thing on every page. Pages whose `main` carries
+            id="main" get a working jump past the navigation. */}
+        <a className="skip-link" href="#main">Skip to content</a>
         {children}
         <ReturnTracker />
         <Analytics />

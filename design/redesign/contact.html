@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codex Cast Contact Sheet</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600;700&family=Geist+Mono&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #121015; color: #f6f4f1; font: 400 15px/1.5 "Geist", system-ui, sans-serif; padding: 28px; }
+  h1 { font-size: 32px; letter-spacing: -.03em; margin: 0; }
+  .sub { color: rgba(246,244,241,.62); margin: 6px 0 0; max-width: 72ch; }
+  h2 { font-size: 22px; margin: 40px 0 0; } h2 span { font: 400 13px "Geist Mono", monospace; color: rgba(246,244,241,.5); margin-left: 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
+  figure { margin: 0; background: #fff; border-radius: 14px; overflow: hidden; }
+  figure img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: contain; background: #fff; }
+  figure figcaption { padding: 7px 10px; font: 400 12px "Geist Mono", monospace; color: #3a3640; background: #f1efea; }
+  figure.sig figcaption { background: #ffe9a3; color: #3a2c00; }
+  figure.missing img { opacity: .15; }
+  .scenes { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+  .scenes img { aspect-ratio: 16 / 9.14; object-fit: cover; }
+</style>
+</head>
+<body>
+  <h1>The Codex cast, illustrated</h1>
+  <p class="sub">Generated free on Cloudflare (FLUX.2 klein). Each expression was drawn from that person's master image, so the face and outfit carry across. Yellow labels are each person's signature expressions.</p>
+  <div id="cast"></div>
+  <h2>Scenes <span>lesson 01 backgrounds</span></h2>
+  <div class="grid scenes" id="scenes"></div>
+<script>
+  const SHARED = ["neutral", "happy", "think", "shock", "worried", "frustrated", "proud"];
+  const PEOPLE = {
+    maya: ["Product manager. Earnest, curious, makes the call.", ["eureka", "determined", "skeptical"]],
+    priya: ["Design lead. Composed. Asks why before what.", ["unimpressed", "approving", "listening"]],
+    sam: ["Commercial lead. Always sure. Sometimes right.", ["pitch", "shrug", "sheepish"]],
+    dev: ["Engineer. Dry. Asks the awkward question.", ["deadpan", "facepalm", "actually"]],
+  };
+  const fig = (src, label, sig) => `<figure class="${sig ? "sig" : ""}"><img src="${src}" alt="${label}" loading="lazy" onerror="this.parentElement.classList.add('missing')"><figcaption>${label}</figcaption></figure>`;
+  document.getElementById("cast").innerHTML = Object.entries(PEOPLE).map(([n, [line, sig]]) =>
+    `<h2>${n[0].toUpperCase() + n.slice(1)}<span>${line}</span></h2><div class="grid">${
+      SHARED.concat(sig).map(m => fig(`gen/cast/${n}/${m}.png`, m === "neutral" ? "master" : m, sig.includes(m))).join("")}</div>`).join("");
+  document.getElementById("scenes").innerHTML = ["office", "meeting", "desks", "evening", "board"].map(k => fig(`gen/scenes/${k}.png`, k)).join("");
+</script>
+</body>
+</html>

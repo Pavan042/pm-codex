@@ -35,6 +35,14 @@
 import { ART_PREFIX, ladderWidth, variantPath } from './ladder';
 
 export default function artLoader({ src, width }: { src: string; width: number }): string {
+  /*
+   * The illustrated set in web/public/art (tools/publish_art.py) ships two widths
+   * per scene: 1344 and a 768 `-sm` file. Phones and small tiles get the small
+   * one. Cast cutouts ship at one size and pass through.
+   */
+  if (src.startsWith('/art/scenes/') && width <= 768 && !src.endsWith('-sm.webp')) {
+    return src.replace(/\.webp$/, '-sm.webp');
+  }
   if (!src.startsWith(ART_PREFIX)) return src;
 
   const path = src.slice(ART_PREFIX.length);

@@ -71,8 +71,11 @@ export type CodexEvent =
   | { name: 'decision_commit'; lesson_id: number; option_id: string; correct: boolean;
       deliberation_ms: number; changed_mind: boolean }
   // ---- browsing ----
-  | { name: 'filter_apply'; filter_type: 'shape' | 'volume'; filter_value: string;
+  | { name: 'filter_apply'; filter_type: 'shape' | 'volume' | 'depth'; filter_value: string;
       result_count: number; surface: 'home' | 'catalogue' }
+  // The words typed are NOT sent: only how long the query was and what it found,
+  // which is enough to see whether searching works and when it finds nothing.
+  | { name: 'library_search'; query_length: number; result_count: number; surface: 'home' | 'catalogue' }
   | { name: 'shelf_reveal'; surface: 'home' | 'catalogue'; revealed_to: number; press_number: number }
   | { name: 'shelf_view_all'; filter_active: boolean }
   | { name: 'lesson_card_click'; lesson_id: number; position: number; surface: 'home' | 'catalogue' }

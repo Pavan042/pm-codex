@@ -1,0 +1,358 @@
+[
+ {
+  "out": "cast/sam/neutral.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/priya/neutral.png"
+  ],
+  "seed": 31,
+  "prompt": "A new, different character drawn in exactly the same illustration style, linework, shading and colour palette as the reference images, but do not copy their faces, hair or clothes. Full body character illustration of a single man standing alone, centered: Sam, a white commercial lead in his mid 30s, tall and broad-shouldered, fair skin, swept-up golden blond quiff, clean shaven, light blue oxford shirt with sleeves rolled up and an open collar, silver wristwatch, tan chinos with a brown leather belt, brown leather shoes. Over-confident beaming grin, relaxed stance, arms at his sides. Modern editorial vector-style illustration with clean confident linework and soft cel shading, warm muted palette, premium tech company art style. Plain white background, whole figure visible head to shoes, no text."
+ },
+ {
+  "out": "cast/dev/neutral.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/priya/neutral.png"
+  ],
+  "seed": 31,
+  "prompt": "A new, different character drawn in exactly the same illustration style, linework, shading and colour palette as the reference images, but do not copy their faces, hair or clothes. Full body character illustration of a single man standing alone, centered: Dev, a Black software engineer in his late 20s, lanky build, dark brown skin, short curly black hair, light stubble, forest green hoodie with white drawstrings, black over-ear headphones resting around his neck, dark blue jeans, white sneakers. Dry deadpan expression with half-lidded eyes, relaxed stance, arms at his sides. Modern editorial vector-style illustration with clean confident linework and soft cel shading, warm muted palette, premium tech company art style. Plain white background, whole figure visible head to shoes, no text."
+ },
+ {
+  "out": "cast/maya/happy.png",
+  "refs": [
+   "cast/maya/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same woman from the reference image, now laughing happily, one hand raised in a friendly wave, eyes closed in a big smile. Keep her face, skin tone, hair and every item of clothing exactly the same (round tortoiseshell glasses, dark hair in a top bun, coral sweater, blue lanyard with white badge, navy chinos, white sneakers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/maya/think.png",
+  "refs": [
+   "cast/maya/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same woman from the reference image, now thinking, one hand on the chin, eyes looking up and to the side, slightly puzzled. Keep her face, skin tone, hair and every item of clothing exactly the same (round tortoiseshell glasses, dark hair in a top bun, coral sweater, blue lanyard with white badge, navy chinos, white sneakers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/maya/shock.png",
+  "refs": [
+   "cast/maya/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same woman from the reference image, now shocked, both hands pressed against the cheeks, eyes wide open, mouth open in surprise. Keep her face, skin tone, hair and every item of clothing exactly the same (round tortoiseshell glasses, dark hair in a top bun, coral sweater, blue lanyard with white badge, navy chinos, white sneakers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/maya/worried.png",
+  "refs": [
+   "cast/maya/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same woman from the reference image, now worried, hands clasped together at the chest, eyebrows raised in the middle, anxious frown. Keep her face, skin tone, hair and every item of clothing exactly the same (round tortoiseshell glasses, dark hair in a top bun, coral sweater, blue lanyard with white badge, navy chinos, white sneakers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/maya/frustrated.png",
+  "refs": [
+   "cast/maya/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same woman from the reference image, now frustrated, one hand on the forehead, eyes squeezed, teeth gritted, the other hand in a fist. Keep her face, skin tone, hair and every item of clothing exactly the same (round tortoiseshell glasses, dark hair in a top bun, coral sweater, blue lanyard with white badge, navy chinos, white sneakers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/maya/proud.png",
+  "refs": [
+   "cast/maya/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same woman from the reference image, now proud and pleased, hands on the hips, chest out, confident closed-mouth smile. Keep her face, skin tone, hair and every item of clothing exactly the same (round tortoiseshell glasses, dark hair in a top bun, coral sweater, blue lanyard with white badge, navy chinos, white sneakers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/maya/eureka.png",
+  "refs": [
+   "cast/maya/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same woman from the reference image, now has a sudden idea, index finger pointing straight up, eyes bright and wide, excited open smile. Keep her face, skin tone, hair and every item of clothing exactly the same (round tortoiseshell glasses, dark hair in a top bun, coral sweater, blue lanyard with white badge, navy chinos, white sneakers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/maya/determined.png",
+  "refs": [
+   "cast/maya/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same woman from the reference image, now determined, both fists raised in front of the chest, focused resolute expression. Keep her face, skin tone, hair and every item of clothing exactly the same (round tortoiseshell glasses, dark hair in a top bun, coral sweater, blue lanyard with white badge, navy chinos, white sneakers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/maya/skeptical.png",
+  "refs": [
+   "cast/maya/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same woman from the reference image, now skeptical, one eyebrow raised, one hand on the hip, lips pressed to one side, unconvinced. Keep her face, skin tone, hair and every item of clothing exactly the same (round tortoiseshell glasses, dark hair in a top bun, coral sweater, blue lanyard with white badge, navy chinos, white sneakers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/priya/happy.png",
+  "refs": [
+   "cast/priya/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same woman from the reference image, now laughing happily, one hand raised in a friendly wave, eyes closed in a big smile. Keep her face, skin tone, hair and every item of clothing exactly the same (silver asymmetric bob, gold hoop earrings, plum blazer, cream blouse, gold brooch, black wide-leg trousers, black loafers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/priya/think.png",
+  "refs": [
+   "cast/priya/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same woman from the reference image, now thinking, one hand on the chin, eyes looking up and to the side, slightly puzzled. Keep her face, skin tone, hair and every item of clothing exactly the same (silver asymmetric bob, gold hoop earrings, plum blazer, cream blouse, gold brooch, black wide-leg trousers, black loafers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/priya/shock.png",
+  "refs": [
+   "cast/priya/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same woman from the reference image, now shocked, both hands pressed against the cheeks, eyes wide open, mouth open in surprise. Keep her face, skin tone, hair and every item of clothing exactly the same (silver asymmetric bob, gold hoop earrings, plum blazer, cream blouse, gold brooch, black wide-leg trousers, black loafers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/priya/worried.png",
+  "refs": [
+   "cast/priya/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same woman from the reference image, now worried, hands clasped together at the chest, eyebrows raised in the middle, anxious frown. Keep her face, skin tone, hair and every item of clothing exactly the same (silver asymmetric bob, gold hoop earrings, plum blazer, cream blouse, gold brooch, black wide-leg trousers, black loafers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/priya/frustrated.png",
+  "refs": [
+   "cast/priya/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same woman from the reference image, now frustrated, one hand on the forehead, eyes squeezed, teeth gritted, the other hand in a fist. Keep her face, skin tone, hair and every item of clothing exactly the same (silver asymmetric bob, gold hoop earrings, plum blazer, cream blouse, gold brooch, black wide-leg trousers, black loafers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/priya/proud.png",
+  "refs": [
+   "cast/priya/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same woman from the reference image, now proud and pleased, hands on the hips, chest out, confident closed-mouth smile. Keep her face, skin tone, hair and every item of clothing exactly the same (silver asymmetric bob, gold hoop earrings, plum blazer, cream blouse, gold brooch, black wide-leg trousers, black loafers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/priya/unimpressed.png",
+  "refs": [
+   "cast/priya/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same woman from the reference image, now unimpressed, arms crossed, one eyebrow raised, flat straight mouth, weight on one leg. Keep her face, skin tone, hair and every item of clothing exactly the same (silver asymmetric bob, gold hoop earrings, plum blazer, cream blouse, gold brooch, black wide-leg trousers, black loafers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/priya/approving.png",
+  "refs": [
+   "cast/priya/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same woman from the reference image, now approving, giving a thumbs up with one hand, warm closed-eye smile. Keep her face, skin tone, hair and every item of clothing exactly the same (silver asymmetric bob, gold hoop earrings, plum blazer, cream blouse, gold brooch, black wide-leg trousers, black loafers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/priya/listening.png",
+  "refs": [
+   "cast/priya/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same woman from the reference image, now listening attentively, head tilted slightly, hands loosely clasped in front, gentle interested smile. Keep her face, skin tone, hair and every item of clothing exactly the same (silver asymmetric bob, gold hoop earrings, plum blazer, cream blouse, gold brooch, black wide-leg trousers, black loafers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/sam/happy.png",
+  "refs": [
+   "cast/sam/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same man from the reference image, now laughing happily, one hand raised in a friendly wave, eyes closed in a big smile. Keep his face, skin tone, hair and every item of clothing exactly the same (blond swept-up quiff, light blue oxford shirt with rolled sleeves, silver watch, tan chinos, brown belt, brown shoes), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/sam/think.png",
+  "refs": [
+   "cast/sam/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same man from the reference image, now thinking, one hand on the chin, eyes looking up and to the side, slightly puzzled. Keep his face, skin tone, hair and every item of clothing exactly the same (blond swept-up quiff, light blue oxford shirt with rolled sleeves, silver watch, tan chinos, brown belt, brown shoes), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/sam/shock.png",
+  "refs": [
+   "cast/sam/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same man from the reference image, now shocked, both hands pressed against the cheeks, eyes wide open, mouth open in surprise. Keep his face, skin tone, hair and every item of clothing exactly the same (blond swept-up quiff, light blue oxford shirt with rolled sleeves, silver watch, tan chinos, brown belt, brown shoes), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/sam/worried.png",
+  "refs": [
+   "cast/sam/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same man from the reference image, now worried, hands clasped together at the chest, eyebrows raised in the middle, anxious frown. Keep his face, skin tone, hair and every item of clothing exactly the same (blond swept-up quiff, light blue oxford shirt with rolled sleeves, silver watch, tan chinos, brown belt, brown shoes), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/sam/frustrated.png",
+  "refs": [
+   "cast/sam/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same man from the reference image, now frustrated, one hand on the forehead, eyes squeezed, teeth gritted, the other hand in a fist. Keep his face, skin tone, hair and every item of clothing exactly the same (blond swept-up quiff, light blue oxford shirt with rolled sleeves, silver watch, tan chinos, brown belt, brown shoes), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/sam/proud.png",
+  "refs": [
+   "cast/sam/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same man from the reference image, now proud and pleased, hands on the hips, chest out, confident closed-mouth smile. Keep his face, skin tone, hair and every item of clothing exactly the same (blond swept-up quiff, light blue oxford shirt with rolled sleeves, silver watch, tan chinos, brown belt, brown shoes), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/sam/pitch.png",
+  "refs": [
+   "cast/sam/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same man from the reference image, now pitching an idea, both hands making finger guns pointing forward, winking, huge grin, leaning in. Keep his face, skin tone, hair and every item of clothing exactly the same (blond swept-up quiff, light blue oxford shirt with rolled sleeves, silver watch, tan chinos, brown belt, brown shoes), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/sam/shrug.png",
+  "refs": [
+   "cast/sam/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same man from the reference image, now shrugging, both palms turned up at shoulder height, eyebrows raised, awkward half smile. Keep his face, skin tone, hair and every item of clothing exactly the same (blond swept-up quiff, light blue oxford shirt with rolled sleeves, silver watch, tan chinos, brown belt, brown shoes), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/sam/sheepish.png",
+  "refs": [
+   "cast/sam/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same man from the reference image, now sheepish and embarrassed, one hand rubbing the back of the head, awkward toothy smile, blushing. Keep his face, skin tone, hair and every item of clothing exactly the same (blond swept-up quiff, light blue oxford shirt with rolled sleeves, silver watch, tan chinos, brown belt, brown shoes), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/dev/happy.png",
+  "refs": [
+   "cast/dev/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same man from the reference image, now laughing happily, one hand raised in a friendly wave, eyes closed in a big smile. Keep his face, skin tone, hair and every item of clothing exactly the same (short curly black hair, stubble, forest green hoodie with white drawstrings, black headphones around his neck, dark blue jeans, white sneakers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/dev/think.png",
+  "refs": [
+   "cast/dev/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same man from the reference image, now thinking, one hand on the chin, eyes looking up and to the side, slightly puzzled. Keep his face, skin tone, hair and every item of clothing exactly the same (short curly black hair, stubble, forest green hoodie with white drawstrings, black headphones around his neck, dark blue jeans, white sneakers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/dev/shock.png",
+  "refs": [
+   "cast/dev/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same man from the reference image, now shocked, both hands pressed against the cheeks, eyes wide open, mouth open in surprise. Keep his face, skin tone, hair and every item of clothing exactly the same (short curly black hair, stubble, forest green hoodie with white drawstrings, black headphones around his neck, dark blue jeans, white sneakers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/dev/worried.png",
+  "refs": [
+   "cast/dev/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same man from the reference image, now worried, hands clasped together at the chest, eyebrows raised in the middle, anxious frown. Keep his face, skin tone, hair and every item of clothing exactly the same (short curly black hair, stubble, forest green hoodie with white drawstrings, black headphones around his neck, dark blue jeans, white sneakers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/dev/frustrated.png",
+  "refs": [
+   "cast/dev/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same man from the reference image, now frustrated, one hand on the forehead, eyes squeezed, teeth gritted, the other hand in a fist. Keep his face, skin tone, hair and every item of clothing exactly the same (short curly black hair, stubble, forest green hoodie with white drawstrings, black headphones around his neck, dark blue jeans, white sneakers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/dev/proud.png",
+  "refs": [
+   "cast/dev/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same man from the reference image, now proud and pleased, hands on the hips, chest out, confident closed-mouth smile. Keep his face, skin tone, hair and every item of clothing exactly the same (short curly black hair, stubble, forest green hoodie with white drawstrings, black headphones around his neck, dark blue jeans, white sneakers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/dev/deadpan.png",
+  "refs": [
+   "cast/dev/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same man from the reference image, now completely deadpan, half-lidded unimpressed eyes, flat mouth, hands in the hoodie pocket. Keep his face, skin tone, hair and every item of clothing exactly the same (short curly black hair, stubble, forest green hoodie with white drawstrings, black headphones around his neck, dark blue jeans, white sneakers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/dev/facepalm.png",
+  "refs": [
+   "cast/dev/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same man from the reference image, now facepalming, one hand covering the eyes and forehead, head tilted down, sighing. Keep his face, skin tone, hair and every item of clothing exactly the same (short curly black hair, stubble, forest green hoodie with white drawstrings, black headphones around his neck, dark blue jeans, white sneakers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "cast/dev/actually.png",
+  "refs": [
+   "cast/dev/neutral.png"
+  ],
+  "seed": 5,
+  "prompt": "The same man from the reference image, now making a 'well, actually' point, index finger raised beside the face, eyes closed, smug little smile. Keep his face, skin tone, hair and every item of clothing exactly the same (short curly black hair, stubble, forest green hoodie with white drawstrings, black headphones around his neck, dark blue jeans, white sneakers), same illustration style, full body visible head to shoes, centered, plain white background, no text."
+ },
+ {
+  "out": "scenes/office.png",
+  "refs": [
+   "cast/maya/neutral.png"
+  ],
+  "w": 1344,
+  "h": 768,
+  "seed": 9,
+  "prompt": "A wide interior background illustration of an empty bright open-plan office with large windows and a soft city skyline, rows of desks with monitors, green plants, pendant lamps. No people at all. Drawn in exactly the same illustration style, clean linework, soft cel shading and warm muted palette as the reference image, but do not include the person. Eye-level view with the floor visible across the lower third. No text, no signs, no logos, no readable writing anywhere."
+ },
+ {
+  "out": "scenes/meeting.png",
+  "refs": [
+   "cast/maya/neutral.png"
+  ],
+  "w": 1344,
+  "h": 768,
+  "seed": 9,
+  "prompt": "A wide interior background illustration of an empty glass-walled meeting room with a long wooden table, office chairs, and a wall screen showing a simple rising line chart with no words. No people at all. Drawn in exactly the same illustration style, clean linework, soft cel shading and warm muted palette as the reference image, but do not include the person. Eye-level view with the floor visible across the lower third. No text, no signs, no logos, no readable writing anywhere."
+ },
+ {
+  "out": "scenes/desks.png",
+  "refs": [
+   "cast/maya/neutral.png"
+  ],
+  "w": 1344,
+  "h": 768,
+  "seed": 9,
+  "prompt": "A wide interior background illustration of an empty cluster of four office desks with monitors, a laptop, coffee mugs and potted plants, warm afternoon light. No people at all. Drawn in exactly the same illustration style, clean linework, soft cel shading and warm muted palette as the reference image, but do not include the person. Eye-level view with the floor visible across the lower third. No text, no signs, no logos, no readable writing anywhere."
+ },
+ {
+  "out": "scenes/evening.png",
+  "refs": [
+   "cast/maya/neutral.png"
+  ],
+  "w": 1344,
+  "h": 768,
+  "seed": 9,
+  "prompt": "A wide interior background illustration of the same open-plan office empty at night, a single warm desk lamp glowing, deep blue dusk and city lights through the windows. No people at all. Drawn in exactly the same illustration style, clean linework, soft cel shading and warm muted palette as the reference image, but do not include the person. Eye-level view with the floor visible across the lower third. No text, no signs, no logos, no readable writing anywhere."
+ },
+ {
+  "out": "scenes/board.png",
+  "refs": [
+   "cast/maya/neutral.png"
+  ],
+  "w": 1344,
+  "h": 768,
+  "seed": 9,
+  "prompt": "A wide interior background illustration of an empty corner of an office with a large whiteboard covered in sticky notes, arrows and simple boxes without any words, a small round table. No people at all. Drawn in exactly the same illustration style, clean linework, soft cel shading and warm muted palette as the reference image, but do not include the person. Eye-level view with the floor visible across the lower third. No text, no signs, no logos, no readable writing anywhere."
+ }
+]

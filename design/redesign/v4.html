@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PM Codex Redesign v4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css">
+<style>
+/* =====================================================================
+   THE PM CODEX v3. Benchmarked against growth.design. Mockup, not the build.
+   ===================================================================== */
+:root {
+  --bg: #121015; --bg-2: #18161c; --surface: #1f1d24; --surface-2: #29262f;
+  --line: rgba(255,255,255,.08); --line-2: rgba(255,255,255,.14);
+  --text: #f6f4f1; --text-2: rgba(246,244,241,.66); --text-3: rgba(246,244,241,.44);
+  --cta: #ffd43b; --cta-ink: #1c1606; --gain: #3ccf91; --loss: #ff6b57;
+  --note: #fff1a8; --note-ink: #2a2205;
+  --sans: "Geist", system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, monospace;
+  --ease: cubic-bezier(.22, 1, .36, 1); --back: cubic-bezier(.34, 1.56, .64, 1);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 16px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+p, h1, h2, h3, figure { margin: 0; }
+h1, h2, h3 { text-wrap: balance; }
+img { display: block; max-width: 100%; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid #8fb4ff; outline-offset: 3px; border-radius: 8px; }
+
+.mk-bar { position: sticky; top: 0; z-index: 90; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 8px 16px; background: #000; border-bottom: 1px solid #222; font: 500 12px/1 var(--mono); color: #aaa; }
+.mk-bar b { color: var(--cta); font-weight: 500; margin-right: 8px; }
+.mk-tab { padding: 7px 11px; border-radius: 6px; border: 1px solid #333; background: none; cursor: pointer; color: #ccc; }
+.mk-tab[aria-pressed="true"] { background: #fff; color: #000; border-color: #fff; }
+.screen { display: none; } .screen[data-on] { display: block; }
+.embed .mk-bar { display: none; }
+
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 32px; }
+@media (max-width: 767px) { .wrap { padding: 0 16px; } }
+.label { font: 600 11.5px/1 var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--text-3); }
+
+.btn { display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; padding: 13px 20px; border-radius: 10px; font: 600 15px/1 var(--sans); cursor: pointer; border: 0;
+  transition: transform 260ms var(--back), background-color 200ms, box-shadow 260ms var(--ease); }
+.btn:active { transform: scale(.97); }
+.btn-cta { background: var(--cta); color: var(--cta-ink); box-shadow: 0 8px 24px -10px rgba(255,212,59,.6), inset 0 -2px 0 rgba(0,0,0,.12); }
+.btn-cta:hover { transform: translateY(-2px); box-shadow: 0 14px 32px -12px rgba(255,212,59,.75), inset 0 -2px 0 rgba(0,0,0,.12); }
+.btn-ghost { background: rgba(255,255,255,.08); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); }
+.btn-ghost:hover { background: rgba(255,255,255,.13); }
+.btn-sm { padding: 10px 15px; font-size: 14px; border-radius: 9px; }
+
+/* nav */
+.nav { position: sticky; top: 0; z-index: 40; background: rgba(18,16,21,.72); backdrop-filter: blur(16px) saturate(160%); -webkit-backdrop-filter: blur(16px) saturate(160%); border-bottom: 1px solid var(--line); }
+.mk-on .nav { top: 41px; }
+.nav-in { height: 64px; display: flex; align-items: center; gap: 28px; }
+.brand { display: flex; align-items: center; gap: 10px; font: 700 16px/1 var(--sans); letter-spacing: -.01em; }
+.faces { display: flex; }
+.faces span { width: 30px; height: 30px; border-radius: 50%; overflow: hidden; background: #3a3542; box-shadow: 0 0 0 2px var(--bg); }
+.faces span + span { margin-left: -9px; }
+.faces img { width: 100%; height: auto; transform: scale(2.6) translateY(31%); }
+.nav-links { display: flex; gap: 4px; }
+.nav-links a { padding: 9px 12px; border-radius: 8px; font: 500 14.5px/1 var(--sans); color: var(--text-2); transition: color 160ms, background-color 160ms; }
+.nav-links a:hover { color: var(--text); background: rgba(255,255,255,.06); }
+.nav-links a[aria-current] { color: var(--text); background: rgba(255,255,255,.06); }
+.nav-sp { flex: 1; }
+@media (max-width: 767px) { .nav-links .wide { display: none; } .nav-in { gap: 12px; } .brand .word { display: none; } }
+
+/* hero */
+.hero { position: relative; overflow: hidden; isolation: isolate; }
+.hero::before { content: ""; position: absolute; z-index: -1; inset: -20% -10% 0 -10%;
+  background: radial-gradient(40% 50% at 70% 55%, rgba(255,140,60,.36), transparent 70%), radial-gradient(28% 38% at 82% 38%, rgba(80,110,255,.28), transparent 70%); }
+.hero-in { display: grid; grid-template-columns: 1.02fr 1fr; gap: 40px; align-items: center; min-height: min(640px, calc(100dvh - 105px)); padding: 48px 0 56px; }
+.hero h1 { margin-top: 18px; font: 700 clamp(40px, 5vw, 64px)/1.02 var(--sans); letter-spacing: -.04em; }
+.hero h1 em { font-style: normal; background: linear-gradient(92deg, #ffd43b, #ff9a4d); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero .lede { margin-top: 20px; font-size: 18.5px; color: var(--text-2); max-width: 44ch; text-wrap: pretty; }
+.hero .ctas { display: flex; gap: 12px; margin-top: 32px; flex-wrap: wrap; }
+.proof { display: flex; gap: 22px; margin-top: 36px; color: var(--text-3); font-size: 14px; flex-wrap: wrap; }
+.proof b { color: var(--text); font-weight: 600; }
+.stage { position: relative; height: 520px; }
+.floor { position: absolute; left: 4%; right: 4%; bottom: 46px; height: 70px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,170,90,.32), transparent); }
+.cast-fig { position: absolute; bottom: 64px; filter: drop-shadow(0 18px 18px rgba(0,0,0,.35)); }
+.f-maya { left: 24%; height: 80%; z-index: 3; }
+.f-priya { left: 50%; height: 74%; z-index: 2; }
+.f-dev { left: 4%; height: 70%; z-index: 1; filter: drop-shadow(0 18px 18px rgba(0,0,0,.35)) brightness(.72); }
+.f-sam { right: 0; height: 77%; z-index: 1; filter: drop-shadow(0 18px 18px rgba(0,0,0,.35)) brightness(.72); }
+.say { position: absolute; z-index: 5; max-width: 250px; padding: 12px 15px; border-radius: 16px; background: #fff; color: #15131a; font: 500 14.5px/1.38 var(--sans); box-shadow: 0 12px 30px -10px rgba(0,0,0,.5); }
+.say::after { content: ""; position: absolute; bottom: -6px; left: 30px; width: 14px; height: 14px; background: #fff; transform: rotate(45deg); border-radius: 3px; }
+.say.s1 { top: 3%; left: 6%; } .say.s2 { top: 18%; right: 0; } .say.s2::after { left: auto; right: 40px; }
+.play { position: absolute; z-index: 6; left: 50%; bottom: 0; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 10px 18px 10px 10px; border-radius: 16px;
+  background: rgba(31,29,36,.8); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px var(--line-2), 0 20px 40px -18px rgba(0,0,0,.7); white-space: nowrap; transition: translate 300ms var(--back); }
+.play:hover { translate: 0 -3px; }
+.play > i { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--cta); color: var(--cta-ink); font-size: 18px; }
+.play b { display: block; font: 600 15px/1.2 var(--sans); }
+.play span span { font: 400 13px/1.2 var(--sans); color: var(--text-3); }
+@media (prefers-reduced-motion: no-preference) {
+  .up { animation: up 900ms var(--ease) both; animation-delay: calc(var(--i, 0) * 80ms); }
+  @keyframes up { from { opacity: 0; transform: translateY(16px); } }
+  .pop { animation: pop 700ms var(--back) both; animation-delay: calc(var(--i, 0) * 120ms + 300ms); }
+  @keyframes pop { from { opacity: 0; transform: scale(.7) translateY(10px); } }
+}
+@media (max-width: 1023px) { .hero-in { grid-template-columns: 1fr; min-height: 0; } .stage { height: 440px; } }
+@media (max-width: 560px) { .stage { height: 380px; } .say { max-width: 190px; font-size: 13px; } .f-dev, .f-sam { display: none; } .f-maya { left: 8%; } .f-priya { left: 50%; } }
+
+/* library */
+.lib { display: grid; grid-template-columns: 216px 1fr; gap: 32px; padding: 24px 0 0; }
+.side { position: sticky; top: 92px; align-self: start; display: grid; gap: 20px; }
+.mk-on .side { top: 133px; }
+.search { position: relative; }
+.search i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-3); font-size: 15px; }
+.search input { width: 100%; padding: 11px 12px 11px 36px; border-radius: 10px; border: 0; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2); font-size: 14.5px; }
+.search input::placeholder { color: var(--text-3); }
+.search input:focus { outline: none; box-shadow: inset 0 0 0 1.5px var(--cta); }
+.group { display: grid; gap: 3px; }
+.group .label { margin: 0 0 6px 4px; }
+.fbtn { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 9px 10px; border-radius: 9px; border: 0; background: none; cursor: pointer; color: var(--text-2); font: 500 14.5px/1 var(--sans); transition: background-color 160ms, color 160ms; }
+.fbtn i { font-size: 16px; color: var(--text-3); transition: color 160ms; }
+.fbtn em { margin-left: auto; font: 400 12px/1 var(--mono); font-style: normal; color: var(--text-3); }
+.fbtn:hover { background: rgba(255,255,255,.05); color: var(--text); }
+.fbtn[aria-pressed="true"] { background: rgba(255,212,59,.12); color: var(--cta); }
+.fbtn[aria-pressed="true"] i, .fbtn[aria-pressed="true"] em { color: var(--cta); }
+.lib-main { min-width: 0; }
+.lib-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.lib-head h2 { font: 700 26px/1.1 var(--sans); letter-spacing: -.025em; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+@media (max-width: 1023px) { .lib { grid-template-columns: 1fr; } .side { position: static; }
+  .group.shapes { display: flex; overflow-x: auto; gap: 6px; scrollbar-width: none; } .group.shapes .label, .group.depth { display: none; }
+  .group.shapes .fbtn { width: auto; white-space: nowrap; background: var(--surface); } .tiles { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .tiles { grid-template-columns: 1fr 1fr; gap: 10px; } .tile-title { font-size: 13px; left: 8px; right: 8px; bottom: 9px; } .tile-num { top: 7px; left: 7px; } }
+
+/* the tile: leans toward the pointer, lifts, and the lesson's lead character pops out */
+.tile { --rx: 0deg; --ry: 0deg; position: relative; display: block; aspect-ratio: 16 / 10; perspective: 900px; }
+.tile-face { position: absolute; inset: 0; border-radius: 14px; overflow: hidden; background: var(--c);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform 500ms var(--ease), box-shadow 450ms var(--ease); }
+.tile:hover { z-index: 5; }
+.tile:hover .tile-face { transform: rotateX(var(--rx)) rotateY(var(--ry)) scale(1.05); transition: transform 140ms linear, box-shadow 450ms var(--ease);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.2), 0 30px 60px -20px rgba(0,0,0,.85); }
+.tile-art { position: absolute; inset: 0; transition: transform 500ms var(--back), opacity 400ms; }
+.tile-art svg { width: 100%; height: 100%; display: block; }
+.tile:hover .tile-art { transform: translateY(-20%) scale(.7); opacity: .35; }
+.tile-face::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 38%, rgba(0,0,0,.1) 52%, rgba(0,0,0,.68)); opacity: .85; transition: opacity 300ms; }
+.tile:hover .tile-face::after { opacity: 1; }
+.tile-title { position: absolute; z-index: 2; left: 14px; right: 14px; bottom: 13px; text-align: center; font: 600 15px/1.25 var(--sans); color: rgba(255,255,255,.94); transition: opacity 200ms, transform 300ms var(--ease); text-shadow: 0 1px 8px rgba(0,0,0,.4); }
+.tile:hover .tile-title { opacity: 0; transform: translateY(6px); }
+.tile-num { position: absolute; z-index: 2; top: 11px; left: 12px; font: 500 11.5px/1 var(--mono); color: rgba(255,255,255,.75); background: rgba(0,0,0,.2); padding: 5px 7px; border-radius: 6px; }
+.tile-new { position: absolute; z-index: 2; top: 11px; right: 12px; font: 700 10.5px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; background: var(--cta); color: var(--cta-ink); padding: 5px 7px; border-radius: 6px; }
+.tile-more { position: absolute; z-index: 3; left: 16px; right: 16px; bottom: 14px; display: grid; justify-items: center; gap: 7px; text-align: center; opacity: 0; transform: translateY(10px); transition: opacity 260ms, transform 400ms var(--back); }
+.tile:hover .tile-more { opacity: 1; transform: none; transition-delay: 60ms; }
+.tile-more .tag { font: 700 10px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.85); background: rgba(0,0,0,.25); padding: 4px 7px; border-radius: 5px; }
+.tile-more p { font: 500 14px/1.3 var(--sans); color: #fff; text-wrap: balance; text-shadow: 0 1px 10px rgba(0,0,0,.6); }
+.tile-more .m { font: 400 12px/1 var(--mono); color: rgba(255,255,255,.65); display: flex; gap: 6px; align-items: center; }
+.tile-who { position: absolute; z-index: 6; left: 50%; bottom: 46%; height: 70%; transform: translate(-50%, 30%) scale(.3); opacity: 0; transform-origin: bottom center; pointer-events: none;
+  transition: transform 480ms var(--back), opacity 220ms; filter: drop-shadow(0 10px 12px rgba(0,0,0,.5)); }
+.tile:hover .tile-who { transform: translate(-50%, 0) scale(1); opacity: 1; }
+@media (hover: none) { .tile-who, .tile-more { display: none; } }
+.empty { grid-column: 1 / -1; padding: 64px 24px; text-align: center; border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.empty b { display: block; font: 600 18px/1.3 var(--sans); } .empty p { color: var(--text-2); margin-top: 6px; }
+.lib-more { display: flex; justify-content: center; margin-top: 28px; }
+
+/* sections */
+.sec { padding-top: 136px; }
+@media (max-width: 767px) { .sec { padding-top: 88px; } }
+.sec-h { font: 700 clamp(30px, 3.6vw, 44px)/1.08 var(--sans); letter-spacing: -.035em; max-width: 20ch; }
+.sec-p { margin-top: 14px; font-size: 17.5px; color: var(--text-2); max-width: 56ch; }
+.how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 40px; }
+.beat { border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+.beat-art { position: relative; aspect-ratio: 16 / 10; overflow: hidden; }
+.beat-art .sc { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(.85) brightness(.8); }
+.beat-art .w { position: absolute; bottom: 0; height: 82%; }
+.beat-art .cap { position: absolute; top: 12px; left: 12px; right: 12px; background: var(--note); color: var(--note-ink); font: 500 13px/1.4 var(--sans); padding: 9px 11px; border-radius: 8px; box-shadow: 0 6px 18px -8px rgba(0,0,0,.6); }
+.beat-body { padding: 18px 20px 22px; }
+.beat-body b { display: flex; align-items: center; gap: 8px; font: 600 17px/1.3 var(--sans); }
+.beat-body b i { color: var(--cta); }
+.beat-body p { margin-top: 6px; color: var(--text-2); font-size: 15px; }
+.beat.call .beat-art { background: radial-gradient(80% 90% at 50% 100%, rgba(255,212,59,.2), transparent), var(--surface-2); display: grid; place-content: center; gap: 8px; padding: 18px; }
+.mini-opt { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px var(--line-2); font: 500 13.5px/1.3 var(--sans); min-width: 250px; }
+.mini-opt b { font: 500 12px/1 var(--mono); color: var(--text-3); }
+.mini-opt.on { background: rgba(60,207,145,.14); box-shadow: inset 0 0 0 1.5px var(--gain); } .mini-opt.on b { color: var(--gain); }
+@media (max-width: 1023px) { .how { grid-template-columns: 1fr; } }
+.vols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 40px; }
+.vol { display: flex; gap: 16px; align-items: center; padding: 18px; border-radius: 14px; background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line); }
+.vol-n { flex: none; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; font: 500 15px/1 var(--mono); background: var(--surface-2); color: var(--text-3); }
+.vol b { display: block; font: 600 15.5px/1.3 var(--sans); } .vol span { font-size: 13.5px; color: var(--text-3); }
+.vol.live { background: linear-gradient(135deg, rgba(47,91,216,.38), rgba(47,91,216,.08)); box-shadow: inset 0 0 0 1px rgba(120,150,255,.35); }
+.vol.live .vol-n { background: #2f5bd8; color: #fff; } .vol.live span { color: #b9c8ff; }
+.vol:not(.live) { opacity: .75; }
+@media (max-width: 1023px) { .vols { grid-template-columns: 1fr 1fr; } } @media (max-width: 560px) { .vols { grid-template-columns: 1fr; } }
+.faq { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; margin-top: 40px; }
+.qa { padding: 22px 0; border-top: 1px solid var(--line); }
+.qa h3 { font: 600 17px/1.35 var(--sans); } .qa p { margin-top: 8px; color: var(--text-2); font-size: 15.5px; }
+@media (max-width: 767px) { .faq { grid-template-columns: 1fr; } }
+.final { margin-top: 136px; border-radius: 22px; padding: 56px; display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center;
+  background: radial-gradient(60% 120% at 85% 50%, rgba(255,140,60,.32), transparent 70%), var(--surface); box-shadow: inset 0 0 0 1px var(--line-2); }
+.final h2 { font: 700 clamp(28px, 3.2vw, 40px)/1.1 var(--sans); letter-spacing: -.03em; max-width: 22ch; } .final p { margin-top: 10px; color: var(--text-2); }
+@media (max-width: 767px) { .final { grid-template-columns: 1fr; padding: 32px 22px; margin-top: 88px; } }
+.foot { margin-top: 72px; padding: 28px 0 44px; border-top: 1px solid var(--line); }
+.foot-in { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; color: var(--text-3); font-size: 14px; }
+.foot-in nav { display: flex; gap: 22px; } .foot-in a:hover { color: var(--text); }
+.foot-in .by { color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2); }
+.cat-hero { padding: 48px 0 8px; }
+.cat-hero h1 { font: 700 clamp(36px, 4.4vw, 54px)/1.05 var(--sans); letter-spacing: -.04em; }
+.cat-hero p { margin-top: 12px; color: var(--text-2); font-size: 17.5px; max-width: 52ch; }
+
+/* ================================================================ PLAYER */
+.pl { position: relative; height: calc(100dvh - 41px); min-height: 520px; overflow: hidden; background: #0b0a0d; isolation: isolate; }
+.embed .pl { height: 100dvh; }
+.pl-scene { position: absolute; inset: 0; z-index: 0; }
+.pl-scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 600ms var(--ease), transform 6s linear; }
+.pl-scene::after { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 40%, transparent 50%, rgba(0,0,0,.55)), linear-gradient(180deg, rgba(0,0,0,.35), transparent 22%, transparent 70%, rgba(0,0,0,.45)); }
+.pl-cast { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.pl-cast img { position: absolute; bottom: 0; height: 80%; filter: drop-shadow(0 16px 16px rgba(0,0,0,.4)); transition: transform 600ms var(--back), opacity 400ms; }
+.pl-cast .left { left: 14%; } .pl-cast .right { right: 14%; } .pl-cast .mid { left: 50%; transform: translateX(-50%); }
+.pl-ui { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.pl-ui > * { pointer-events: auto; }
+.pl-top { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 14px; padding: 16px 20px; }
+.pl-x { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: rgba(18,16,21,.6); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px var(--line-2); font-size: 16px; }
+.pl-prog { flex: 1; display: flex; align-items: center; gap: 4px; height: 4px; }
+.pl-prog > i { display: block; flex: 1; height: 4px; min-width: 0; border-radius: 3px; background: rgba(255,255,255,.18); overflow: hidden; position: relative; }
+.pl-prog i::after { content: ""; position: absolute; inset: 0; background: #fff; transform: scaleX(0); transform-origin: left; transition: transform 400ms var(--ease); }
+.pl-prog i.done::after { transform: scaleX(1); }
+.pl-prog i.call { background: rgba(255,212,59,.35); } .pl-prog i.call.done::after { background: var(--cta); }
+.pl-meter { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: rgba(18,16,21,.6); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px var(--line-2); font: 600 14px/1 var(--sans); }
+.pl-meter i { color: var(--cta); }
+.pl-meter b { font: 500 14px/1 var(--mono); min-width: 2.4ch; text-align: right; }
+.pl-meter b.bump { animation: bump 550ms var(--back); } @keyframes bump { 40% { transform: scale(1.35); } }
+.pl-title { position: absolute; top: 66px; left: 20px; font: 500 12.5px/1 var(--mono); color: rgba(255,255,255,.62); }
+
+.note { position: absolute; z-index: 6; max-width: min(420px, 44%); background: var(--note); color: var(--note-ink); padding: 14px 18px; border-radius: 12px; font: 500 clamp(15px, 1.35vw, 19px)/1.42 var(--sans); box-shadow: 0 16px 36px -16px rgba(0,0,0,.6); }
+.note.tl { top: 96px; left: 32px; } .note.bl { bottom: 96px; left: 32px; }
+.speech { position: absolute; z-index: 6; max-width: min(340px, 40%); background: #fff; color: #15131a; padding: 14px 18px; border-radius: 20px; font: 500 clamp(15px, 1.3vw, 18px)/1.4 var(--sans); box-shadow: 0 16px 36px -16px rgba(0,0,0,.6); }
+.speech::after { content: ""; position: absolute; bottom: -7px; width: 16px; height: 16px; background: #fff; transform: rotate(45deg); border-radius: 3px; }
+.speech.l { left: 22%; top: 20%; } .speech.l::after { left: 34px; }
+.speech.r { right: 18%; top: 16%; } .speech.r::after { right: 40px; }
+.speech .who-n { display: block; font: 600 11px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: #8a8693; margin-bottom: 6px; }
+.speech.l2 { left: 22%; top: 44%; } .speech.l2::after { left: 34px; }
+@media (prefers-reduced-motion: no-preference) {
+  .in { animation: in 600ms var(--back) both; animation-delay: var(--d, 0ms); }
+  @keyframes in { from { opacity: 0; transform: translateY(10px) scale(.94); } }
+  .slide { animation: slide 650ms var(--ease) both; animation-delay: var(--d, 0ms); }
+  @keyframes slide { from { opacity: 0; transform: translateX(40px); } }
+}
+
+.sheet { position: absolute; z-index: 7; top: 84px; right: 24px; bottom: 96px; width: min(440px, 46%); overflow: auto; padding: 28px; border-radius: 20px;
+  background: #fbfaf7; color: #15131a; box-shadow: 0 30px 80px -30px rgba(0,0,0,.8); }
+.sheet .tag { display: inline-flex; gap: 6px; align-items: center; font: 700 11px/1 var(--sans); letter-spacing: .09em; text-transform: uppercase; padding: 6px 9px; border-radius: 7px; background: #ffe7ef; color: #b0225a; }
+.sheet .tag.fw { background: #e5edff; color: #2244b8; } .sheet .tag.dc { background: #fff1c2; color: #8a6200; }
+.sheet h2 { margin-top: 14px; font: 700 26px/1.15 var(--sans); letter-spacing: -.025em; }
+.sheet p { margin-top: 12px; color: #4b4754; font-size: 16px; line-height: 1.55; }
+.sheet .cite { margin-top: 18px; padding-top: 14px; border-top: 1px solid #e7e4dd; font: 500 13px/1.3 var(--mono); color: #8a8693; }
+.rung { display: grid; grid-template-columns: 32px 1fr; gap: 12px; margin-top: 16px; }
+.rung b { width: 32px; height: 32px; border-radius: 9px; background: #2244b8; color: #fff; display: grid; place-items: center; font: 500 13px/1 var(--mono); }
+.rung strong { display: block; font: 600 16px/1.3 var(--sans); } .rung span { display: block; margin-top: 4px; color: #4b4754; font-size: 14.5px; }
+.choice { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: center; width: 100%; margin-top: 10px; padding: 14px; text-align: left; border-radius: 14px; border: 0; cursor: pointer;
+  background: #f1efea; color: #15131a; font: 500 16px/1.35 var(--sans); box-shadow: inset 0 0 0 1.5px transparent; transition: transform 240ms var(--back), box-shadow 200ms, background-color 200ms; }
+.choice b { width: 34px; height: 34px; border-radius: 10px; background: #fff; display: grid; place-items: center; font: 500 14px/1 var(--mono); box-shadow: inset 0 0 0 1px #e1ded6; }
+.choice:hover:not([disabled]) { transform: translateX(4px); box-shadow: inset 0 0 0 1.5px #15131a; }
+.choice[disabled] { cursor: default; opacity: .5; }
+.choice.right { opacity: 1; background: #e3f7ec; box-shadow: inset 0 0 0 1.5px #1c9a62; } .choice.right b { background: #1c9a62; color: #fff; box-shadow: none; }
+.choice.wrong { opacity: 1; background: #fde9e5; box-shadow: inset 0 0 0 1.5px #d2442b; } .choice.wrong b { background: #d2442b; color: #fff; box-shadow: none; }
+.verdict { margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: #15131a; color: #f6f4f1; }
+.verdict b { font: 600 15px/1.3 var(--sans); } .verdict p { margin-top: 6px; color: rgba(246,244,241,.75); font-size: 14.5px; }
+
+.device { position: absolute; z-index: 6; right: 12%; top: 50%; transform: translateY(-50%); width: min(360px, 34%); border-radius: 22px; padding: 10px; background: #1b1a20; box-shadow: 0 40px 80px -30px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.08); }
+.device-in { border-radius: 14px; background: #fff; color: #15131a; padding: 18px; }
+.device-in h4 { margin: 0; font: 600 12px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: #8a8693; }
+.drow { display: flex; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid #efede8; font-size: 15px; }
+.drow:last-child { border: 0; } .drow b { font: 600 16px/1 var(--mono); } .drow.hl b { color: #1c9a62; }
+
+.pl-nav { position: absolute; z-index: 8; right: 20px; bottom: 20px; display: flex; gap: 8px; align-items: center; }
+.pl-nav button { width: 52px; height: 52px; border-radius: 16px; border: 0; cursor: pointer; display: grid; place-items: center; font-size: 20px; background: rgba(18,16,21,.66); color: #fff; backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px var(--line-2); transition: transform 240ms var(--back), background-color 200ms; }
+.pl-nav button:hover { transform: translateY(-2px); background: rgba(40,37,46,.8); }
+.pl-nav .next { background: var(--cta); color: var(--cta-ink); box-shadow: 0 10px 26px -10px rgba(255,212,59,.7); }
+.pl-nav .next:hover { background: #ffdc5e; }
+.pl-nav button[disabled] { opacity: .35; cursor: default; transform: none; }
+.pl-count { font: 500 13px/1 var(--mono); color: rgba(255,255,255,.7); margin-right: 8px; }
+.pl-hint { position: absolute; z-index: 8; left: 20px; bottom: 26px; display: flex; gap: 8px; align-items: center; font: 500 13px/1 var(--sans); color: rgba(255,255,255,.7); }
+.pl-hint kbd { min-width: 26px; height: 26px; padding: 0 6px; border-radius: 7px; display: inline-grid; place-items: center; background: rgba(255,255,255,.14); font: 500 13px/1 var(--mono); color: #fff; box-shadow: inset 0 -2px 0 rgba(0,0,0,.3); }
+
+.cover-card { position: absolute; z-index: 6; left: 6%; top: 50%; transform: translateY(-50%); max-width: 520px; }
+.cover-card .tag2 { display: inline-flex; gap: 6px; align-items: center; font: 700 11.5px/1 var(--sans); letter-spacing: .09em; text-transform: uppercase; padding: 7px 10px; border-radius: 8px; background: rgba(47,91,216,.3); color: #c8d4ff; box-shadow: inset 0 0 0 1px rgba(120,150,255,.4); }
+.cover-card h1 { margin-top: 16px; font: 700 clamp(38px, 4.6vw, 60px)/1.02 var(--sans); letter-spacing: -.04em; text-shadow: 0 2px 30px rgba(0,0,0,.4); }
+.cover-card p { margin-top: 14px; font-size: 18px; color: rgba(255,255,255,.78); }
+.cover-card .meta2 { margin-top: 18px; display: flex; gap: 16px; font: 500 13px/1 var(--mono); color: rgba(255,255,255,.6); }
+
+.finish { position: absolute; z-index: 7; inset: 0; display: grid; place-items: center; padding: 80px 24px; background: radial-gradient(60% 60% at 50% 40%, rgba(255,170,60,.25), transparent), rgba(10,9,12,.82); backdrop-filter: blur(10px); text-align: center; }
+.finish h2 { font: 700 clamp(34px, 4vw, 52px)/1.05 var(--sans); letter-spacing: -.035em; margin-top: 14px; }
+.finish .score { margin-top: 18px; display: inline-flex; gap: 10px; align-items: center; padding: 12px 18px; border-radius: 14px; background: rgba(255,212,59,.12); color: var(--cta); font: 600 16px/1 var(--sans); box-shadow: inset 0 0 0 1px rgba(255,212,59,.35); }
+.finish .next-up { margin: 30px auto 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 640px; text-align: left; }
+.finish .nu { padding: 16px; border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2); transition: transform 260ms var(--back); }
+.finish .nu:hover { transform: translateY(-3px); }
+.finish .nu span { font: 500 12px/1 var(--mono); color: var(--text-3); } .finish .nu b { display: block; margin-top: 8px; font: 600 16px/1.3 var(--sans); }
+@media (max-width: 767px) {
+  .note { max-width: calc(100% - 32px); left: 16px !important; right: 16px; }
+  .note.tl { top: 76px; } .speech { max-width: 62%; } .speech.r { right: 6%; } .speech.l, .speech.l2 { left: 6%; }
+  .pl-cast img { height: 58%; } .pl-cast .left { left: 2%; } .pl-cast .right { right: 2%; }
+  .sheet { left: 12px; right: 12px; width: auto; top: auto; bottom: 84px; max-height: 64%; padding: 22px; }
+  .device { left: 16px; right: 16px; width: auto; transform: none; top: 96px; }
+  .pl-hint, .pl-title { display: none !important; } .cover-card { left: 20px; right: 20px; top: 92px; transform: none; }
+  .finish .next-up { grid-template-columns: 1fr; }
+}
+
+/* ---------------------------------------------------- v4: the vector cast */
+.cx-person { display: block; width: 100%; height: 100%; overflow: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  .cx-eyes { animation: blink 4.6s infinite; transform-box: fill-box; transform-origin: center; }
+  [data-who="sam"] .cx-eyes, .right .cx-eyes { animation-delay: 1.7s; }
+  @keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+  .cx-upper { animation: breathe 3.8s ease-in-out infinite; }
+  @keyframes breathe { 50% { transform: translateY(1.6px); } }
+  .talk .cx-person, .speaking .cx-person { animation: talk 900ms ease-in-out infinite; transform-origin: bottom center; }
+  @keyframes talk { 25% { transform: translateY(-4px) rotate(-.6deg); } 60% { transform: translateY(0) rotate(.4deg); } }
+}
+.faces span { background: #ffd9c2; }
+.faces span svg { width: 100%; height: 100%; display: block; }
+.cast-fig { position: absolute; bottom: 64px; aspect-ratio: 240 / 512; filter: none !important; transition: transform 500ms var(--back); }
+.cast-fig:hover { transform: translateY(-6px); }
+.say { transition: opacity 250ms, transform 350ms var(--back); }
+.say.swap { transform: scale(.92); }
+.say.swap { opacity: 0; }
+.say[data-tail="left"]::after { left: -6px; bottom: auto; top: 18px; }
+.say[data-tail="right"]::after { left: auto; right: -6px; bottom: auto; top: 18px; }
+.beat-art .sc { position: absolute; inset: 0; } .beat-art .sc svg { width: 100%; height: 100%; display: block; }
+.beat-art .w { position: absolute; bottom: 4px; height: 82%; aspect-ratio: 240 / 512; }
+.tile-who { aspect-ratio: 240 / 512; width: auto; }
+.pl-scene svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pl-scene::after { background: linear-gradient(180deg, rgba(0,0,0,.28), transparent 20%, transparent 78%, rgba(0,0,0,.25)) !important; }
+.pl-cast .pc { position: absolute; bottom: 2%; height: 80%; aspect-ratio: 240 / 512; }
+.pl-cast .pc.left { left: 12%; } .pl-cast .pc.right { right: 12%; } .pl-cast .pc.mid { left: 50%; translate: -50% 0; }
+@media (max-width: 767px) { .pl-cast .pc { height: 56%; } .pl-cast .pc.left { left: 0; } .pl-cast .pc.right { right: 0; } }
+.castgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 40px; }
+.castcard { position: relative; border-radius: 18px; overflow: hidden; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; text-align: left; border: 0; padding: 0; color: inherit; font: inherit; }
+.castcard .bg { position: absolute; inset: 0 0 80px; background: radial-gradient(70% 60% at 50% 85%, var(--glow), transparent 70%); }
+.castcard .fig { position: relative; height: 300px; display: flex; justify-content: center; padding-top: 18px; }
+.castcard .fig > div { height: 100%; aspect-ratio: 240 / 512; transition: transform 500ms var(--back); }
+.castcard:hover .fig > div { transform: translateY(-6px) scale(1.03); }
+.castcard .meta3 { position: relative; padding: 14px 18px 18px; border-top: 1px solid var(--line); }
+.castcard b { display: block; font: 700 19px/1.2 var(--sans); } .castcard span { color: var(--text-2); font-size: 14.5px; }
+.castcard em { position: absolute; top: 14px; right: 14px; font: 500 11.5px/1 var(--mono); font-style: normal; color: var(--text-2); background: rgba(0,0,0,.3); padding: 5px 7px; border-radius: 6px; }
+@media (max-width: 1023px) { .castgrid { grid-template-columns: 1fr 1fr; } .castcard .fig { height: 230px; } }
+
+.cover-card { padding: 30px; border-radius: 22px; background: rgba(18,16,21,.78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px var(--line-2), 0 30px 60px -30px rgba(0,0,0,.7); }
+@media (max-width: 767px) { .cover-card { padding: 22px; } }
+@media (max-width: 560px) { .stage .f-maya { height: 64%; left: 10%; } .stage .f-priya { height: 60%; left: 52%; } }
+.phones { display: flex; gap: 36px; justify-content: center; flex-wrap: wrap; padding: 40px 16px 72px; }
+.phone { width: 390px; height: 844px; border-radius: 46px; border: 10px solid #2a2830; overflow: hidden; background: var(--bg); box-shadow: 0 40px 80px -30px #000; }
+.phone iframe { width: 100%; height: 100%; border: 0; }
+.phones figcaption { text-align: center; margin-top: 12px; color: var(--text-3); font-size: 13px; }
+</style>
+</head>
+<body>
+
+<div class="mk-bar" role="toolbar" aria-label="Mockup controls">
+  <b>PM CODEX / v4, cast v2 drawn in code</b>
+  <button class="mk-tab" data-go="home" aria-pressed="true">Home</button>
+  <button class="mk-tab" data-go="lessons" aria-pressed="false">All lessons</button>
+  <button class="mk-tab" data-go="player" aria-pressed="false">Lesson player</button>
+  <button class="mk-tab" data-go="mobile" aria-pressed="false">Mobile</button>
+</div>
+
+<!-- =================================================================== HOME -->
+<div class="screen" id="s-home" data-on>
+  <header class="nav"><div class="wrap nav-in">
+    <a class="brand" href="#"><span class="faces"><span data-face="maya"></span><span data-face="dev"></span></span><span class="word">The PM Codex</span></a>
+    <nav class="nav-links" aria-label="Main"><a href="#" data-go="lessons">Lessons</a><a class="wide" href="#how">How it works</a><a class="wide" href="#volumes">Volumes</a></nav>
+    <span class="nav-sp"></span>
+    <a class="btn btn-cta btn-sm" href="#" data-go="player">Start lesson 01</a>
+  </div></header>
+
+  <main id="main">
+    <div class="hero"><div class="wrap hero-in">
+      <div>
+        <p class="label up">Free · 26 illustrated lessons · No sign-up</p>
+        <h1 class="up" style="--i:1">Product judgment, one <em>illustrated story</em> at a time.</h1>
+        <p class="lede up" style="--i:2">Each lesson is a real product decision told as an eight-minute story. Halfway through, you make the call.</p>
+        <div class="ctas up" style="--i:3"><a class="btn btn-cta" href="#" data-go="player">Start lesson 01 <i class="ph-bold ph-arrow-right"></i></a><a class="btn btn-ghost" href="#lessons">Browse lessons</a></div>
+        <div class="proof up" style="--i:4"><span><b>26</b> lessons</span><span><b>~8</b> min each</span><span><b>1</b> decision per story</span></div>
+      </div>
+      <div class="stage" aria-label="The cast: Maya, Priya, Dev and Sam">
+        <div class="floor"></div>
+        <div class="cast-fig f-dev up" style="--i:2" data-p="dev/think" data-who="dev"></div>
+        <div class="cast-fig f-sam up" style="--i:3" data-p="sam/happy" data-who="sam"></div>
+        <div class="cast-fig f-priya up" style="--i:2" data-p="priya/neutral" data-who="priya"></div>
+        <div class="cast-fig f-maya up" style="--i:1" data-p="maya/think" data-who="maya"></div>
+        <p class="say pop" id="hero-say" style="--i:1"></p>
+        <a class="play pop" style="--i:5" href="#" data-go="player"><i class="ph-fill ph-play"></i><span><b>The Users Who Aren't There</b><span>Lesson 01 · 9 min · Foundations</span></span></a>
+      </div>
+    </div></div>
+
+    <section id="lessons" class="wrap">
+      <div class="lib">
+        <aside class="side" aria-label="Filter lessons">
+          <div class="search"><i class="ph-bold ph-magnifying-glass" aria-hidden="true"></i><input type="search" placeholder="Search..." aria-label="Search lessons" data-q="home"></div>
+          <div class="group shapes" data-shapes="home"></div>
+          <div class="group depth" data-depths="home"></div>
+        </aside>
+        <div class="lib-main">
+          <div class="lib-head"><h2>Lessons</h2><span class="label" data-count="home"></span></div>
+          <div class="tiles" data-tiles="home"></div>
+          <div class="lib-more"><a class="btn btn-ghost" href="#" data-go="lessons">View all 26 lessons <i class="ph-bold ph-arrow-right"></i></a></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="how" class="wrap sec">
+      <h2 class="sec-h">Read the story. Then make the call.</h2>
+      <p class="sec-p">Every lesson follows the same shape, so the part you remember is the decision, not the format.</p>
+      <div class="how">
+        <figure class="beat"><div class="beat-art"><div class="sc" data-s="meeting"></div><div class="w" style="left:8%" data-p="maya/neutral"></div><div class="w" style="right:8%" data-p="priya/neutral"></div><p class="cap">Churn is up four points. Priya needs to know why before the board asks.</p></div>
+          <figcaption class="beat-body"><b><i class="ph-fill ph-book-open"></i>A real situation</b><p>A product problem, told in illustrated scenes with the same four people.</p></figcaption></figure>
+        <figure class="beat"><div class="beat-art"><div class="sc" data-s="desks"></div><div class="w" style="left:10%" data-p="maya/happy"></div><div class="w" style="right:8%" data-p="sam/happy"></div><p class="cap">412 responses. Average 4.6. Top request: bulk export.</p></div>
+          <figcaption class="beat-body"><b><i class="ph-fill ph-chart-line-down"></i>Evidence that misleads</b><p>The obvious read looks right. It usually isn't.</p></figcaption></figure>
+        <figure class="beat call"><div class="beat-art"><div class="mini-opt"><b>A</b>Users who found it annoying</div><div class="mini-opt on"><b>B</b>Users who had already cancelled</div><div class="mini-opt"><b>C</b>Users on the free plan</div></div>
+          <figcaption class="beat-body"><b><i class="ph-fill ph-hand-pointing"></i>Your call</b><p>Pick an answer, see what happened, and learn the principle behind it.</p></figcaption></figure>
+      </div>
+    </section>
+
+    <section id="cast" class="wrap sec">
+      <h2 class="sec-h">Same office. Same four people.</h2>
+      <p class="sec-p">The cast carries across every lesson, so you learn the room as well as the idea. Each has their own expressions. Click anyone to cycle through them.</p>
+      <div class="castgrid">
+        <button class="castcard" data-cycle="maya" style="--glow:rgba(239,107,77,.35)"><div class="bg"></div><div class="fig"><div data-p="maya/eureka"></div></div><div class="meta3"><b>Maya</b><span>Product manager. Earnest, curious, makes the call.</span></div><em>eureka</em></button>
+        <button class="castcard" data-cycle="priya" style="--glow:rgba(120,86,190,.45)"><div class="bg"></div><div class="fig"><div data-p="priya/unimpressed"></div></div><div class="meta3"><b>Priya</b><span>Design lead. Composed. Asks why before what.</span></div><em>unimpressed</em></button>
+        <button class="castcard" data-cycle="sam" style="--glow:rgba(143,186,242,.35)"><div class="bg"></div><div class="fig"><div data-p="sam/pitch"></div></div><div class="meta3"><b>Sam</b><span>Commercial lead. Always sure. Sometimes right.</span></div><em>pitch</em></button>
+        <button class="castcard" data-cycle="dev" style="--glow:rgba(63,144,112,.45)"><div class="bg"></div><div class="fig"><div data-p="dev/deadpan"></div></div><div class="meta3"><b>Dev</b><span>Engineer. Dry. Asks the awkward question.</span></div><em>deadpan</em></button>
+      </div>
+    </section>
+
+    <section id="volumes" class="wrap sec">
+      <h2 class="sec-h">Nine volumes, one curriculum.</h2>
+      <p class="sec-p">From how people think, to how products grow, to how companies win. Volume I is complete; the rest are on the way.</p>
+      <div class="vols" data-vols></div>
+    </section>
+
+    <section id="questions" class="wrap sec">
+      <h2 class="sec-h">Questions</h2>
+      <div class="faq">
+        <div class="qa"><h3>What is The Product Manager's Codex?</h3><p>A free product management curriculum in which every lesson is a short illustrated story. A situation is set up, the evidence complicates it, and partway through you make the call yourself.</p></div>
+        <div class="qa"><h3>Is it free? Do I need an account?</h3><p>Every published lesson is free to read and no account is required. No paywall, no sign-up wall, no email gate.</p></div>
+        <div class="qa"><h3>Who is it for?</h3><p>New PMs, engineers and designers moving into product, and experienced PMs who want the judgment named rather than frameworks recited.</p></div>
+        <div class="qa"><h3>What does a lesson teach?</h3><p>One transferable idea, arrived at through a decision rather than stated up front.</p></div>
+        <div class="qa"><h3>How long does a lesson take?</h3><p>About eight minutes. Lessons stand alone, and your place is remembered if you leave partway.</p></div>
+        <div class="qa"><h3>Who writes it?</h3><p>Pavan Chaudhari, a product manager. Written by hand, lesson by lesson.</p></div>
+      </div>
+    </section>
+
+    <div class="wrap"><div class="final"><div><h2>Eight minutes. One real decision. Yours to make.</h2><p>Start with the lesson most readers begin with.</p></div><a class="btn btn-cta" href="#" data-go="player">Start lesson 01 <i class="ph-bold ph-arrow-right"></i></a></div></div>
+  </main>
+  <footer class="foot"><div class="wrap foot-in"><p>The PM Codex · Written and built by <a class="by" href="#">Pavan Chaudhari</a></p><nav aria-label="Footer"><a href="#" data-go="lessons">All lessons</a><a href="#">RSS</a><a href="#">Setup check</a></nav></div></footer>
+</div>
+
+<!-- ================================================================ LESSONS -->
+<div class="screen" id="s-lessons">
+  <header class="nav"><div class="wrap nav-in">
+    <a class="brand" href="#" data-go="home"><span class="faces"><span data-face="maya"></span><span data-face="dev"></span></span><span class="word">The PM Codex</span></a>
+    <nav class="nav-links" aria-label="Main"><a href="#" aria-current="page">Lessons</a><a class="wide" href="#" data-go="home">How it works</a><a class="wide" href="#" data-go="home">Volumes</a></nav>
+    <span class="nav-sp"></span><a class="btn btn-cta btn-sm" href="#" data-go="player">Start lesson 01</a>
+  </div></header>
+  <main class="wrap">
+    <div class="cat-hero"><h1>Every lesson.</h1><p>Each one is a single real product decision, told as an illustrated story. Filter by the shape of the story or by depth.</p></div>
+    <div class="lib">
+      <aside class="side" aria-label="Filter lessons">
+        <div class="search"><i class="ph-bold ph-magnifying-glass" aria-hidden="true"></i><input type="search" placeholder="Search..." aria-label="Search lessons" data-q="cat"></div>
+        <div class="group shapes" data-shapes="cat"></div>
+        <div class="group depth" data-depths="cat"></div>
+      </aside>
+      <div class="lib-main"><div class="lib-head"><h2 style="font-size:18px">All lessons</h2><span class="label" data-count="cat"></span></div><div class="tiles" data-tiles="cat"></div></div>
+    </div>
+  </main>
+  <footer class="foot"><div class="wrap foot-in"><p>The PM Codex · Written and built by <a class="by" href="#">Pavan Chaudhari</a></p><nav aria-label="Footer"><a href="#">All lessons</a><a href="#">RSS</a><a href="#">Setup check</a></nav></div></footer>
+</div>
+
+<!-- ================================================================= PLAYER -->
+<div class="screen" id="s-player">
+  <div class="pl" id="pl" tabindex="-1" aria-roledescription="lesson player">
+    <div class="pl-scene" id="pl-scene"></div>
+    <div class="pl-cast" id="pl-cast"></div>
+    <div class="pl-ui">
+      <div class="pl-top">
+        <a class="pl-x" href="#" data-go="lessons" aria-label="Back to lessons"><i class="ph-bold ph-x"></i></a>
+        <div class="pl-prog" id="pl-prog" aria-hidden="true"></div>
+        <div class="pl-meter" aria-label="Judgment score"><i class="ph-fill ph-lightning"></i>Judgment <b id="pl-score">0</b></div>
+      </div>
+      <p class="pl-title" id="pl-title">Lesson 01 · The Users Who Aren't There</p>
+      <div id="pl-layer"></div>
+      <div class="pl-hint" id="pl-hint"><kbd>&larr;</kbd><kbd>&rarr;</kbd> or tap the arrows to move through the story</div>
+      <div class="pl-nav"><span class="pl-count" id="pl-count"></span><button id="pl-prev" aria-label="Previous frame"><i class="ph-bold ph-arrow-left"></i></button><button class="next" id="pl-next" aria-label="Next frame"><i class="ph-bold ph-arrow-right"></i></button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================================================================= MOBILE -->
+<div class="screen" id="s-mobile">
+  <div class="phones">
+    <figure><div class="phone"><iframe title="Home on a phone" data-src="v4.html?embed=1#home"></iframe></div><figcaption>Home</figcaption></figure>
+    <figure><div class="phone"><iframe title="A lesson on a phone" data-src="v4.html?embed=1#player"></iframe></div><figcaption>Lesson player</figcaption></figure>
+  </div>
+</div>
+
+<script src="cast.js"></script>
+<script src="cast2.js"></script>
+<script>
+const A = "../../assets/";
+const SCN = { "office-openplan": "office", "meeting-room": "meeting", "office-desk-cluster": "desks", "office-empty-evening": "evening", "whiteboard": "board" };
+function hydrate(root) {
+  root.querySelectorAll("[data-p]").forEach(el => { const [n, m] = el.dataset.p.split("/"); el.innerHTML = Codex.person(n, m); });
+  root.querySelectorAll("[data-s]").forEach(el => { el.innerHTML = Codex.scene(el.dataset.s); });
+  root.querySelectorAll("[data-face]").forEach(el => { el.innerHTML = Codex.person(el.dataset.face, "happy", { noShadow: true }).replace(/viewBox="[^"]+"/, 'viewBox="84 38 132 132"'); });
+}
+hydrate(document);
+const L = [
+  ["01","Foundations","Seeing Reality","Investigation","the-users-who-arent-there","The Users Who Aren't There","Maya's survey ran as an in-app banner. Whose answers could it never have collected?",9,"maya/think"],
+  ["02","Foundations","Seeing Reality","Investigation","you-asked-until-you-heard-yes","You Asked Until You Heard Yes","Six of six said the shared inbox would help. What did that actually establish?",8,"maya/happy"],
+  ["03","Core","Seeing Reality","Failure & recovery","the-feature-that-caused-nothing","The Feature That Caused Nothing","Boards users retained at 71% against 24%. Why did shipping Boards not move retention?",8,"dev/think"],
+  ["04","Core","Seeing Reality","Dilemma","three-angry-emails","Three Angry Emails","The complaint rate is 0.07%. What is the right conclusion?",8,"sam/frustrated"],
+  ["05","Foundations","Why Humans Change","Investigation","the-faster-tool-nobody-switched-to","The Faster Tool Nobody Switched To","The new importer is four times faster and 1,199 accounts stayed put. What does that tell you?",8,"dev/neutral"],
+  ["06","Core","Why Humans Change","Failure & recovery","everyone-loved-it-for-nine-days","Everyone Loved It For Nine Days","Eleven users asked for the summary, praised it, and stopped opening it in nine days. What went wrong?",8,"priya/worried"],
+  ["07","Foundations","Decision Making","Investigation","eighty-nine-percent-chose-nothing","Eighty-Nine Percent Chose Nothing","Reversing the pre-selection moved 71 percent onto compact. What does the original 89 percent measure?",7,"maya/shock"],
+  ["08","Core","Decision Making","Two paths","seven-ways-to-say-no","Seven Ways To Say No","Conversion fell 31 percent for first visits and rose 2 percent for upgraders. What does that rule out?",8,"sam/think"],
+  ["09","Foundations","Trust","Dilemma","it-says-two-minutes","It Says Two Minutes","Exports still take up to 38 minutes after the change. Why did the complaints stop?",7,"dev/happy"],
+  ["10","Practitioner","Trust","Failure & recovery","the-third-apology","The Third Apology","Sixty-eight percent read a genuinely good postmortem and churn stayed high. What were they responding to?",8,"priya/frustrated"],
+  ["11","Foundations","Jobs & Progress","Investigation","same-rows-different-question","Same Rows, Different Question","Company size showed 42, 44 and 41 percent. The same accounts by first job showed 71, 63 and 18. What happened?",7,"maya/proud"],
+  ["12","Core","Jobs & Progress","Teardown","the-competitor-with-no-website","The Competitor With No Website","The team wins 11 of 14 rows against the rival and loses 58 percent of deals to no decision. What is the matrix missing?",7,"sam/worried"],
+];
+const TOPIC = { "Seeing Reality": "#2f5bd8", "Why Humans Change": "#0f8072", "Decision Making": "#6b40d4", "Trust": "#c23a4d", "Jobs & Progress": "#d9701a" };
+const SHAPES = [["All","ph-squares-four",26],["Investigation","ph-magnifying-glass",9],["Failure & recovery","ph-arrow-u-up-left",6],["Dilemma","ph-scales",5],["Two paths","ph-git-fork",4],["Teardown","ph-wrench",1],["Historical","ph-hourglass",1]];
+const DEPTHS = [["Foundations","ph-plant",12],["Core","ph-stack",11],["Practitioner","ph-crown-simple",3]];
+const VOLS = ["Understanding Humans Before Products","Understanding Products","Building Products","Measuring Products","Growth, Retention & Monetization","Organizations & Leadership","Business, Finance & Strategy","AI & Future of Product","Master Product Leader"];
+
+/* the real cover SVGs, recoloured: cream line art becomes white line art on the topic colour */
+const svgCache = {};
+async function cover(slug, colour) {
+  svgCache[slug] = svgCache[slug] || fetch(`${A}covers-svg/${slug}.svg`).then(r => r.text()).catch(() => "");
+  const s = await svgCache[slug];
+  return s.replace(/#fbf7f0/gi, colour).replace(/#14110f/gi, "rgba(255,255,255,.92)").replace(/#c9c0af/gi, "rgba(255,255,255,.16)")
+    .replace(/#ded6c8/gi, "rgba(255,255,255,.26)").replace(/#ffffff/gi, "rgba(255,255,255,.34)").replace(/#c9552f/gi, "#ffd43b")
+    .replace(/<svg /, '<svg preserveAspectRatio="xMidYMid slice" ');
+}
+const tile = l => `<a class="tile" href="#" data-go="player" style="--c:${TOPIC[l[2]]}">
+  <div class="tile-face"><div class="tile-art" data-cover="${l[4]}"></div><span class="tile-num">${l[0]}</span>${l[0] === "12" ? '<span class="tile-new">New</span>' : ""}
+    <p class="tile-title">${l[5]}</p>
+    <div class="tile-more"><span class="tag">${l[2]}</span><p>${l[6]}</p><span class="m"><i class="ph-fill ph-clock"></i>${l[7]} min · ${l[1]}</span></div></div>
+  <div class="tile-who" data-p="${l[8]}"></div></a>`;
+
+const state = { home: { shape: "All", depth: null, q: "" }, cat: { shape: "All", depth: null, q: "" } };
+function render(scope) {
+  const st = state[scope], q = st.q.trim().toLowerCase();
+  let list = L.filter(l => (st.shape === "All" || l[3] === st.shape) && (!st.depth || l[1] === st.depth) && (!q || (l[5] + " " + l[6] + " " + l[2]).toLowerCase().includes(q)));
+  const total = list.length;
+  if (scope === "home") list = list.slice(0, 9);
+  const box = document.querySelector(`[data-tiles="${scope}"]`);
+  box.innerHTML = list.length ? list.map(tile).join("") : `<div class="empty"><b>No lessons match.</b><p>Try a shorter word, or clear the filters.</p><p style="margin-top:18px"><button class="btn btn-ghost btn-sm" data-clear>Clear filters</button></p></div>`;
+  hydrate(box); box.querySelectorAll("[data-cover]").forEach(async el => { el.innerHTML = await cover(el.dataset.cover, el.closest(".tile").style.getPropertyValue("--c")); });
+  box.querySelectorAll("[data-clear]").forEach(b => b.onclick = () => { st.shape = "All"; st.depth = null; st.q = ""; document.querySelector(`[data-q="${scope}"]`).value = ""; render(scope); });
+  document.querySelector(`[data-count="${scope}"]`).textContent = (st.shape !== "All" || st.depth || q) ? `${total} matching` : "26 published";
+  document.querySelector(`[data-shapes="${scope}"]`).innerHTML = `<p class="label">Story shape</p>` + SHAPES.map(s => `<button class="fbtn" data-shape="${s[0]}" aria-pressed="${st.shape === s[0]}"><i class="ph-fill ${s[1]}"></i>${s[0]}<em>${s[2]}</em></button>`).join("");
+  document.querySelector(`[data-depths="${scope}"]`).innerHTML = `<p class="label">Depth</p>` + DEPTHS.map(s => `<button class="fbtn" data-depth="${s[0]}" aria-pressed="${st.depth === s[0]}"><i class="ph-fill ${s[1]}"></i>${s[0]}<em>${s[2]}</em></button>`).join("");
+  document.querySelectorAll(`[data-shapes="${scope}"] .fbtn`).forEach(b => b.onclick = () => { st.shape = b.dataset.shape; render(scope); });
+  document.querySelectorAll(`[data-depths="${scope}"] .fbtn`).forEach(b => b.onclick = () => { st.depth = st.depth === b.dataset.depth ? null : b.dataset.depth; render(scope); });
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) box.querySelectorAll(".tile").forEach(t => {
+    t.onpointermove = e => { const r = t.getBoundingClientRect(); t.style.setProperty("--ry", `${((e.clientX - r.left) / r.width - .5) * 14}deg`); t.style.setProperty("--rx", `${-((e.clientY - r.top) / r.height - .5) * 12}deg`); };
+    t.onpointerleave = () => { t.style.setProperty("--ry", "0deg"); t.style.setProperty("--rx", "0deg"); };
+  });
+}
+document.querySelectorAll("[data-q]").forEach(i => i.addEventListener("input", e => { state[i.dataset.q].q = e.target.value; render(i.dataset.q); }));
+render("home"); render("cat");
+document.querySelector("[data-vols]").innerHTML = VOLS.map((v, i) => `<div class="vol ${i === 0 ? "live" : ""}"><span class="vol-n">${String(i + 1).padStart(2, "0")}</span><div><b>${v}</b><span>${i === 0 ? "26 lessons · Read now" : "Coming soon"}</span></div></div>`).join("");
+
+/* ====================================================== THE PLAYER, lesson 01 verbatim */
+const F = [
+  { k: "cover", scene: "office-openplan", cast: [["maya/neutral", "right"]], meter: 0 },
+  { scene: "office-openplan", cast: [["maya/neutral", "left"]], note: "Maya has been a PM for three years. Churn is up four points this quarter, and nobody can say why.", meter: 0 },
+  { scene: "meeting-room", cast: [["maya/neutral", "left"], ["priya/neutral", "right"]], say: [["r", "Priya", "Churn is up four points. I need to know why before the board asks me."]], meter: 0 },
+  { scene: "meeting-room", cast: [["maya/think", "left"], ["priya/neutral", "right"]], say: [["l", "Maya", "I'll ask the users. A few hundred responses will tell us what's broken."]], meter: 2 },
+  { scene: "office-desk-cluster", cast: [["maya/happy", "left"]], note: "Four hundred and twelve responses. An average score of 4.6. One request louder than all the rest.", noteAt: "bl", device: true, meter: 4 },
+  { scene: "office-desk-cluster", cast: [["maya/happy", "left"], ["sam/pitch", "right"]], say: [["r", "Sam", "Four point six! They love us. Build the bulk export and churn takes care of itself."]], meter: 6 },
+  { scene: "office-openplan", cast: [["maya/proud", "left"]], note: "So she built it. Six weeks of engineering, shipped on a Thursday, announced in the changelog.", meter: 6 },
+  { scene: "meeting-room", cast: [["maya/shock", "left"], ["priya/unimpressed", "right"]], note: "Churn did not move. It got worse.", say: [["r", "Priya", "Bulk export shipped six weeks ago. Churn is up another point."]], meter: -8 },
+  { scene: "office-empty-evening", cast: [["maya/frustrated", "left"]], note: "Four hundred people had told her what to build. She had built exactly that. It changed nothing.", meter: -10 },
+  { scene: "office-desk-cluster", cast: [["maya/worried", "left"], ["dev/actually", "right"]], say: [["r", "Dev", "Quick question. The survey: where did it actually run?"], ["l2", "Maya", "In the app. A banner after login."]], meter: -5 },
+  { scene: "office-desk-cluster", cast: [["maya/eureka", "left"], ["dev/deadpan", "right"]], note: "The people who had left could not see a banner inside a product they had already stopped opening.", say: [["r", "Dev", "So everyone who answered was, by definition, still logging in."]], meter: 0 },
+  { k: "principle", scene: "office-desk-cluster", cast: [["maya/think", "left"]], meter: 2 },
+  { k: "framework", scene: "whiteboard", cast: [["maya/determined", "left"]], meter: 6 },
+  { k: "decision", scene: "office-desk-cluster", cast: [["maya/skeptical", "left"]], meter: 8 },
+  { scene: "meeting-room", cast: [["maya/proud", "left"], ["priya/approving", "right"]], note: "They talked about onboarding. All nine of them.", say: [["l", "Maya", "I emailed thirty cancelled accounts. Nine replied. Not one mentioned exports."]], meter: 12 },
+  { k: "done", scene: "office-openplan", cast: [["maya/happy", "mid"]], meter: 12 },
+];
+let at = 0, bonus = 0, picked = null;
+const $ = id => document.getElementById(id);
+$("pl-prog").innerHTML = F.map((f, i) => `<i class="${f.k === "decision" ? "call" : ""}"></i>`).join("");
+function show(i) {
+  at = Math.max(0, Math.min(F.length - 1, i)); const f = F[at];
+  const prevScene = $("pl-scene").dataset.s;
+  if (prevScene !== f.scene) { $("pl-scene").innerHTML = Codex.scene(SCN[f.scene]); $("pl-scene").dataset.s = f.scene; }
+  const talker = (f.say || []).map(x => x[1].toLowerCase());
+  $("pl-cast").innerHTML = f.cast.map(([c, p], n) => `<div class="pc ${p} slide${talker.includes(c.split("/")[0]) ? " talk" : ""}" style="--d:${n * 90}ms">${Codex.person(...c.split("/"))}</div>`).join("");
+  let h = "";
+  if (f.k === "cover") h = `<div class="cover-card in"><span class="tag2"><i class="ph-fill ph-eye"></i>Volume I · Seeing Reality</span><h1>The Users Who Aren't There</h1><p>Maya surveys her active users to explain churn, ships the top request, and learns the people who could have answered had already left.</p><div class="meta2"><span>Lesson 01</span><span>9 min</span><span>Foundations</span></div><p style="margin-top:26px"><button class="btn btn-cta" onclick="show(1)">Start the story <i class="ph-bold ph-arrow-right"></i></button></p></div>`;
+  if (f.note) h += `<p class="note ${f.noteAt || "tl"} in">${f.note}</p>`;
+  (f.say || []).forEach((s, n) => h += `<p class="speech ${s[0]} in" style="--d:${250 + n * 350}ms"><span class="who-n">${s[1]}</span>${s[2]}</p>`);
+  if (f.device) h += `<div class="device in" style="--d:200ms"><div class="device-in"><h4>Q3 satisfaction survey</h4><div class="drow"><span>Responses</span><b>412</b></div><div class="drow"><span>Average score</span><b>4.6 / 5</b></div><div class="drow hl"><span>Top request</span><b>Bulk export</b></div></div></div>`;
+  if (f.k === "principle") h += `<aside class="sheet slide"><span class="tag"><i class="ph-fill ph-push-pin"></i>Principle</span><h2>You cannot learn why people leave from the people who stayed</h2><p>Every study has a door. An in-app banner only reaches people who still open the app, so a survey about churn built that way excludes, by construction, every person it is about.</p><p>The 412 answers were not wrong. They answered a different question: what would make an already-satisfied user slightly more satisfied.</p><p class="cite">Survivorship bias</p></aside>`;
+  if (f.k === "framework") h += `<aside class="sheet slide"><span class="tag fw"><i class="ph-fill ph-stack"></i>Framework</span><h2>The Sample Gap</h2>
+    <div class="rung"><b>1</b><div><strong>Who could have answered this?</strong><span>Name the population the question is actually about, not the one you have access to.</span></div></div>
+    <div class="rung"><b>2</b><div><strong>Who actually answered?</strong><span>Describe the sample honestly, including how they were reached. The method is part of the sample.</span></div></div>
+    <div class="rung"><b>3</b><div><strong>Who is missing, and would they disagree?</strong><span>If the missing group would have answered differently, what you have is not evidence.</span></div></div></aside>`;
+  if (f.k === "decision") h += `<aside class="sheet slide"><span class="tag dc"><i class="ph-fill ph-hand-pointing"></i>Your call</span><h2>Maya's survey ran as an in-app banner. Whose answers could it never have collected?</h2>
+    ${[["A","Users who found the survey annoying",0,"They were reached. They just ignored it. That skews the sample, but it doesn't exclude anyone by construction."],["B","Users who had already cancelled",1,"Right. They can't see a banner in a product they no longer open, so the population the study was about was structurally absent."],["C","Users on the free plan",0,"Nothing about a banner excludes free users. Plan type changes who cares about the answer, not who can be reached."]]
+      .map(o => `<button class="choice" data-ok="${o[2]}" data-fb="${o[3]}"><b>${o[0]}</b>${o[1]}</button>`).join("")}<div id="verdict"></div></aside>`;
+  if (f.k === "done") h += `<div class="finish"><div><span class="label">Lesson complete</span><h2>Well done. You finished<br>"The Users Who Aren't There".</h2><span class="score"><i class="ph-fill ph-lightning"></i>Judgment ${12 + bonus}</span>
+    <div class="next-up"><a class="nu" href="#" onclick="show(0);return false"><span>Next · Lesson 02</span><b>You Asked Until You Heard Yes</b></a><a class="nu" href="#" data-go="lessons"><span>Browse</span><b>All 26 lessons</b></a></div></div></div>`;
+  $("pl-layer").innerHTML = h;
+  $("pl-layer").querySelectorAll(".choice").forEach(b => b.onclick = () => {
+    if (picked !== null) return; const ok = b.dataset.ok === "1"; picked = ok; bonus = ok ? 8 : -4;
+    $("pl-layer").querySelectorAll(".choice").forEach(c => c.disabled = true);
+    b.classList.add(ok ? "right" : "wrong"); if (!ok) $("pl-layer").querySelector('.choice[data-ok="1"]').classList.add("right");
+    $("verdict").innerHTML = `<div class="verdict in"><b>${ok ? "Good read. +8 Judgment" : "Not quite. -4 Judgment"}</b><p>${b.dataset.fb}</p></div>`; score();
+  });
+  if (f.k === "decision" && picked !== null) { picked = null; bonus = 0; }
+  [...$("pl-prog").children].forEach((el, n) => el.classList.toggle("done", n <= at));
+  $("pl-count").textContent = `${String(at + 1).padStart(2, "0")} / ${F.length}`;
+  $("pl-prev").disabled = at === 0; $("pl-next").disabled = at === F.length - 1;
+  $("pl-hint").style.display = at === 0 ? "" : "none";
+  $("pl-title").style.display = f.k === "cover" || f.k === "done" ? "none" : "";
+  score();
+}
+function score() { const v = F[at].meter + (at > 13 ? bonus : 0) + (F[at].k === "decision" ? bonus : 0); const el = $("pl-score"); if (el.textContent !== String(v)) { el.textContent = v > 0 ? "+" + v : v; el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); } }
+$("pl-next").onclick = () => show(at + 1); $("pl-prev").onclick = () => show(at - 1);
+document.addEventListener("keydown", e => { if (!$("s-player").hasAttribute("data-on")) return; if (e.key === "ArrowRight") show(at + 1); if (e.key === "ArrowLeft") show(at - 1); });
+show(0);
+
+
+hydrate(document.getElementById("cast"));
+document.querySelectorAll("[data-cycle]").forEach(b => b.onclick = () => {
+  const fig = b.querySelector("[data-p]"), [n, m] = fig.dataset.p.split("/");
+  const next = Codex.moodsFor(n)[(Codex.moodsFor(n).indexOf(m) + 1) % Codex.moodsFor(n).length];
+  fig.dataset.p = n + "/" + next; fig.innerHTML = Codex.person(n, next); b.querySelector("em").textContent = next;
+});
+(function heroTalk() {
+  const lines = [["maya", "determined", "I'll ask the users. A few hundred responses will tell us what's broken."], ["sam", "pitch", "Four point six! They love us. Build the bulk export."],
+    ["priya", "unimpressed", "Churn is up another point."], ["dev", "actually", "Quick question. Where did the survey actually run?"], ["maya", "shock", "Oh."], ["priya", "listening", "So who did we never hear from?"], ["maya", "eureka", "The people who already left."], ["sam", "sheepish", "...right."]];
+  const say = document.getElementById("hero-say"), stage = say && say.parentElement; if (!stage) return;
+  let i = 0;
+  function step() {
+    let tries = 0, who, mood, text;
+    do { [who, mood, text] = lines[i % lines.length]; i++; tries++; }
+    while (tries < lines.length && !stage.querySelector(`[data-who="${who}"]`).getBoundingClientRect().width);
+    stage.querySelectorAll(".cast-fig").forEach(el => el.classList.remove("speaking"));
+    const fig = stage.querySelector(`[data-who="${who}"]`); fig.classList.add("speaking");
+    const [n] = fig.dataset.p.split("/"); fig.dataset.p = n + "/" + mood; fig.innerHTML = Codex.person(n, mood);
+    say.classList.add("swap");
+    setTimeout(() => {
+      say.textContent = text;
+      const fr = fig.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+      const headTop = fr.top - sr.top + fr.height * .06, room = headTop - say.offsetHeight - 8;
+      let left, top;
+      if (room >= 0) { left = fr.left - sr.left + fr.width / 2 - 40; top = room; say.dataset.tail = "down"; }
+      else {
+        const right = fr.right - sr.left - fr.width * .12;
+        const fitsRight = right + say.offsetWidth <= sr.width;
+        left = fitsRight ? right : fr.left - sr.left + fr.width * .12 - say.offsetWidth; top = headTop; say.dataset.tail = fitsRight ? "left" : "right";
+      }
+      say.style.left = Math.max(0, Math.min(sr.width - say.offsetWidth, left)) + "px"; say.style.right = "auto"; say.style.top = Math.max(0, top) + "px";
+      say.classList.remove("swap");
+    }, 260);
+  }
+  step(); setInterval(step, 3400);
+})();
+
+/* mockup controls */
+document.body.classList.add(new URLSearchParams(location.search).get("embed") ? "embed" : "mk-on");
+function go(n) {
+  document.querySelectorAll(".screen").forEach(s => s.toggleAttribute("data-on", s.id === "s-" + n));
+  document.querySelectorAll(".mk-tab").forEach(t => t.setAttribute("aria-pressed", t.dataset.go === n));
+  if (n === "mobile") document.querySelectorAll("iframe[data-src]").forEach(f => { if (!f.src) f.src = f.dataset.src; });
+  if (n === "player") { show(0); $("pl").focus(); }
+  scrollTo(0, 0);
+}
+document.addEventListener("click", e => { const t = e.target.closest("[data-go]"); if (t) { e.preventDefault(); go(t.dataset.go); } });
+const h0 = location.hash.slice(1); if (["home", "lessons", "player", "mobile"].includes(h0)) go(h0);
+</script>
+</body>
+</html>

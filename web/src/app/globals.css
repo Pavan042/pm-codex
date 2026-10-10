@@ -151,6 +151,25 @@ body {
   border: 0;
 }
 
+/* Off-screen until focused, then the first thing a keyboard user sees.
+   Fixed colours on purpose: it has to read on every surface, CMS included. */
+.skip-link {
+  position: fixed;
+  left: 12px;
+  top: -64px;
+  z-index: 100;
+  padding: 12px 18px;
+  border-radius: 999px;
+  background: #0f1115;
+  color: #f4f5f7;
+  font: 600 14px/1 var(--font-site-sans, system-ui), system-ui, sans-serif;
+  text-decoration: none;
+  outline: 2px solid #c6f432;
+  outline-offset: 2px;
+  transition: top 160ms ease;
+}
+.skip-link:focus { top: 12px; }
+
 @media (prefers-reduced-motion: no-preference) {
   .enter { animation: enter 260ms cubic-bezier(.22,.61,.36,1) both; }
 }

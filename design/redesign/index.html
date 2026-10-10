@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PM Codex Redesign</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   THE PM CODEX, as a comic book. Static mockup for review, not the build.
+   ===================================================================== */
+:root {
+  /* INK: the default. A graphic-novel page, lights off. */
+  --bg: #0d0d0f;
+  --panel: #18181c;
+  --panel-2: #222228;
+  --frame: #ecebe6;          /* panel borders: white ink on black */
+  --text: #f3f2ee;
+  --text-2: #a9a9b3;
+  --text-3: #7d7d88;
+  --line: #2b2b31;
+  --accent: #3b5bff;         /* ultramarine: the ONE accent */
+  --accent-hi: #5874ff;
+  --on-accent: #ffffff;
+  --caption: #f3f2ee;        /* caption boxes are paper in both themes */
+  --caption-ink: #0d0d0f;
+  --gain: #3ccf91;
+  --loss: #ff6b52;
+  --dot: rgba(243,242,238,.07);
+  --cond: "Archivo", "Arial Narrow", sans-serif;
+  --sans: "Archivo", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  --gutter: 14px;
+  color-scheme: dark;
+}
+/* PAPER: the same book, printed. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="ink"]) {
+    --bg: #e9e9e6; --panel: #f7f7f5; --panel-2: #ededea; --frame: #0d0d0f;
+    --text: #0d0d0f; --text-2: #45454e; --text-3: #6b6b75; --line: #cfcfcb;
+    --accent: #2a47ec; --accent-hi: #1f3ad6; --gain: #0c8257; --loss: #cf3a22;
+    --dot: rgba(13,13,15,.09); color-scheme: light;
+  }
+}
+:root[data-theme="paper"] {
+  --bg: #e9e9e6; --panel: #f7f7f5; --panel-2: #ededea; --frame: #0d0d0f;
+  --text: #0d0d0f; --text-2: #45454e; --text-3: #6b6b75; --line: #cfcfcb;
+  --accent: #2a47ec; --accent-hi: #1f3ad6; --gain: #0c8257; --loss: #cf3a22;
+  --dot: rgba(13,13,15,.09); color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 16px/1.55 var(--sans);
+  font-variation-settings: "wdth" 100; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+p, figure, blockquote { margin: 0; }
+h1, h2, h3 { margin: 0; text-wrap: balance; }
+img { display: block; max-width: 100%; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+/* ----------------------------------------------------- mockup chrome */
+.mk-bar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 9px 16px; background: #2a47ec; color: #fff; font: 500 12px/1 var(--mono); }
+.mk-bar b { font-weight: 700; margin-right: 10px; letter-spacing: .04em; }
+.mk-tab { border: 1px solid rgba(255,255,255,.4); background: transparent; color: #fff; padding: 7px 11px; cursor: pointer; font: inherit; }
+.mk-tab[aria-pressed="true"] { background: #fff; color: #2a47ec; border-color: #fff; }
+.mk-sp { flex: 1; }
+.mk-note { max-width: 1320px; margin: 18px auto 0; padding: 12px 16px; border: 1px dashed var(--text-3); color: var(--text-2); font: 400 13px/1.5 var(--mono); }
+.screen { display: none; } .screen[data-on] { display: block; }
+.embed .mk-bar, .embed .mk-note { display: none; }
+
+/* ------------------------------------------------------------ layout */
+.wrap { max-width: 1320px; margin: 0 auto; padding: 0 32px; }
+@media (max-width: 767px) { .wrap { padding: 0 16px; } :root { --gutter: 10px; } }
+section { padding-top: 128px; }
+@media (max-width: 767px) { section { padding-top: 80px; } }
+
+/* ------------------------------------------------------------- type */
+.cond { font-family: var(--cond); font-variation-settings: "wdth" 66; font-weight: 850; text-transform: uppercase; letter-spacing: -.012em; line-height: .88; }
+.h2 { font-size: clamp(44px, 6.4vw, 96px); }
+.kick { font: 700 12px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+.sub { margin-top: 18px; max-width: 54ch; font-size: 18px; color: var(--text-2); text-wrap: pretty; }
+.meta { font: 400 12.5px/1.3 var(--mono); color: var(--text-3); }
+.sec-head { display: grid; gap: 4px; }
+
+/* ----------------------------------------------------------- panels */
+.panel { position: relative; overflow: hidden; background: var(--panel); border: 2.5px solid var(--frame); }
+.halftone { background-image: radial-gradient(var(--dot) 1.4px, transparent 1.6px); background-size: 9px 9px; }
+.caption { position: absolute; z-index: 3; background: var(--caption); color: var(--caption-ink); border: 2px solid #0d0d0f;
+  padding: .55em .8em; font: 700 clamp(11px, 1.05vw, 14px)/1.3 var(--mono); text-transform: uppercase; letter-spacing: .02em; max-width: 72%; }
+.bubble { position: absolute; z-index: 3; background: #fff; color: #0d0d0f; border: 2px solid #0d0d0f; border-radius: 22px;
+  padding: .7em 1em; font: 500 clamp(12px, 1.1vw, 15px)/1.35 var(--sans); max-width: 62%; }
+.bubble::after { content: ""; position: absolute; bottom: -12px; left: 26px; width: 18px; height: 14px; background: #fff;
+  border-right: 2px solid #0d0d0f; border-bottom: 2px solid #0d0d0f; transform: skewX(-35deg) rotate(8deg); border-bottom-right-radius: 4px; }
+.scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.who { position: absolute; bottom: 0; height: 84%; width: auto; z-index: 2; }
+
+/* ---------------------------------------------------------- buttons */
+.btn { display: inline-flex; align-items: center; gap: 12px; white-space: nowrap; padding: 17px 24px; border: 2.5px solid var(--frame);
+  font: 800 15px/1 var(--cond); font-variation-settings: "wdth" 80; text-transform: uppercase; letter-spacing: .04em;
+  text-decoration: none; cursor: pointer; transition: transform 200ms var(--ease), background-color 200ms, color 200ms; }
+.btn:active { transform: translate(2px, 2px); }
+.btn-accent { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn-accent:hover { background: var(--accent-hi); border-color: var(--accent-hi); }
+.btn-line { background: transparent; color: var(--text); }
+.btn-line:hover { background: var(--frame); color: var(--bg); }
+.btn-sm { padding: 11px 15px; font-size: 13.5px; }
+.btn .arr { transition: transform 200ms var(--ease); } .btn:hover .arr { transform: translateX(4px); }
+
+/* -------------------------------------------------------------- nav */
+.nav { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 2.5px solid var(--frame); }
+.mk-has-bar .nav { top: 43px; }
+.nav-in { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 20px; }
+.nav-brand { font: 900 22px/1 var(--cond); font-variation-settings: "wdth" 62; text-transform: uppercase; letter-spacing: -.01em; text-decoration: none; }
+.nav-brand span { color: var(--accent); }
+.links { display: flex; align-items: center; gap: 28px; }
+.links a:not(.btn) { font: 700 13px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; text-decoration: none; color: var(--text-2); }
+.links a:not(.btn):hover, .links a[aria-current] { color: var(--text); }
+.links a[aria-current] { box-shadow: inset 0 -3px 0 var(--accent); padding-bottom: 6px; }
+@media (max-width: 767px) { .links .wide { display: none; } .links { gap: 16px; } }
+
+/* ------------------------------------------------------------- cover */
+.cover { padding-top: 20px; }
+.mast { display: block; font: 900 clamp(64px, 13vw, 188px)/.8 var(--cond); font-variation-settings: "wdth" 62; text-transform: uppercase;
+  letter-spacing: -.02em; white-space: nowrap; margin-left: -.04em; }
+.mast span { color: var(--accent); }
+.issue { display: grid; grid-template-columns: auto 1fr auto; gap: 20px; align-items: center; margin: 14px 0 var(--gutter); padding: 10px 0;
+  border-top: 2.5px solid var(--frame); border-bottom: 2.5px solid var(--frame); }
+.issue .irule { height: 2px; align-self: center; background: var(--line); }
+.cover-art { aspect-ratio: 21 / 8.4; min-height: 440px; max-height: calc(100dvh - 300px); width: 100%; }
+.cover-art .scene { filter: saturate(.85) contrast(1.05); }
+.cover-art::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(90deg, rgba(13,13,15,.86) 0%, rgba(13,13,15,.55) 38%, transparent 64%); }
+.cover-art .who { right: 9%; left: auto; height: 92%; }
+.cover-copy { position: absolute; z-index: 4; left: clamp(20px, 4vw, 56px); bottom: clamp(20px, 4vw, 52px); max-width: min(560px, 62%); color: #f3f2ee; }
+.cover-copy h1 { font: 850 clamp(36px, 4.5vw, 66px)/.92 var(--cond); font-variation-settings: "wdth" 70; text-transform: uppercase; }
+.cover-copy p { margin-top: 18px; font-size: 18px; color: #d4d3cf; max-width: 40ch; }
+.cover-copy .ctas { display: flex; gap: 12px; margin-top: 26px; flex-wrap: wrap; }
+.cover-copy .btn-line { color: #f3f2ee; border-color: #f3f2ee; } .cover-copy .btn-line:hover { background: #f3f2ee; color: #0d0d0f; }
+.cover-art .caption { top: clamp(16px, 3vw, 36px); right: clamp(16px, 3vw, 36px); max-width: 300px; }
+.cover-art .bubble { top: 23%; right: 25%; max-width: 230px; }
+@media (max-width: 767px) {
+  .issue { grid-template-columns: 1fr auto; } .issue .irule { display: none; }
+  .cover-art { aspect-ratio: auto; min-height: 640px; }
+  .cover-art::after { background: linear-gradient(0deg, rgba(13,13,15,.95) 0%, rgba(13,13,15,.7) 45%, transparent 75%); }
+  .cover-art .who { right: -4%; height: 62%; bottom: 36%; }
+  .cover-copy { max-width: none; right: 20px; }
+  .cover-art .bubble { display: none; }
+  .cover-art .caption { left: 16px; right: auto; max-width: 70%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ink-in { animation: inkin 1000ms var(--ease) both; animation-delay: calc(var(--i, 0) * 110ms); }
+  @keyframes inkin { from { opacity: 0; transform: translateY(24px); clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+  .pop { animation: pop 700ms var(--ease) both; animation-delay: calc(var(--i, 0) * 110ms + 500ms); }
+  @keyframes pop { from { opacity: 0; transform: scale(.86) rotate(-2deg); } }
+}
+
+/* -------------------------------------------- how it works: the strip */
+.strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gutter); margin-top: 48px; }
+.strip .panel { aspect-ratio: 4 / 3.4; }
+.strip .kick { position: absolute; z-index: 3; left: 0; bottom: 0; background: var(--frame); color: var(--bg); padding: 8px 12px; }
+.strip .who { left: 6%; }
+.strip .who.r { left: auto; right: 6%; }
+.meter { position: relative; margin: var(--gutter) 0 34px; height: 90px; }
+.meter svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.m-zero { stroke: var(--text-3); stroke-dasharray: 3 6; stroke-width: 1.4; }
+.m-base { fill: none; stroke: var(--text-3); stroke-width: 2; opacity: .5; }
+.m-seg { fill: none; stroke-width: 4.5; stroke-linejoin: round; stroke-linecap: round; }
+.m-gain { stroke: var(--gain); } .m-loss { stroke: var(--loss); }
+.m-call { fill: var(--accent); stroke: var(--bg); stroke-width: 3; }
+.meter-label { position: absolute; left: 0; bottom: -20px; } .meter-label.r { left: auto; right: 0; }
+@supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) {
+  .m-seg, .m-base { stroke-dasharray: 1; animation: draw linear both; animation-timeline: view(); animation-range: entry 10% cover 40%; }
+  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+}}
+
+.call { margin-top: var(--gutter); display: grid; grid-template-columns: 5fr 7fr; gap: 40px; padding: 44px; background: var(--accent); border-color: var(--accent); color: #fff; }
+.call .halftone-ov { position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.12) 1.4px, transparent 1.6px); background-size: 9px 9px; pointer-events: none; }
+.call h3 { position: relative; font: 850 clamp(30px, 3.4vw, 50px)/.92 var(--cond); font-variation-settings: "wdth" 70; text-transform: uppercase; margin-top: 14px; }
+.call .hint { position: relative; margin-top: 16px; color: rgba(255,255,255,.82); max-width: 36ch; }
+.opts { position: relative; display: grid; gap: 10px; align-content: start; }
+.opt { display: grid; grid-template-columns: 44px 1fr; align-items: center; text-align: left; cursor: pointer; padding: 0; background: #fff; color: #0d0d0f;
+  border: 2.5px solid #0d0d0f; font: 600 17px/1.3 var(--sans); transition: transform 200ms var(--ease), background-color 200ms; }
+.opt b { align-self: stretch; display: grid; place-items: center; border-right: 2.5px solid #0d0d0f; font: 700 15px/1 var(--mono); }
+.opt span { padding: 16px 18px; }
+.opt:hover:not([disabled]) { transform: translate(-3px, -3px); box-shadow: 3px 3px 0 #0d0d0f; }
+.opt[disabled] { cursor: default; opacity: .55; }
+.opt[data-picked] { opacity: 1; }
+.opt[data-picked="right"] b { background: var(--gain); color: #0d0d0f; }
+.opt[data-picked="wrong"] b { background: var(--loss); color: #0d0d0f; }
+.result { position: relative; display: none; margin-top: 8px; padding: 20px 22px; background: #0d0d0f; color: #f3f2ee; border: 2.5px solid #0d0d0f; }
+.result[data-on] { display: block; animation: pop 500ms var(--ease) both; }
+.result .score { font: 700 13px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.result p { margin-top: 10px; color: #d4d3cf; }
+.result .btn { margin-top: 18px; background: #fff; color: #0d0d0f; border-color: #fff; }
+@media (max-width: 1023px) { .call { grid-template-columns: 1fr; padding: 28px 22px; gap: 24px; } }
+@media (max-width: 767px) { .strip { grid-template-columns: 1fr; } .strip .panel { aspect-ratio: 16 / 11; } }
+
+/* ------------------------------------------- the stories: comic page */
+.tabs { display: flex; gap: 0; margin-top: 36px; overflow-x: auto; border: 2.5px solid var(--frame); width: max-content; max-width: 100%; scrollbar-width: none; }
+.tab { padding: 13px 16px; background: transparent; border: 0; border-right: 2.5px solid var(--frame); cursor: pointer; white-space: nowrap;
+  font: 700 12.5px/1 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--text-2); transition: background-color 160ms, color 160ms; }
+.tab:last-child { border-right: 0; }
+.tab:hover { color: var(--text); background: var(--panel-2); }
+.tab[aria-pressed="true"] { background: var(--frame); color: var(--bg); }
+.tab em { font-style: normal; opacity: .6; margin-left: 6px; }
+
+.page { display: grid; grid-template-columns: repeat(12, 1fr); grid-auto-flow: dense; gap: var(--gutter); margin-top: var(--gutter); }
+.story { grid-column: span 4; display: flex; flex-direction: column; text-decoration: none; background: var(--panel); border: 2.5px solid var(--frame); transition: transform 260ms var(--ease); }
+.story:hover { transform: translate(-4px, -4px); box-shadow: 4px 4px 0 var(--accent); }
+.story-art { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-bottom: 2.5px solid var(--frame); background: var(--panel-2); }
+.story-art img { width: 100%; height: 100%; object-fit: cover; transition: transform 800ms var(--ease); }
+.story:hover .story-art img { transform: scale(1.05); }
+.story-body { padding: 18px 20px 20px; display: flex; flex-direction: column; flex: 1; }
+.story-top { display: flex; justify-content: space-between; gap: 12px; }
+.story-n { font: 700 12.5px/1 var(--mono); color: var(--accent); }
+.story h3 { margin-top: 12px; font: 850 25px/.95 var(--cond); font-variation-settings: "wdth" 72; text-transform: uppercase; }
+.story .q { margin-top: 10px; color: var(--text-2); font-size: 15px; line-height: 1.5; }
+.story .foot { margin-top: auto; padding-top: 16px; display: flex; gap: 16px; }
+/* the splash: the first story on a page takes the big panel */
+.story.splash { grid-column: span 8; grid-row: span 2; }
+.story.splash .story-art { aspect-ratio: auto; flex: 1; min-height: 340px; }
+.story.splash h3 { font-size: clamp(32px, 3.2vw, 46px); }
+.story.splash .q { font-size: 17px; max-width: 52ch; }
+.story.splash .story-body { flex: none; }
+.story.wide { grid-column: span 6; }
+@media (max-width: 1023px) { .story, .story.wide { grid-column: span 6; } .story.splash { grid-column: span 12; grid-row: auto; } }
+@media (max-width: 640px) { .story, .story.wide, .story.splash { grid-column: span 12; } .story.splash .story-art { min-height: 0; aspect-ratio: 16/9; } }
+.more { display: flex; gap: 12px; margin-top: 32px; flex-wrap: wrap; }
+
+/* -------------------------------------------------------------- cast */
+.cast { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gutter); margin-top: 48px; }
+.person { aspect-ratio: 3 / 4.4; display: flex; flex-direction: column; justify-content: flex-end; }
+.person .who { left: 50%; transform: translateX(-50%); height: 74%; bottom: 112px; }
+.person .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 112px; background: var(--panel); border-top: 2.5px solid var(--frame); z-index: 3; padding: 16px 18px; }
+.person .ground b { display: block; font: 850 34px/.9 var(--cond); font-variation-settings: "wdth" 66; text-transform: uppercase; }
+.person .ground span { display: block; margin-top: 8px; color: var(--text-2); font-size: 14.5px; }
+.person .bubble { top: 14px; left: 14px; right: 14px; max-width: none; font-size: 13.5px; }
+.person.lead { background-color: var(--accent); }
+.person.lead .halftone-ov { position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.14) 1.4px, transparent 1.6px); background-size: 9px 9px; }
+@media (max-width: 1023px) { .cast { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 480px) { .cast { grid-template-columns: 1fr; } .person { aspect-ratio: 3 / 3.6; } }
+
+/* ------------------------------------------------- volumes: the run */
+.run { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); gap: var(--gutter); margin-top: 48px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 12px; }
+.issue-cover { scroll-snap-align: start; aspect-ratio: 2 / 3; display: flex; flex-direction: column; justify-content: space-between; padding: 16px; text-decoration: none; }
+.issue-cover .no { font: 900 76px/.8 var(--cond); font-variation-settings: "wdth" 62; position: relative; z-index: 2; }
+.issue-cover .t { position: relative; z-index: 2; font: 800 19px/1 var(--cond); font-variation-settings: "wdth" 76; text-transform: uppercase; }
+.issue-cover .s { position: relative; z-index: 2; margin-top: 10px; }
+.issue-cover.soon { color: var(--text-3); border-color: var(--line); border-style: dashed; }
+.issue-cover.soon .no { color: transparent; -webkit-text-stroke: 1.5px var(--text-3); }
+.issue-cover.live { color: #f3f2ee; }
+.issue-cover.live img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.issue-cover.live::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(13,13,15,.15), rgba(13,13,15,.85)); }
+.issue-cover.live .s { color: #fff; } .issue-cover.live .s b { background: var(--accent); padding: 4px 6px; font-weight: 700; }
+
+/* ------------------------------------------- readers: speech bubbles */
+.voices { columns: 3 300px; column-gap: 28px; margin-top: 48px; }
+.voice { break-inside: avoid; margin-bottom: 32px; }
+.voice blockquote { position: relative; background: var(--panel); border: 2.5px solid var(--frame); border-radius: 26px; padding: 22px 24px; font: 500 17px/1.5 var(--sans); }
+.voice blockquote::after { content: ""; position: absolute; bottom: -14px; left: 34px; width: 22px; height: 16px; background: var(--panel);
+  border-right: 2.5px solid var(--frame); border-bottom: 2.5px solid var(--frame); transform: skewX(-35deg) rotate(8deg); }
+.voice.crit blockquote { border-color: var(--loss); } .voice.crit blockquote::after { border-color: var(--loss); }
+.voice .flag { display: inline-block; margin-bottom: 10px; font: 700 11.5px/1 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--loss); }
+.voice figcaption { display: flex; gap: 12px; align-items: center; margin: 24px 0 0 18px; }
+.face { width: 42px; height: 42px; border: 2.5px solid var(--frame); background: var(--panel-2); display: grid; place-items: center; font: 800 15px/1 var(--cond); font-variation-settings: "wdth" 80; }
+.voice figcaption b { display: block; font: 700 15px/1.2 var(--sans); }
+.ph { color: var(--text-3); }
+
+/* ------------------------------------------- questions: letters page */
+.letters { columns: 2 420px; column-gap: 56px; column-rule: 2px solid var(--line); margin-top: 48px; }
+.letter { break-inside: avoid; padding-bottom: 32px; }
+.letter h3 { font: 850 24px/1 var(--cond); font-variation-settings: "wdth" 72; text-transform: uppercase; }
+.letter p { margin-top: 10px; color: var(--text-2); font-size: 16.5px; max-width: 60ch; }
+
+/* --------------------------------------------- back cover + footer */
+.back { margin-top: 128px; display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: end; padding: 56px; }
+.back .cond { font-size: clamp(56px, 8.6vw, 132px); }
+.back .cond span { color: var(--accent); }
+.back .scene { opacity: .14; filter: grayscale(1); }
+.back > * { position: relative; z-index: 2; }
+@media (max-width: 767px) { .back { grid-template-columns: 1fr; padding: 32px 20px; margin-top: 80px; } }
+.foot { padding: 28px 0 44px; }
+.foot-in { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; color: var(--text-2); font-size: 14.5px; border-top: 2.5px solid var(--frame); padding-top: 22px; }
+.foot nav { display: flex; gap: 24px; }
+.foot a { text-decoration: none; } .foot a:hover { color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.foot .by { text-decoration: underline; text-underline-offset: 4px; }
+
+@supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) {
+  .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 35%; }
+  @keyframes reveal { from { opacity: 0; transform: translateY(32px); } }
+}}
+
+/* --------------------------------------------------------- catalogue */
+.cat-top { padding-top: 40px; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 24px; }
+.cat-top .cond { font-size: clamp(64px, 11vw, 168px); }
+.cat-top .sub { margin: 0 0 8px; max-width: 34ch; }
+.toolbar { display: flex; flex-wrap: wrap; gap: var(--gutter); align-items: stretch; margin-top: 32px; }
+.toolbar .tabs { margin-top: 0; }
+.search { position: relative; flex: 1 1 300px; max-width: 420px; display: flex; }
+.search label { position: absolute; left: -9999px; }
+.search input { flex: 1; padding: 13px 16px 13px 44px; background: var(--panel); color: var(--text); border: 2.5px solid var(--frame); border-radius: 0; font: 500 15px/1 var(--sans); }
+.search input::placeholder { color: var(--text-3); }
+.search input:focus { outline: 3px solid var(--accent); outline-offset: 0; }
+.search span { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font: 700 15px/1 var(--mono); color: var(--text-3); }
+.count { margin-top: 20px; }
+.empty { grid-column: 1 / -1; padding: 72px 24px; text-align: center; border: 2.5px dashed var(--line); }
+.empty b { display: block; font: 850 34px/1 var(--cond); font-variation-settings: "wdth" 70; text-transform: uppercase; }
+.empty p { margin-top: 10px; color: var(--text-2); }
+@media (max-width: 767px) { .cat-top { grid-template-columns: 1fr; } }
+
+/* -------------------------------------------------------------- 404 */
+.nf { margin-top: 24px; aspect-ratio: 21 / 9; min-height: 520px; }
+.nf .scene { filter: grayscale(.4) brightness(.55); }
+.nf-copy { position: absolute; z-index: 4; left: clamp(20px, 4vw, 56px); bottom: clamp(20px, 4vw, 52px); right: 20px; max-width: 620px; color: #f3f2ee; }
+.nf-copy .cond { font-size: clamp(48px, 6.5vw, 96px); }
+.nf-copy p { margin-top: 16px; color: #d4d3cf; font-size: 17px; max-width: 52ch; }
+.nf-copy code { font: 400 14px/1 var(--mono); background: rgba(255,255,255,.12); padding: 3px 6px; }
+.nf-copy .ctas { display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
+.nf-copy .btn-line { color: #f3f2ee; border-color: #f3f2ee; }
+.nf .caption { top: clamp(16px, 3vw, 36px); left: clamp(16px, 3vw, 36px); }
+@media (max-width: 767px) { .nf { aspect-ratio: auto; min-height: 620px; } }
+
+/* ----------------------------------------------------------- phones */
+.phones { display: flex; gap: 40px; justify-content: center; flex-wrap: wrap; padding: 48px 16px 80px; }
+.phone { width: 390px; height: 844px; border: 10px solid #2a47ec; overflow: hidden; background: var(--bg); }
+.phone iframe { width: 100%; height: 100%; border: 0; }
+.phones figcaption { text-align: center; margin-top: 12px; }
+
+/* ----------------------------------------------------------- system */
+.sys { padding: 48px 0 96px; }
+.sys-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gutter); margin-top: 40px; }
+.sw i { display: block; height: 110px; border-bottom: 2.5px solid var(--frame); }
+.sw div { padding: 14px 16px 16px; } .sw b { display: block; font: 700 15px/1.3 var(--sans); }
+.specimen { margin-top: 56px; display: grid; gap: 0; }
+.spec { display: grid; grid-template-columns: 240px 1fr; gap: 24px; align-items: baseline; padding: 22px 0; border-top: 2px solid var(--line); }
+.rules { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter); margin-top: 48px; }
+.rule { padding: 24px; }
+.rule h3 { font: 850 26px/1 var(--cond); font-variation-settings: "wdth" 70; text-transform: uppercase; margin-bottom: 10px; }
+.rule p { color: var(--text-2); }
+@media (max-width: 1023px) { .sys-grid { grid-template-columns: 1fr 1fr; } .rules { grid-template-columns: 1fr; } .spec { grid-template-columns: 1fr; gap: 8px; } }
+</style>
+</head>
+<body>
+
+<div class="mk-bar" role="toolbar" aria-label="Mockup controls">
+  <b>PM CODEX / REDESIGN MOCKUP v2</b>
+  <button class="mk-tab" data-go="home" aria-pressed="true">Home</button>
+  <button class="mk-tab" data-go="lessons" aria-pressed="false">All lessons</button>
+  <button class="mk-tab" data-go="nf" aria-pressed="false">Not found</button>
+  <button class="mk-tab" data-go="mobile" aria-pressed="false">Mobile</button>
+  <button class="mk-tab" data-go="system" aria-pressed="false">Design system</button>
+  <span class="mk-sp"></span>
+  <button class="mk-tab" id="theme">Theme: auto</button>
+</div>
+
+<!-- ================================================================== HOME -->
+<div class="screen" id="s-home" data-on>
+  <div class="mk-note">Concept: the site is a comic book. A cover, a strip you can play, a page of stories, the cast, the series run, a letters page, a back cover. Real lessons, real art, real lesson-01 decision.</div>
+
+  <header class="nav"><div class="wrap nav-in">
+    <a class="nav-brand" href="#">The PM <span>Codex</span></a>
+    <nav class="links" aria-label="Main">
+      <a class="wide" href="#how">How it works</a>
+      <a href="#" data-go="lessons">Lessons</a>
+      <a class="wide" href="#volumes">Volumes</a>
+      <a class="btn btn-accent btn-sm" href="#">Read #01 <span class="arr">&rarr;</span></a>
+    </nav>
+  </div></header>
+
+  <main id="main">
+    <!-- COVER -->
+    <div class="wrap cover">
+      <span class="mast ink-in" aria-hidden="true">The PM <span>Codex</span></span>
+      <div class="issue meta ink-in" style="--i:1"><span>Volume I: Seeing Reality</span><span class="irule"></span><span>26 stories / free / no account</span></div>
+      <div class="panel cover-art ink-in" style="--i:2">
+        <img class="scene" src="../../assets/scenes/office-openplan.png" alt="">
+        <img class="who" src="../../assets/cutouts-trimmed/maya/think.png" alt="Maya, the product manager">
+        <p class="caption pop" style="--i:3">Churn is up four points this quarter. Nobody can say why.</p>
+        <p class="bubble pop" style="--i:4">I'll ask the users. A few hundred responses will tell us what's broken.</p>
+        <div class="cover-copy">
+          <h1>Product judgment, one illustrated story at a time.</h1>
+          <p>Eight minutes, one real product decision. Halfway through, the call is yours.</p>
+          <div class="ctas">
+            <a class="btn btn-accent" href="#">Read #01 <span class="arr">&rarr;</span></a>
+            <a class="btn btn-line" href="#" data-go="lessons">All 26 stories</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HOW IT WORKS: a playable strip -->
+    <section id="how" class="wrap">
+      <div class="sec-head">
+        <h2 class="cond h2 reveal">Read it. Then <span style="color:var(--accent)">call it.</span></h2>
+        <p class="sub reveal">Every story builds to one decision. Here is the first one, cut down to three panels. Make the call before you read the rest.</p>
+      </div>
+
+      <div class="strip">
+        <figure class="panel reveal">
+          <img class="scene" src="../../assets/scenes/meeting-room.png" alt="">
+          <img class="who" src="../../assets/cutouts-trimmed/maya/neutral.png" alt="">
+          <img class="who r" src="../../assets/cutouts-trimmed/priya/neutral.png" alt="">
+          <p class="bubble" style="top:7%;right:5%;max-width:66%">Churn is up four points. I need to know why before the board asks me.</p>
+          <span class="kick">The setup</span>
+        </figure>
+        <figure class="panel reveal">
+          <img class="scene" src="../../assets/scenes/office-desk-cluster.png" alt="">
+          <img class="who" src="../../assets/cutouts-trimmed/maya/happy.png" alt="">
+          <img class="who r" src="../../assets/cutouts-trimmed/sam/happy.png" alt="">
+          <p class="caption" style="top:6%;left:5%">412 responses. Average score 4.6. Top request: bulk export.</p>
+          <span class="kick">The evidence</span>
+        </figure>
+        <figure class="panel reveal">
+          <img class="scene" src="../../assets/scenes/office-empty-evening.png" alt="">
+          <img class="who" src="../../assets/cutouts-trimmed/maya/frustrated.png" alt="" style="left:30%">
+          <p class="caption" style="top:6%;left:5%">She built exactly that. Churn did not move. It got worse.</p>
+          <span class="kick">The turn</span>
+        </figure>
+      </div>
+
+      <div class="meter reveal" id="meter" aria-label="The Judgment meter across lesson 01"></div>
+
+      <div class="panel call" id="call">
+        <span class="halftone-ov"></span>
+        <div>
+          <span class="kick">Your call</span>
+          <h3>The survey ran as a banner inside the app. Whose answers could it never have collected?</h3>
+          <p class="hint">Pick one. A good read adds 8 to your Judgment. A bad one costs 4, and the story shows you why.</p>
+        </div>
+        <div class="opts">
+          <button class="opt" data-ok="0" data-fb="They were reached. They just ignored it. That skews the sample, but it doesn't exclude anyone by construction."><b>A</b><span>Users who found the survey annoying</span></button>
+          <button class="opt" data-ok="1" data-fb="They can't see a banner in a product they no longer open, so the people the study was about were never in it."><b>B</b><span>Users who had already cancelled</span></button>
+          <button class="opt" data-ok="0" data-fb="Nothing about a banner excludes free users. Plan type changes who cares about the answer, not who can be reached."><b>C</b><span>Users on the free plan</span></button>
+          <div class="result" id="result"><p class="score" id="score"></p><p id="fb"></p><a class="btn" href="#">Read the whole story <span class="arr">&rarr;</span></a></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- THE STORIES -->
+    <section id="lessons" class="wrap">
+      <div class="sec-head">
+        <h2 class="cond h2 reveal">The stories</h2>
+        <p class="sub reveal">Each one stands alone. Pick by the kind of story you're in the mood for.</p>
+      </div>
+      <div class="tabs" data-tabs="home" role="group" aria-label="Filter by story shape"></div>
+      <div class="page" data-page="home"></div>
+      <div class="more">
+        <button class="btn btn-line">Show 5 more</button>
+        <a class="btn btn-accent" href="#" data-go="lessons">All 26 stories <span class="arr">&rarr;</span></a>
+      </div>
+    </section>
+
+    <!-- THE CAST -->
+    <section id="cast" class="wrap">
+      <div class="sec-head">
+        <h2 class="cond h2 reveal">Same office. Same four people.</h2>
+        <p class="sub reveal">The cast carries across every story, so you learn the room as well as the lesson.</p>
+      </div>
+      <div class="cast">
+        <figure class="panel person lead reveal"><span class="halftone-ov"></span><p class="bubble">I'll ask the users. A few hundred responses will tell us what's broken.</p><img class="who" src="../../assets/cutouts-trimmed/maya/proud.png" alt="Maya"><div class="ground"><b>Maya</b><span>Product manager. Makes the call.</span></div></figure>
+        <figure class="panel person halftone reveal"><p class="bubble">Churn is up four points. I need to know why before the board asks me.</p><img class="who" src="../../assets/cutouts-trimmed/priya/neutral.png" alt="Priya"><div class="ground"><b>Priya</b><span>Design lead.</span></div></figure>
+        <figure class="panel person halftone reveal"><p class="bubble">Four point six! They love us. Build the bulk export.</p><img class="who" src="../../assets/cutouts-trimmed/sam/happy.png" alt="Sam"><div class="ground"><b>Sam</b><span>Commercial lead.</span></div></figure>
+        <figure class="panel person halftone reveal"><p class="bubble">Quick question. The survey: where did it actually run?</p><img class="who" src="../../assets/cutouts-trimmed/dev/think.png" alt="Dev"><div class="ground"><b>Dev</b><span>Engineer.</span></div></figure>
+      </div>
+    </section>
+
+    <!-- VOLUMES -->
+    <section id="volumes" class="wrap">
+      <div class="sec-head">
+        <h2 class="cond h2 reveal">The series run</h2>
+        <p class="sub reveal">Nine volumes, humans first and strategy last. Volume I is out now.</p>
+      </div>
+      <div class="run" data-run></div>
+    </section>
+
+    <!-- READERS (renders only when real quotes exist) -->
+    <section id="feedback" class="wrap">
+      <div class="sec-head">
+        <h2 class="cond h2 reveal">Readers said</h2>
+        <p class="sub reveal">Unedited, each linked to the person who wrote it. Criticism is marked and left in.</p>
+      </div>
+      <div class="voices">
+        <figure class="voice"><blockquote class="ph">[A reader's quote from LinkedIn. This section only appears once real quotes are published.]</blockquote><figcaption><span class="face">RN</span><div><b>Reader name</b><span class="meta">Headline / Month</span></div></figcaption></figure>
+        <figure class="voice crit"><blockquote class="ph"><span class="flag">Fair criticism</span><br>[A critical quote keeps its place beside the praise, outlined in red.]</blockquote><figcaption><span class="face">RN</span><div><b>Reader name</b><span class="meta">Headline / Month</span></div></figcaption></figure>
+        <figure class="voice"><blockquote class="ph">[Speech bubbles flow into columns, so short and long quotes sit together without gaps.]</blockquote><figcaption><span class="face">RN</span><div><b>Reader name</b><span class="meta">Headline / Month</span></div></figcaption></figure>
+      </div>
+    </section>
+
+    <!-- QUESTIONS: the letters page -->
+    <section id="questions" class="wrap">
+      <div class="sec-head"><h2 class="cond h2 reveal">Letters page</h2><p class="sub reveal">What people ask before they read the first one.</p></div>
+      <div class="letters">
+        <div class="letter"><h3>What is The Product Manager's Codex?</h3><p>A free product management curriculum in which every lesson is a short illustrated story. A situation is set up, the evidence complicates it, and partway through you make the call yourself. Then the story tells you what actually happened.</p></div>
+        <div class="letter"><h3>Is it free? Do I need an account?</h3><p>Every published lesson is free and no account is required. No paywall, no sign-up wall, no email gate. A lesson opens straight from a link.</p></div>
+        <div class="letter"><h3>Who is it for?</h3><p>Anyone making product decisions: new PMs, engineers and designers moving into product, and experienced PMs who want the judgment named rather than the frameworks recited.</p></div>
+        <div class="letter"><h3>What does a lesson actually teach?</h3><p>One transferable idea, arrived at through a decision rather than stated up front. The story puts you where the obvious read is wrong, asks for your call, then names the principle behind it.</p></div>
+        <div class="letter"><h3>How long does a lesson take?</h3><p>About eight minutes. Lessons are self-contained, and your place is remembered if you leave partway.</p></div>
+        <div class="letter"><h3>Who writes it?</h3><p>Pavan Chaudhari, a product manager. Written by hand, lesson by lesson. The art is generated once and reused, which is why the same four people recur.</p></div>
+      </div>
+    </section>
+
+    <!-- BACK COVER -->
+    <div class="wrap">
+      <div class="panel back reveal">
+        <img class="scene" src="../../assets/scenes/whiteboard.png" alt="">
+        <p class="cond">Eight minutes.<br>One call. <span>Yours.</span></p>
+        <a class="btn btn-accent" href="#">Read #01 <span class="arr">&rarr;</span></a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="foot"><div class="wrap foot-in">
+    <p>The PM Codex. Product judgment, one illustrated story at a time. Written and built by <a class="by" href="#">Pavan Chaudhari</a>.</p>
+    <nav aria-label="Footer"><a href="#" data-go="lessons">All lessons</a><a href="#">RSS feed</a><a href="#">Setup check</a></nav>
+  </div></footer>
+</div>
+
+<!-- =============================================================== LESSONS -->
+<div class="screen" id="s-lessons">
+  <div class="mk-note">The catalogue, /lessons. A uniform panel grid for scanning, a new search box, and shape filters that still write ?arc= into the URL so shared links keep working.</div>
+  <header class="nav"><div class="wrap nav-in">
+    <a class="nav-brand" href="#" data-go="home">The PM <span>Codex</span></a>
+    <nav class="links" aria-label="Main">
+      <a class="wide" href="#" data-go="home">How it works</a>
+      <a href="#" aria-current="page">Lessons</a>
+      <a class="wide" href="#" data-go="home">Volumes</a>
+      <a class="btn btn-accent btn-sm" href="#">Read #01 <span class="arr">&rarr;</span></a>
+    </nav>
+  </div></header>
+  <main class="wrap">
+    <div class="cat-top">
+      <h1 class="cond ink-in">All 26<br>stories</h1>
+      <p class="sub ink-in" style="--i:1">Each one a single real product decision. An investigation reads differently from a dilemma.</p>
+    </div>
+    <div class="toolbar">
+      <div class="search"><label for="q">Search lessons</label><span aria-hidden="true">/</span><input id="q" type="search" placeholder="Search titles and questions" autocomplete="off"></div>
+      <div class="tabs" data-tabs="cat" role="group" aria-label="Filter by story shape"></div>
+    </div>
+    <p class="meta count" id="count"></p>
+    <div class="page" data-page="cat"></div>
+  </main>
+  <footer class="foot" style="margin-top:96px"><div class="wrap foot-in">
+    <p>The PM Codex. Product judgment, one illustrated story at a time. Written and built by <a class="by" href="#">Pavan Chaudhari</a>.</p>
+    <nav aria-label="Footer"><a href="#">All lessons</a><a href="#">RSS feed</a><a href="#">Setup check</a></nav>
+  </div></footer>
+</div>
+
+<!-- =================================================================== 404 -->
+<div class="screen" id="s-nf">
+  <div class="mk-note">The "lesson not available" page (still a real 404 for search engines), and a matching site-wide 404 that doesn't exist today.</div>
+  <header class="nav"><div class="wrap nav-in">
+    <a class="nav-brand" href="#" data-go="home">The PM <span>Codex</span></a>
+    <nav class="links" aria-label="Main"><a class="wide" href="#">How it works</a><a href="#">Lessons</a><a class="wide" href="#">Volumes</a><a class="btn btn-accent btn-sm" href="#">Read #01 <span class="arr">&rarr;</span></a></nav>
+  </div></header>
+  <main class="wrap">
+    <div class="panel nf">
+      <img class="scene" src="../../assets/scenes/office-empty-evening.png" alt="">
+      <p class="caption">Later that evening. The office was empty.</p>
+      <div class="nf-copy">
+        <h1 class="cond">This story isn't here.</h1>
+        <p>It is either unpublished or not visible to you. Those two cases look the same on purpose, so a draft can never be spotted from outside. Writing it? Open it in the CMS at <code>/cms</code>.</p>
+        <div class="ctas"><a class="btn btn-accent" href="#" data-go="lessons">All 26 stories <span class="arr">&rarr;</span></a><a class="btn btn-line" href="#" data-go="home">Back to the cover</a></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ================================================================ MOBILE -->
+<div class="screen" id="s-mobile">
+  <div class="mk-note">Live at 390px. Scroll inside each phone. Panels stack into a single strip; the call stays tappable.</div>
+  <div class="phones">
+    <figure><div class="phone"><iframe title="Home on a phone" data-src="index.html?embed=1#home"></iframe></div><figcaption class="meta">Home</figcaption></figure>
+    <figure><div class="phone"><iframe title="All lessons on a phone" data-src="index.html?embed=1#lessons"></iframe></div><figcaption class="meta">All lessons</figcaption></figure>
+  </div>
+</div>
+
+<!-- ================================================================ SYSTEM -->
+<div class="screen" id="s-system">
+  <main class="wrap sys">
+    <h1 class="cond h2">The system</h1>
+    <p class="sub">Black ink and white frames by default; the same book printed on paper for readers whose device is set to light. One ultramarine accent that means "press here" or "this is your call".</p>
+    <div class="sys-grid">
+      <div class="panel sw"><i style="background:var(--bg)"></i><div><b>Page</b><span class="meta">#0D0D0F ink / #E9E9E6 paper</span></div></div>
+      <div class="panel sw"><i style="background:var(--frame)"></i><div><b>Frame</b><span class="meta">Panel borders, 2.5px</span></div></div>
+      <div class="panel sw"><i style="background:var(--accent)" class="halftone"></i><div><b>Ultramarine</b><span class="meta">#3B5BFF, the only accent</span></div></div>
+      <div class="panel sw"><i style="background:linear-gradient(90deg,var(--gain) 50%,var(--loss) 50%)"></i><div><b>Gain / loss</b><span class="meta">The meter only</span></div></div>
+    </div>
+    <div class="specimen">
+      <div class="spec"><span class="meta">Masthead / Archivo 900, width 62</span><span class="cond" style="font-size:96px">The PM <span style="color:var(--accent)">Codex</span></span></div>
+      <div class="spec"><span class="meta">Headline / Archivo 850, width 66-72</span><span class="cond" style="font-size:52px">Read it. Then call it.</span></div>
+      <div class="spec"><span class="meta">Caption / JetBrains Mono 700 caps</span><span><span class="caption" style="position:static;display:inline-block">412 responses. Average 4.6.</span></span></div>
+      <div class="spec"><span class="meta">Body / Archivo 400, width 100</span><span style="font-size:18px;color:var(--text-2);max-width:56ch">Boards users retained at 71% against 24%. Why did shipping Boards not move retention?</span></div>
+    </div>
+    <div class="rules">
+      <div class="panel rule"><h3>Square, always</h3><p>Panels, buttons, inputs and tabs are all sharp-cornered with a 2.5px frame. The only curves on the site are speech bubbles, because they are speech.</p></div>
+      <div class="panel rule"><h3>Gutters, not cards</h3><p>Content sits in panels separated by a fixed 14px gutter, like a printed page. No floating cards, no soft shadows. Hover nudges a panel up-left onto an ultramarine offset.</p></div>
+      <div class="panel rule"><h3>Motion</h3><p>The cover inks in on load, captions pop, sections rise as they scroll in, and the meter line draws itself. All of it switches off for readers who prefer reduced motion.</p></div>
+      <div class="panel rule"><h3>Kept exactly</h3><p>Every URL, the section anchors, SEO titles and structured data, analytics events, the shelf filter logic and its ?arc= links, and the lesson player itself.</p></div>
+    </div>
+  </main>
+</div>
+
+<script>
+const L = [
+  ["01","Foundations","Seeing Reality","Investigation","the-users-who-arent-there","The Users Who Aren't There","Maya's survey ran as an in-app banner. Whose answers could it never have collected?",9,22],
+  ["02","Foundations","Seeing Reality","Investigation","you-asked-until-you-heard-yes","You Asked Until You Heard Yes","Six of six said the shared inbox would help. What did that actually establish?",8,17],
+  ["03","Core","Seeing Reality","Failure & recovery","the-feature-that-caused-nothing","The Feature That Caused Nothing","Boards users retained at 71% against 24%. Why did shipping Boards not move retention?",8,15],
+  ["04","Core","Seeing Reality","Dilemma","three-angry-emails","Three Angry Emails","The complaint rate is 0.07%. What is the right conclusion?",8,16],
+  ["05","Foundations","Why Humans Change","Investigation","the-faster-tool-nobody-switched-to","The Faster Tool Nobody Switched To","The new importer is four times faster and 1,199 accounts stayed put. What does that tell you?",8,14],
+  ["06","Core","Why Humans Change","Failure & recovery","everyone-loved-it-for-nine-days","Everyone Loved It For Nine Days","Eleven users asked for the summary, praised it, and stopped opening it in nine days. What went wrong?",8,16],
+  ["07","Foundations","Decision Making","Investigation","eighty-nine-percent-chose-nothing","Eighty-Nine Percent Chose Nothing","Reversing the pre-selection moved 71 percent onto compact. What does the original 89 percent measure?",7,10],
+  ["08","Core","Decision Making","Two paths","seven-ways-to-say-no","Seven Ways To Say No","Conversion fell 31 percent for first visits and rose 2 percent for upgraders. What does that rule out?",8,16],
+  ["09","Foundations","Trust","Dilemma","it-says-two-minutes","It Says Two Minutes","Exports still take up to 38 minutes after the change. Why did the complaints stop?",7,14],
+  ["10","Practitioner","Trust","Failure & recovery","the-third-apology","The Third Apology","Sixty-eight percent read a genuinely good postmortem and churn stayed high. What were they responding to?",8,16],
+  ["11","Foundations","Jobs & Progress","Investigation","same-rows-different-question","Same Rows, Different Question","Company size showed 42, 44 and 41 percent. The same accounts by first job showed 71, 63 and 18. What happened?",7,10],
+  ["12","Core","Jobs & Progress","Teardown","the-competitor-with-no-website","The Competitor With No Website","The team wins 11 of 14 rows against the rival and loses 58 percent of deals to no decision. What is the matrix missing?",7,12],
+];
+const SHAPES = [["Investigation",9],["Failure & recovery",6],["Dilemma",5],["Two paths",4],["Teardown",1],["Historical",1]];
+const VOLS = ["Understanding Humans Before Products","Understanding Products","Building Products","Measuring Products","Growth, Retention & Monetization","Organizations & Leadership","Business, Finance & Strategy","AI & Future of Product","Master Product Leader"];
+
+const story = (l, cls) => `<a class="story ${cls || ""}" href="#">
+  <div class="story-art"><img src="../../assets/covers-svg/${l[4]}.webp" alt="" loading="lazy"></div>
+  <div class="story-body">
+    <div class="story-top"><span class="story-n">#${l[0]}</span><span class="meta">${l[1]}</span></div>
+    <h3>${l[5]}</h3>
+    <p class="q">${l[6]}</p>
+    <p class="foot meta"><span>${l[7]} min</span><span>${l[3]}</span><span>${l[8]} pt swing</span></p>
+  </div></a>`;
+
+/* homepage page layout: one splash panel, then a rhythm of thirds and halves */
+const HOME_LAYOUT = ["splash", "", "", "", "", ""];
+function render(scope, st) {
+  const q = st.q.trim().toLowerCase();
+  let list = L.filter(l => (!st.shape || l[3] === st.shape) && (!q || (l[5] + " " + l[6] + " " + l[2]).toLowerCase().includes(q)));
+  if (scope === "home") list = list.slice(0, 6);
+  const page = document.querySelector(`[data-page="${scope}"]`);
+  page.innerHTML = list.length
+    ? list.map((l, i) => story(l, scope === "home" ? HOME_LAYOUT[i] : "")).join("")
+    : `<div class="empty"><b>No story matches.</b><p>Try a shorter word, or clear the filter.</p><p style="margin-top:20px"><button class="btn btn-line btn-sm" data-clear>Clear everything</button></p></div>`;
+  const tabs = document.querySelector(`[data-tabs="${scope}"]`);
+  tabs.innerHTML = `<button class="tab" aria-pressed="${!st.shape}">All<em>26</em></button>` +
+    SHAPES.map(s => `<button class="tab" data-shape="${s[0]}" aria-pressed="${st.shape === s[0]}">${s[0]}<em>${s[1]}</em></button>`).join("");
+  tabs.querySelectorAll(".tab").forEach(b => b.onclick = () => { st.shape = b.dataset.shape && st.shape !== b.dataset.shape ? b.dataset.shape : null; render(scope, st); });
+  page.querySelectorAll("[data-clear]").forEach(b => b.onclick = () => { st.shape = null; st.q = ""; document.getElementById("q").value = ""; render(scope, st); });
+  const c = document.getElementById("count");
+  if (scope === "cat") c.textContent = (st.shape || q ? `${list.length} matching` : "26 stories") + " (mockup holds the first 12)";
+}
+const home = { shape: null, q: "" }, cat = { shape: null, q: "" };
+render("home", home); render("cat", cat);
+document.getElementById("q").addEventListener("input", e => { cat.q = e.target.value; render("cat", cat); });
+
+document.querySelector("[data-run]").innerHTML = VOLS.map((v, i) => i === 0
+  ? `<a class="panel issue-cover live" href="#" data-go="lessons"><img src="../../assets/covers-svg/the-users-who-arent-there.webp" alt=""><span class="no">01</span><div><p class="t">${v}</p><p class="s meta"><b>26 stories / out now</b></p></div></a>`
+  : `<div class="panel issue-cover soon halftone"><span class="no">${String(i + 1).padStart(2, "0")}</span><div><p class="t">${v}</p><p class="s meta">Coming</p></div></div>`).join("");
+
+/* the meter under the strip: lesson 01's real per-frame values */
+(function () {
+  const v = [0, 0, 0, 2, 4, 6, 6, -8, -10, -5, 0, 2, 6, 6, 12, 12], callAt = 9;
+  const W = 1000, H = 90, last = v.length - 1, min = -10, max = 12;
+  const x = i => 8 + i / last * (W - 16), y = n => H - 10 - (n - min) / (max - min) * (H - 20);
+  const line = (a, b) => v.slice(a, b + 1).map((n, k) => `${k ? "L" : "M"}${x(a + k).toFixed(1)} ${y(n).toFixed(1)}`).join(" ");
+  document.getElementById("meter").innerHTML =
+    `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Judgment climbs through the setup, falls below the line when the evidence turns, and recovers after the call.">
+      <line class="m-zero" x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" vector-effect="non-scaling-stroke"/>
+      <path class="m-base" pathLength="1" d="${line(0, last)}" vector-effect="non-scaling-stroke"/>
+      <path class="m-seg m-gain" pathLength="1" d="${line(0, 6)}" vector-effect="non-scaling-stroke"/>
+      <path class="m-seg m-loss" pathLength="1" d="${line(6, 8)}" vector-effect="non-scaling-stroke"/>
+      <path class="m-seg m-gain" pathLength="1" d="${line(8, last)}" vector-effect="non-scaling-stroke"/>
+    </svg>
+    <span class="meter-label kick" style="color:var(--text-3)">Judgment</span>
+    <span class="meter-label r meta">You call it here &darr;</span>`;
+})();
+
+/* the call */
+document.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+  const ok = b.dataset.ok === "1";
+  document.querySelectorAll(".opt").forEach(o => o.disabled = true);
+  b.dataset.picked = ok ? "right" : "wrong";
+  if (!ok) document.querySelector('.opt[data-ok="1"]').dataset.picked = "right";
+  document.getElementById("score").textContent = ok ? "Good read. Judgment +8" : "Not quite. Judgment -4";
+  document.getElementById("fb").textContent = b.dataset.fb;
+  document.getElementById("result").setAttribute("data-on", "");
+});
+
+/* mockup controls */
+const params = new URLSearchParams(location.search);
+document.body.classList.add(params.get("embed") ? "embed" : "mk-has-bar");
+function go(name) {
+  document.querySelectorAll(".screen").forEach(s => s.toggleAttribute("data-on", s.id === "s-" + name));
+  document.querySelectorAll(".mk-tab[data-go]").forEach(t => t.setAttribute("aria-pressed", t.dataset.go === name));
+  if (name === "mobile") document.querySelectorAll("iframe[data-src]").forEach(f => { if (!f.src) f.src = f.dataset.src; });
+  window.scrollTo(0, 0);
+}
+document.addEventListener("click", e => { const t = e.target.closest("[data-go]"); if (t) { e.preventDefault(); go(t.dataset.go); } });
+const start = location.hash.slice(1);
+if (["home", "lessons", "nf", "mobile", "system"].includes(start)) go(start);
+const modes = ["auto", "ink", "paper"]; let m = 0;
+document.getElementById("theme").onclick = e => {
+  m = (m + 1) % 3;
+  const apply = d => modes[m] === "auto" ? d.removeAttribute("data-theme") : d.dataset.theme = modes[m];
+  apply(document.documentElement);
+  document.querySelectorAll("iframe").forEach(f => { try { apply(f.contentDocument.documentElement); } catch (_) {} });
+  e.target.textContent = "Theme: " + modes[m];
+};
+</script>
+</body>
+</html>

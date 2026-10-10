@@ -1,0 +1,134 @@
+[
+ {
+  "out": "scenes2/office-openplan.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/priya/neutral.png"
+  ],
+  "w": 1344,
+  "h": 768,
+  "seed": 12,
+  "prompt": "A wide interior background illustration of a wide open-plan office floor mid-morning, rows of desks receding into the distance, large windows with a soft city skyline, plants, pendant lamps. No people at all, completely empty of people. Drawn in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette, simplified shapes, not photorealistic, but do not include the people from the references. Eye-level camera. Open empty floor across the lower 40 percent of the image so people can be placed standing in the foreground. No text, no signs, no logos, no readable writing anywhere."
+ },
+ {
+  "out": "scenes2/office-desk-cluster.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/priya/neutral.png"
+  ],
+  "w": 1344,
+  "h": 768,
+  "seed": 12,
+  "prompt": "A wide interior background illustration of a close view of a small cluster of three office workstations with monitors, a laptop, coffee mugs and a potted plant, warm daylight. No people at all, completely empty of people. Drawn in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette, simplified shapes, not photorealistic, but do not include the people from the references. Eye-level camera. Open empty floor across the lower 40 percent of the image so people can be placed standing in the foreground. No text, no signs, no logos, no readable writing anywhere."
+ },
+ {
+  "out": "scenes2/office-empty-evening.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/priya/neutral.png"
+  ],
+  "w": 1344,
+  "h": 768,
+  "seed": 12,
+  "prompt": "A wide interior background illustration of the same open-plan office empty after hours, overhead lights off, screens dark, one warm desk lamp glowing, deep blue dusk and city lights through the windows. No people at all, completely empty of people. Drawn in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette, simplified shapes, not photorealistic, but do not include the people from the references. Eye-level camera. Open empty floor across the lower 40 percent of the image so people can be placed standing in the foreground. No text, no signs, no logos, no readable writing anywhere."
+ },
+ {
+  "out": "scenes2/meeting-room.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/priya/neutral.png"
+  ],
+  "w": 1344,
+  "h": 768,
+  "seed": 12,
+  "prompt": "A wide interior background illustration of a glass-walled meeting room with a long wooden table and office chairs, a blank wall screen showing only a simple rising line chart, nothing written. No people at all, completely empty of people. Drawn in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette, simplified shapes, not photorealistic, but do not include the people from the references. Eye-level camera. Open empty floor across the lower 40 percent of the image so people can be placed standing in the foreground. No text, no signs, no logos, no readable writing anywhere."
+ },
+ {
+  "out": "scenes2/one-to-one.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/priya/neutral.png"
+  ],
+  "w": 1344,
+  "h": 768,
+  "seed": 12,
+  "prompt": "A wide interior background illustration of a small quiet side room set for two people: two comfortable chairs facing each other at a low round table, a plant, a window with soft light. No people at all, completely empty of people. Drawn in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette, simplified shapes, not photorealistic, but do not include the people from the references. Eye-level camera. Open empty floor across the lower 40 percent of the image so people can be placed standing in the foreground. No text, no signs, no logos, no readable writing anywhere."
+ },
+ {
+  "out": "scenes2/corridor-chat.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/priya/neutral.png"
+  ],
+  "w": 1344,
+  "h": 768,
+  "seed": 12,
+  "prompt": "A wide interior background illustration of an office corridor at a breakout edge, a long hallway with glass doors set back, a couple of lounge chairs and a plant, open floor in the middle. No people at all, completely empty of people. Drawn in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette, simplified shapes, not photorealistic, but do not include the people from the references. Eye-level camera. Open empty floor across the lower 40 percent of the image so people can be placed standing in the foreground. No text, no signs, no logos, no readable writing anywhere."
+ },
+ {
+  "out": "scenes2/stairwell.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/priya/neutral.png"
+  ],
+  "w": 1344,
+  "h": 768,
+  "seed": 12,
+  "prompt": "A wide interior background illustration of an office stairwell landing between floors, concrete steps rising, a metal handrail, a tall window, nobody around. No people at all, completely empty of people. Drawn in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette, simplified shapes, not photorealistic, but do not include the people from the references. Eye-level camera. Open empty floor across the lower 40 percent of the image so people can be placed standing in the foreground. No text, no signs, no logos, no readable writing anywhere."
+ },
+ {
+  "out": "scenes2/home-desk.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/priya/neutral.png"
+  ],
+  "w": 1344,
+  "h": 768,
+  "seed": 12,
+  "prompt": "A wide interior background illustration of a tidy desk at home in daylight, a window with light curtains, one chair, a laptop, a bookshelf and a plant. No people at all, completely empty of people. Drawn in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette, simplified shapes, not photorealistic, but do not include the people from the references. Eye-level camera. Open empty floor across the lower 40 percent of the image so people can be placed standing in the foreground. No text, no signs, no logos, no readable writing anywhere."
+ },
+ {
+  "out": "scenes2/canteen.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/priya/neutral.png"
+  ],
+  "w": 1344,
+  "h": 768,
+  "seed": 12,
+  "prompt": "A wide interior background illustration of a bright office canteen with long shared tables and chairs, a serving counter in the background, pendant lights. No people at all, completely empty of people. Drawn in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette, simplified shapes, not photorealistic, but do not include the people from the references. Eye-level camera. Open empty floor across the lower 40 percent of the image so people can be placed standing in the foreground. No text, no signs, no logos, no readable writing anywhere."
+ },
+ {
+  "out": "scenes2/whiteboard.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/priya/neutral.png"
+  ],
+  "w": 1344,
+  "h": 768,
+  "seed": 12,
+  "prompt": "A wide interior background illustration of a large blank wiped-clean whiteboard on an office wall with a marker tray, a small table beside it, the board completely empty. No people at all, completely empty of people. Drawn in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette, simplified shapes, not photorealistic, but do not include the people from the references. Eye-level camera. Open empty floor across the lower 40 percent of the image so people can be placed standing in the foreground. No text, no signs, no logos, no readable writing anywhere."
+ },
+ {
+  "out": "scenes2/whiteboard-wall.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/priya/neutral.png"
+  ],
+  "w": 1344,
+  "h": 768,
+  "seed": 12,
+  "prompt": "A wide interior background illustration of a workshop room with a wall of whiteboards covered in coloured sticky notes, arrows and simple boxes seen from a distance, nothing readable, a table with markers. No people at all, completely empty of people. Drawn in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette, simplified shapes, not photorealistic, but do not include the people from the references. Eye-level camera. Open empty floor across the lower 40 percent of the image so people can be placed standing in the foreground. No text, no signs, no logos, no readable writing anywhere."
+ },
+ {
+  "out": "scenes2/call.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/priya/neutral.png"
+  ],
+  "w": 1344,
+  "h": 768,
+  "seed": 12,
+  "prompt": "A wide interior background illustration of a desk set up for a video call: a monitor with a small webcam, a ring light, headphones, a plant, a window behind. No people at all, completely empty of people. Drawn in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette, simplified shapes, not photorealistic, but do not include the people from the references. Eye-level camera. Open empty floor across the lower 40 percent of the image so people can be placed standing in the foreground. No text, no signs, no logos, no readable writing anywhere."
+ }
+]

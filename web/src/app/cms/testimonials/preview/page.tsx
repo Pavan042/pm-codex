@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { FeaturedVoices, TestimonialWall } from '@/components/home/testimonials';
 import { readTestimonialsForCms } from '@/lib/cms-testimonials';
 import type { Testimonial } from '@/lib/testimonials';
-import '@/components/home/home.css';
 
 /**
  * The two homepage sections, on their own page.
@@ -181,18 +180,16 @@ export default async function TestimonialPreview() {
       )}
 
       {/*
-        The `hm` / `hm-shell` wrapper is what the homepage puts around every
-        section — paper ground, the display face, the 1320px measure and the
-        page gutter. Without it these components inherit the CMS surface and
-        the preview lies about spacing, which is most of what a preview is for.
+        The `site` wrapper is what every public page puts around its sections:
+        the dark ground, the site face and the page measure. Without it these
+        components inherit the CMS surface and the preview lies about spacing,
+        which is most of what a preview is for.
       */}
       <div className="overflow-hidden rounded-xl border border-edge">
-        <main className="hm">
-          <div className="hm-shell">
-            <FeaturedVoices testimonials={shownFeatured} />
-            <TestimonialWall testimonials={shownAll} />
-          </div>
-        </main>
+        <div className="site" style={{ minHeight: 0, paddingBottom: 48 }}>
+          <FeaturedVoices testimonials={shownFeatured} />
+          <TestimonialWall testimonials={shownAll} />
+        </div>
       </div>
 
       <p className="text-[11px] leading-relaxed text-dim">

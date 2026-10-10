@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codex Cast v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600;700&family=Geist+Mono&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #121015; color: #f6f4f1; font: 400 15px/1.5 "Geist", system-ui, sans-serif; padding: 28px; }
+  h1 { font-size: 34px; letter-spacing: -.03em; margin: 0; }
+  .sub { color: rgba(246,244,241,.6); margin-top: 6px; max-width: 70ch; }
+  .person { margin-top: 40px; }
+  .person h2 { font-size: 22px; margin: 0; } .person h2 span { font: 400 13px "Geist Mono", monospace; color: rgba(246,244,241,.5); margin-left: 10px; }
+  .person .line { color: rgba(246,244,241,.65); margin: 4px 0 0; }
+  .moods { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
+  .m { background: radial-gradient(80% 60% at 50% 85%, rgba(255,255,255,.07), transparent), #1f1d24; border-radius: 16px; padding: 14px 6px 8px; text-align: center; }
+  .m.sig { box-shadow: inset 0 0 0 1.5px rgba(255,212,59,.55); }
+  .m svg { height: 250px; width: auto; display: block; margin: 0 auto; overflow: visible; }
+  .m p { margin: 6px 0 0; font: 400 12px "Geist Mono", monospace; color: rgba(246,244,241,.6); }
+  .m.sig p { color: #ffd43b; }
+  .big { display: flex; gap: 0; align-items: flex-end; justify-content: center; margin-top: 24px; padding: 30px 0 0; border-radius: 22px; background: linear-gradient(#cfdcea, #b8c9dc 70%, #8ea0b5 70%); }
+  .big svg { height: 420px; width: auto; }
+  @media (prefers-reduced-motion: no-preference) {
+    .cx-eyes { animation: blink 4.6s infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+    .cx-upper { animation: breathe 3.8s ease-in-out infinite; } @keyframes breathe { 50% { transform: translateY(1.6px); } }
+  }
+</style>
+</head>
+<body>
+  <h1>The Codex cast, v2</h1>
+  <p class="sub">Drawn in code. Seven shared moods plus three signature expressions each (outlined in yellow), and a resting face that carries each person's personality.</p>
+  <div class="big" id="big"></div>
+  <div id="rows"></div>
+<script src="cast.js"></script>
+<script src="cast2.js"></script>
+<script>
+  document.getElementById("big").innerHTML = [["maya", "eureka"], ["priya", "unimpressed"], ["sam", "pitch"], ["dev", "actually"]].map(([n, m]) => Codex.person(n, m)).join("");
+  const rows = document.getElementById("rows");
+  Object.entries(Codex.CAST).forEach(([name, c]) => {
+    rows.insertAdjacentHTML("beforeend", `<div class="person"><h2>${name[0].toUpperCase() + name.slice(1)}<span>${c.role}</span></h2><p class="line">${c.line}</p><div class="moods">${
+      Codex.moodsFor(name).map(m => `<div class="m ${c.sig.includes(m) ? "sig" : ""}">${Codex.person(name, m)}<p>${m === "neutral" ? "resting" : m}</p></div>`).join("")}</div></div>`);
+  });
+</script>
+</body>
+</html>

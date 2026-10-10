@@ -1,0 +1,288 @@
+[
+ {
+  "out": "covers/the-users-who-arent-there.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/dev/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Dev, the man in a green hoodie with headphones around his neck. Maya holds a clipboard survey and looks puzzled at a row of three empty office chairs beside her; Dev stands behind, raising a finger with a question. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ },
+ {
+  "out": "covers/you-asked-until-you-heard-yes.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/priya/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Priya, the woman with a silver bob and plum blazer. Maya smiles hopefully holding up a big question-mark card while six cartoon thumbs-up hands rise around her; Priya watches with arms crossed and one eyebrow raised. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ },
+ {
+  "out": "covers/the-feature-that-caused-nothing.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/dev/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Dev, the man in a green hoodie with headphones around his neck. Maya proudly presents a shiny new kanban board on a stand while beside it a large line chart stays perfectly flat; Dev shrugs. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ },
+ {
+  "out": "covers/three-angry-emails.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/sam/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Sam, the blond man in a light blue shirt and tan chinos. Sam looks alarmed holding up three red envelopes with angry scribble marks while Maya calmly looks at a huge pile of plain happy envelopes. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ },
+ {
+  "out": "covers/the-faster-tool-nobody-switched-to.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/sam/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Sam, the blond man in a light blue shirt and tan chinos. Maya holds up a gleaming stopwatch while a neat stack of cardboard moving boxes sits untouched beside her; Sam scratches his head. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ },
+ {
+  "out": "covers/everyone-loved-it-for-nine-days.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/priya/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Priya, the woman with a silver bob and plum blazer. Maya looks worried at a wall calendar with nine days crossed out, holding a wilting flower; Priya stands beside her thoughtfully. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ },
+ {
+  "out": "covers/eighty-nine-percent-chose-nothing.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/sam/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Sam, the blond man in a light blue shirt and tan chinos. Maya points at a large toggle switch already set to on, while Sam stands confidently in front of it with a big grin. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ },
+ {
+  "out": "covers/seven-ways-to-say-no.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/sam/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Sam, the blond man in a light blue shirt and tan chinos. Maya stands behind a closed gate made of seven bars while Sam tries to push it open with both hands. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ },
+ {
+  "out": "covers/it-says-two-minutes.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/dev/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Dev, the man in a green hoodie with headphones around his neck. Maya holds a large friendly progress bar while Dev holds up a slow sand hourglass, both looking at each other. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ },
+ {
+  "out": "covers/the-third-apology.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/priya/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Priya, the woman with a silver bob and plum blazer. Maya holds a neatly written long letter while a frustrated cartoon customer silhouette walks away in the background; Priya looks concerned. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ },
+ {
+  "out": "covers/same-rows-different-question.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/sam/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Sam, the blond man in a light blue shirt and tan chinos. Maya rearranges colourful blocks from three equal stacks into three very different stacks while Sam watches surprised. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ },
+ {
+  "out": "covers/the-competitor-with-no-website.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/sam/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Sam, the blond man in a light blue shirt and tan chinos. Sam proudly holds a big checklist full of ticks while Maya points at an empty chair labelled with nothing beside a closed door. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ },
+ {
+  "out": "covers/the-tip-that-worked-and-cost-us.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/priya/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Priya, the woman with a silver bob and plum blazer. Maya holds a bright lightbulb in one hand and a falling arrow sign in the other, looking torn; Priya looks thoughtful. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ },
+ {
+  "out": "covers/forty-percent-more-time.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/dev/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Dev, the man in a green hoodie with headphones around his neck. Maya looks at a giant clock that is growing while a small stack of export folders shrinks beside it; Dev raises an eyebrow. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ },
+ {
+  "out": "covers/nobody-turns-on-beginner-mode.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/dev/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Dev, the man in a green hoodie with headphones around his neck. Maya points at a big friendly switch on a wall that nobody has touched, covered in a cobweb; Dev looks deadpan. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ },
+ {
+  "out": "covers/the-tier-that-would-work.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/sam/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Sam, the blond man in a light blue shirt and tan chinos. Maya balances a small coin and a golden crown on a seesaw scale while Sam leans on it eagerly. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ },
+ {
+  "out": "covers/six-weeks-for-three-accounts.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/sam/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Sam, the blond man in a light blue shirt and tan chinos. Maya stands with a huge tower of six calendar pages next to three tiny trophies while Sam beams proudly. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ },
+ {
+  "out": "covers/forty-nine-compared-to-what.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/priya/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Priya, the woman with a silver bob and plum blazer. Maya holds a magnifying glass up to a price tag while Priya points at a rising arrow. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ },
+ {
+  "out": "covers/the-tickets-that-moved.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/priya/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Priya, the woman with a silver bob and plum blazer. Maya pushes a pile of support tickets that slides into a different room labelled with nothing, where a queue forms; Priya looks surprised. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ },
+ {
+  "out": "covers/three-ships-behind.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/dev/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Dev, the man in a green hoodie with headphones around his neck. Three small paper boats sail in a line on a blue ribbon while Maya looks back at the last one through a telescope; Dev holds a calendar. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ },
+ {
+  "out": "covers/nobody-cheated.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/sam/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Sam, the blond man in a light blue shirt and tan chinos. Sam celebrates with a trophy while behind him a leaky bucket drips customers; Maya looks at the drips worried. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ },
+ {
+  "out": "covers/three-date-pickers.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/dev/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Dev, the man in a green hoodie with headphones around his neck. Maya holds three slightly different calendars side by side looking bemused while Dev facepalms. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ },
+ {
+  "out": "covers/three-stories-one-month.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/priya/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Priya, the woman with a silver bob and plum blazer. Maya stands at a fork where three paths go in different directions, each with a different signpost with no words; Priya points at one. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ },
+ {
+  "out": "covers/one-more-cut-of-the-data.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/dev/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Dev, the man in a green hoodie with headphones around his neck. Maya slices a giant pie chart into smaller and smaller pieces with a knife while Dev holds up a small simple box marked with a tick. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ },
+ {
+  "out": "covers/everything-at-once.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/sam/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Sam, the blond man in a light blue shirt and tan chinos. Maya juggles four different objects, an envelope, a clipboard, a warning triangle and a clock, while Sam watches nervously. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ },
+ {
+  "out": "covers/right-for-the-wrong-reason.png",
+  "refs": [
+   "cast/maya/neutral.png",
+   "cast/priya/neutral.png"
+  ],
+  "w": 1024,
+  "h": 640,
+  "seed": 21,
+  "prompt": "A storybook cover illustration with Maya, the woman with glasses, a hair bun, coral sweater and lanyard, and Priya, the woman with a silver bob and plum blazer. Maya hits a bullseye on a target while her arrow came from a completely different direction; Priya looks on with a knowing smile. in exactly the same flat illustration style as the reference images: bold clean dark outlines, flat colour fills with soft cel shading, warm muted palette. Keep each person looking exactly like their reference image. Figures shown from the knees up, centered, large in frame. Isolated on a plain pure white background with no room, no floor and no scenery. No text, no letters, no numbers, no logos."
+ }
+]
