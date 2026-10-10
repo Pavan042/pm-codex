@@ -411,6 +411,8 @@
 /* The finish has its own buttons; the chrome steps back so they lead. */
 .cx-stage[data-frame='complete'] .cx-count,
 .cx-stage[data-frame='opening'] .cx-count { display: none; }
+/* The last frame has no next frame; the yellow "Next lesson" card is the way on. */
+.cx-stage[data-frame='complete'] .cx-navbtn[data-primary='true'] { display: none; }
 
 /* --------------------------------------------------------------- motion -- */
 
@@ -484,6 +486,16 @@
   .cx-hint { display: none; }
   .cx-nav { right: 12px; bottom: 14px; }
   .cx-navbtn { width: 50px; height: 50px; }
+  /* The finish scrolls on a phone; its cards pass under a fade behind the
+     back arrow instead of under the bare button. The strip lets touches
+     through so the panel still scrolls from there. */
+  .cx-stage[data-frame='complete'] .cx-nav {
+    left: 0; right: 0; bottom: 0; justify-content: flex-end; padding: 36px 12px 14px;
+    background: linear-gradient(to top, rgba(10, 9, 12, .96) 50%, transparent);
+    pointer-events: none;
+  }
+  .cx-stage[data-frame='complete'] .cx-nav > * { pointer-events: auto; }
+  .cx-stage[data-frame='complete'] .cx-top { padding-bottom: 28px; background: linear-gradient(to bottom, rgba(10, 9, 12, .96) 55%, transparent); }
 }
 /*
  * Portrait: the room and its people sit in the lower 72% of the screen, both by

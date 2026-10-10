@@ -51,6 +51,12 @@ SQL `db/migrations/007-v5-lesson-pass.sql` **has been run by the user**; live DB
 **Audit**: `npm run audit:lessons` on 2026-10-11, after the final fix: **all clear**, 52 lesson walks
 (26 lessons x desktop + phone), character height 477px desktop / 382px phone in every frame, 287s.
 
+**Finish screen** (2026-10-11): the disabled yellow next arrow is hidden on the last frame (the
+"Next lesson" card is the one yellow CTA); on phones the back arrow and the top bar sit on dark
+fades so the scrolling cards pass under them instead of colliding. Home, catalogue and 404 checked
+at 375px: no sideways scroll (the catalogue's filter chips are a deliberate swipe row). `STATE.md`
+has a v5 section. Audit re-run after this: all clear.
+
 ## Checking lessons (after ANY lesson, scene or player change)
 
 - `cd web && npm run audit:lessons` with the dev server running. `scripts/audit-lessons.mjs` drives
@@ -72,9 +78,7 @@ SQL `db/migrations/007-v5-lesson-pass.sql` **has been run by the user**; live DB
    glossary for churn / retention / cohort / proxy / activation / percentile.
 3. Small art fixes: a few covers contain stray words ("ON", "nothing"); Maya `determined` looks like
    `proud`. Regenerate via the batch tools (free).
-4. Update `STATE.md` with the v5 state; mobile pass on non-player pages (finish screen nav arrows
-   overlap the next-lesson card while scrolling on phones).
-5. Merge `redesign-v5` to master when the user approves.
+4. Merge `redesign-v5` to master when the user approves.
 
 ## How to work (learned the hard way)
 

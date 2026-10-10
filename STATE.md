@@ -3,7 +3,28 @@
 Current status of **The Product Manager's Codex**. `spec/` describes what to build;
 this describes what *is* built, what is verified, and what to do next.
 
-Last updated: **2026-09-06**
+Last updated: **2026-10-11** (v5 section below; the rest is the 2026-09-06 state and still accurate
+for the database, cast pipeline and CMS)
+
+---
+
+## v5 redesign (branch `redesign-v5`, not yet merged)
+
+Detailed status and next steps live in **`design/redesign/HANDOFF.md`**; the rules every page is
+built against are in `design/redesign/BUILD.md`. In short:
+
+| Area | State |
+|---|---|
+| Look | Complete overhaul benchmarked on growth.design: dark warm theme, Geist, one yellow CTA. Mockup `design/redesign/v5.html` |
+| Pages | New homepage, catalogue, site-wide and lesson 404s (real 404 status) |
+| Art | Illustrated cast (Maya, Priya, Sam, Dev) and rooms, made free on the Cloudflare Workers AI free tier (`tools/cf_batch.py`), served as static WebP |
+| Lesson player | Full-screen layout, sheets for principle / framework / decision (bottom sheet on phones). Reducer, saved progress, meter, analytics, keyboard and swipe unchanged |
+| Sizing | Every character is the same height in every frame (`web/src/lib/codex/scene-stage.ts`); rooms are fitted to the people |
+| Lessons | Content pass (`db/migrations/007-v5-lesson-pass.sql`) **run on the live DB**; 361 frames verified. Not yet tested with real readers |
+| Checking | `cd web && npm run audit:lessons` walks all 26 lessons at desktop and phone size; all clear on 2026-10-11 |
+
+Open: redraw the `canteen` room, 5-reader validation, small art fixes, mobile pass on the
+non-player pages, then merge to master with the user's approval.
 
 ---
 
