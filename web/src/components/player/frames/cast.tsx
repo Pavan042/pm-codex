@@ -104,10 +104,128 @@ function srcsetDensity(img: HTMLImageElement): number {
  */
 export const isSingleSize = (url: string) => url.startsWith('/art/');
 
+/**
+ * Record a cutout's real height on its figure. Set on the figure, not the
+ * image: the bubble above the head has to know the same number to clear it.
+ */
+function applyFigureHeight(img: HTMLImageElement) {
+  img.parentElement?.style.setProperty('--fig-h', String(intrinsicHeight(img) / REF_H));
+}
+
 /** Clearance kept between a bubble and the stage edge. */
 const EDGE = 10;
 /** How close a shifted bubble's own edge may come to its tail. */
 const TAIL_INSET = 20;
+/** The placement passes, run against the settled layout. */
+function placeSpeech(layer: HTMLElement, stageEl: Element, box: DOMRect) {
+  // Speech order, not DOM order. Bubbles are grouped under their speaker, so
+  // DOM order follows where people are STANDING; an exchange has to stack in
+  // the order it was said or the reply ends up above the question.
+  const els = Array.from(layer.querySelectorAll<HTMLElement>('.cx-cast-bubble'))
+    .sort((a, b) => Number(a.dataset.order ?? 0) - Number(b.dataset.order ?? 0));
+
+  const gap = (BUBBLE_GAP / 100) * box.height;
+  els.forEach((el) => {
+    el.style.setProperty('--shift', '0px');
+    el.style.setProperty('--lift', '0px');
+    delete el.dataset.beside;
+  });
+  if (els.length === 0) return;
+
+  /** The lowest edge speech may not rise above: the narration, the top bar, or the stage. */
+  const ceiling = Math.max(
+    box.top,
+    ...Array.from(stageEl.querySelectorAll<HTMLElement>('.cx-bubble, [data-ceiling]')).map(
+      (el) => el.getBoundingClientRect().bottom,
+    ),
+  ) + gap;
+
+  // ---- shift: keep each bubble on stage ----
+  for (const el of els) {
+    const r = el.getBoundingClientRect();
+    let shift = 0;
+    if (r.left < box.left + EDGE) shift = box.left + EDGE - r.left;
+    else if (r.right > box.right - EDGE) shift = box.right - EDGE - r.right;
+    // Never slide so far that the tail leaves the bubble: a bubble that has
+    // lost its tail no longer says who is speaking.
+    const limit = Math.max(0, r.width / 2 - TAIL_INSET);
+    el.style.setProperty('--shift', `${Math.max(-limit, Math.min(limit, shift))}px`);
+  }
+
+  // ---- lift: keep them off each other ----
+  const placed: DOMRect[] = [];
+  for (let i = els.length - 1; i >= 0; i--) {
+    const el = els[i];
+    let rect = el.getBoundingClientRect();
+    let lift = 0;
+    for (let pass = 0; pass < 2; pass++) {
+      for (const p of placed) {
+        if (!(rect.left < p.right && rect.right > p.left)) continue;
+        const needed = rect.bottom + gap - p.top;
+        if (needed > 0) lift += needed;
+      }
+      if (lift === 0) break;
+      el.style.setProperty('--lift', `${lift}px`);
+      rect = el.getBoundingClientRect();
+    }
+
+    // ---- beside: no room above the head ----
+    const over = ceiling - rect.top;
+    if (over > 0.5) {
+      const own = el.parentElement?.querySelector('img');
+      const fig = own?.getBoundingClientRect();
+      const centre = box.left + box.width / 2;
+      const toward = rect.left + rect.width / 2 < centre ? 1 : -1;
+      const reach = rect.width / 2 + (fig ? fig.width * 0.42 : 60);
+      // Everyone else's head: the top 30% of each other figure, middle 60%.
+      const heads = Array.from(layer.querySelectorAll<HTMLImageElement>('.cx-cast img'))
+        .filter((img) => img !== own)
+        .map((img) => {
+          const r = img.getBoundingClientRect();
+          return { l: r.left + r.width * 0.2, r: r.right - r.width * 0.2, t: r.top, b: r.top + r.height * 0.3 };
+        });
+      // Where its top will land once it drops to the ceiling.
+      const top = rect.top + over;
+      /** How much a bubble placed at this horizontal offset would cover of other heads. */
+      const covers = (dx: number) => {
+        const l = Math.max(box.left + EDGE, Math.min(box.right - EDGE - rect.width, rect.left + dx));
+        return {
+          dx: l - rect.left,
+          area: heads.reduce((sum, h) => {
+            const w = Math.min(l + rect.width, h.r) - Math.max(l, h.l);
+            const v = Math.min(top + rect.height, h.b) - Math.max(top, h.t);
+            return sum + (w > 0 && v > 0 ? w * v : 0);
+          }, 0),
+        };
+      };
+      // Into the room first, so the line faces whoever it is said to. If that
+      // would sit on someone else's face, the outer side; failing both, the
+      // side that covers least.
+      const inner = covers(toward * reach);
+      const outer = covers(-toward * reach);
+      const clamped = inner.area === 0 || inner.area <= outer.area ? inner.dx : outer.dx;
+      const prev = parseFloat(el.style.getPropertyValue('--shift')) || 0;
+      el.dataset.beside = 'true';
+      el.style.setProperty('--shift', `${prev + clamped}px`);
+      el.style.setProperty('--lift', `${lift - over}px`);
+      rect = el.getBoundingClientRect();
+      // Two bubbles moved beside their speakers can land on the same line,
+      // one hiding the other. Beside bubbles only ever move DOWN to clear.
+      let drop = 0;
+      for (const p of placed) {
+        if (rect.left < p.right && rect.right > p.left && rect.top < p.bottom + gap && rect.bottom > p.top) {
+          drop = Math.max(drop, p.bottom + gap - rect.top);
+        }
+      }
+      if (drop > 0) {
+        el.style.setProperty('--lift', `${lift - over - drop}px`);
+        rect = el.getBoundingClientRect();
+      }
+    }
+    placed.push(rect);
+  }
+}
+
 export function CastLayer({ cast, stage = DEFAULT_STAGE }: { cast: CastFigure[]; stage?: Stage }) {
   const layerRef = useRef<HTMLDivElement | null>(null);
 
@@ -126,7 +244,8 @@ export function CastLayer({ cast, stage = DEFAULT_STAGE }: { cast: CastFigure[];
    *           EARLIER rises, so the exchange reads in the order it was said.
    *   BESIDE  a bubble with no room above the head (it would cross the
    *           narration or the top bar) drops to the ceiling and moves to the
-   *           side of the head facing the room, tail hidden. Speech still sits
+   *           side of the head facing the room, or the outer side if the room
+   *           side would cover someone else's face. Tail hidden. Speech still sits
    *           next to its speaker, and nobody changes size.
    *
    * Narration is a CEILING, not a participant: it belongs to the frame and
@@ -136,93 +255,45 @@ export function CastLayer({ cast, stage = DEFAULT_STAGE }: { cast: CastFigure[];
     const layer = layerRef.current;
     if (!layer) return;
 
-    // Speech order, not DOM order. Bubbles are grouped under their speaker, so
-    // DOM order follows where people are STANDING; an exchange has to stack in
-    // the order it was said or the reply ends up above the question.
-    const els = Array.from(layer.querySelectorAll<HTMLElement>('.cx-cast-bubble'))
-      .sort((a, b) => Number(a.dataset.order ?? 0) - Number(b.dataset.order ?? 0));
-
     const stageEl = layer.closest('.cx-stage') ?? layer;
     const box = stageEl.getBoundingClientRect();
     if (box.width === 0) return;
 
-    const gap = (BUBBLE_GAP / 100) * box.height;
-    els.forEach((el) => {
-      el.style.setProperty('--shift', '0px');
-      el.style.setProperty('--lift', '0px');
-      delete el.dataset.beside;
-    });
-    if (els.length === 0) return;
-
-    /** The lowest edge speech may not rise above: the narration, the top bar, or the stage. */
-    const ceiling = Math.max(
-      box.top,
-      ...Array.from(stageEl.querySelectorAll<HTMLElement>('.cx-bubble, [data-ceiling]')).map(
-        (el) => el.getBoundingClientRect().bottom,
-      ),
-    ) + gap;
-
-    // ---- shift: keep each bubble on stage ----
-    for (const el of els) {
-      const r = el.getBoundingClientRect();
-      let shift = 0;
-      if (r.left < box.left + EDGE) shift = box.left + EDGE - r.left;
-      else if (r.right > box.right - EDGE) shift = box.right - EDGE - r.right;
-      // Never slide so far that the tail leaves the bubble: a bubble that has
-      // lost its tail no longer says who is speaking.
-      const limit = Math.max(0, r.width / 2 - TAIL_INSET);
-      el.style.setProperty('--shift', `${Math.max(-limit, Math.min(limit, shift))}px`);
-    }
-
-    // ---- lift: keep them off each other ----
-    const placed: DOMRect[] = [];
-    for (let i = els.length - 1; i >= 0; i--) {
-      const el = els[i];
-      let rect = el.getBoundingClientRect();
-      let lift = 0;
-      for (let pass = 0; pass < 2; pass++) {
-        for (const p of placed) {
-          if (!(rect.left < p.right && rect.right > p.left)) continue;
-          const needed = rect.bottom + gap - p.top;
-          if (needed > 0) lift += needed;
-        }
-        if (lift === 0) break;
-        el.style.setProperty('--lift', `${lift}px`);
-        rect = el.getBoundingClientRect();
-      }
-
-      // ---- beside: no room above the head ----
-      const over = ceiling - rect.top;
-      if (over > 0.5) {
-        const fig = el.parentElement?.querySelector('img')?.getBoundingClientRect();
-        const centre = box.left + box.width / 2;
-        const toward = rect.left + rect.width / 2 < centre ? 1 : -1;
-        const want = toward * (rect.width / 2 + (fig ? fig.width * 0.42 : 60));
-        const r0 = rect.left + want;
-        const clamped = Math.max(box.left + EDGE, Math.min(box.right - EDGE - rect.width, r0)) - rect.left;
-        const prev = parseFloat(el.style.getPropertyValue('--shift')) || 0;
-        el.dataset.beside = 'true';
-        el.style.setProperty('--shift', `${prev + clamped}px`);
-        el.style.setProperty('--lift', `${lift - over}px`);
-        rect = el.getBoundingClientRect();
-        // Two bubbles moved beside their speakers can land on the same line,
-        // one hiding the other. Beside bubbles only ever move DOWN to clear.
-        let drop = 0;
-        for (const p of placed) {
-          if (rect.left < p.right && rect.right > p.left && rect.top < p.bottom + gap && rect.bottom > p.top) {
-            drop = Math.max(drop, p.bottom + gap - rect.top);
-          }
-        }
-        if (drop > 0) {
-          el.style.setProperty('--lift', `${lift - over - drop}px`);
-          rect = el.getBoundingClientRect();
-        }
-      }
-      placed.push(rect);
+    /*
+     * Measure the FINAL layout, not a frame of the entrance.
+     *
+     * Figures rise 14px and bubbles pop in from 90% as a frame arrives, and
+     * this runs while they are doing it. Measured mid-animation, every bubble
+     * was placed ~26px too high and sat on the act line under the top bar (an
+     * audit of all 26 lessons found it on nearly every dialogue frame). So the
+     * stage's animations jump to their end state for the measurement and are
+     * put back exactly where they were. It all happens before the next paint,
+     * so nothing visibly moves.
+     */
+    const anims = stageEl.getAnimations?.({ subtree: true }) ?? [];
+    const saved = anims.map((an) => an.currentTime);
+    anims.forEach((an) => { try { an.finish(); } catch { /* infinite or idle */ } });
+    try {
+      placeSpeech(layer, stageEl, box);
+    } finally {
+      anims.forEach((an, i) => {
+        try { an.currentTime = saved[i]; an.play(); } catch { /* nothing to restore */ }
+      });
     }
   }, []);
 
+
   useLayoutEffect(() => {
+    /*
+     * A cutout already in the cache can finish loading before React attaches
+     * `onLoad`, and then the event never fires. That figure kept the default
+     * --fig-h of 1 and stood 5% shorter than the same character a frame later
+     * (an audit across all 26 lessons caught 453px beside 477px). So any image
+     * that is already complete gets its height here as well.
+     */
+    layerRef.current?.querySelectorAll<HTMLImageElement>('.cx-cast img').forEach((img) => {
+      if (img.complete && img.naturalHeight) applyFigureHeight(img);
+    });
     declutter();
   }, [declutter, cast]);
 
@@ -274,11 +345,7 @@ export function CastLayer({ cast, stage = DEFAULT_STAGE }: { cast: CastFigure[];
               unoptimized={isSingleSize(c.url)}
               loading="eager"
               onLoad={(e) => {
-                const img = e.currentTarget;
-                const ratio = intrinsicHeight(img) / REF_H;
-                // Set on the figure, not the image: the bubble above the head
-                // has to know the same number to clear it.
-                img.parentElement?.style.setProperty('--fig-h', String(ratio));
+                applyFigureHeight(e.currentTarget);
                 declutter();
               }}
             />
