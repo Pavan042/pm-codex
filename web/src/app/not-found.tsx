@@ -15,7 +15,7 @@ export default function NotFound() {
     <NotFoundPanel title="This page isn't here.">
       <p>
         The link may be old, or mistyped. Every lesson is still a click away, and each one
-        takes about eight minutes.
+        takes about five minutes.
       </p>
     </NotFoundPanel>
   );

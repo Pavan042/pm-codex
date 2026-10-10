@@ -46,7 +46,7 @@ export const metadata: Metadata = {
   title: { absolute: `Learn product judgment — ${SITE_NAME}` },
   description:
     'A free product management curriculum told as illustrated stories. Each lesson ' +
-    'is one real product decision in about eight minutes, and partway through, ' +
+    'is one real product decision in about five minutes, and partway through, ' +
     'the call is yours.',
   alternates: alternatesFor('/'),
 };
@@ -82,7 +82,7 @@ const FAQS = [
   },
   {
     q: 'How long does a lesson take?',
-    a: 'About eight minutes. Lessons stand alone, so read them in any order, and your place in one is ' +
+    a: 'About five minutes. Lessons stand alone, so read them in any order, and your place in one is ' +
       'remembered if you leave partway.',
   },
   {

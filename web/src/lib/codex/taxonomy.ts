@@ -51,11 +51,14 @@ export const TOPIC_ORDER: Topic[] = [
  *
  * ONE formula for every surface. The homepage used thirteen frames to seven
  * minutes and the player used two frames a minute, so lesson 1 read "9 min" on
- * its tile and "8 min" on its own cover. The thirteen-to-seven rate is the
- * design handoff's, so it is the one kept.
+ * its tile and "8 min" on its own cover. Both overstated it: measured in
+ * October 2026, a lesson is ~575 words (about three minutes at 200 wpm) plus
+ * the decision, and the lessons' own authored durations say 5 to 7 minutes.
+ * Saying nine to a reader choosing whether to start is a cost, not caution.
+ * 0.4 minutes a frame gives 5 for a 13-frame lesson and 6 for 16.
  */
 export function lessonMinutes(frameCount: number): number {
-  return Math.max(5, Math.round((frameCount / 13) * 7));
+  return Math.max(4, Math.round(frameCount * 0.4));
 }
 
 export function topicSlug(topic: string | null | undefined): string {

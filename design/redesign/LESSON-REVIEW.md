@@ -5,7 +5,7 @@ database. AI-assisted: review every change before running the SQL.
 
 **Audience** (from the homepage FAQ): new PMs, engineers and designers moving into product,
 and experienced PMs who want the reasoning behind the frameworks. Readers worldwide, on
-phones, in about eight minutes.
+phones, in about five minutes.
 
 ## Verdict
 
@@ -25,7 +25,7 @@ the product's main promise ("Halfway through, you make the call").
 | 5 | **Lesson 26 contradicted lesson 1.** Lesson 1: Maya builds bulk export. Lesson 26: she "killed bulk export, never built". | A continuity break in a curriculum built on a recurring cast. | The decision she revisits is now dropping **export v2**. The thread she rereads is dated *four days before* the cancelled-account calls she later credits. That keeps lesson 1 intact and makes the hindsight-bias point sharper. |
 | 6 | **Two broken teasers.** Lesson 1 promised "how many is enough" (lesson 2 is about leading questions). Lesson 4 had no "Next:". | Breaks the thread between lessons. | Both rewritten. |
 | 7 | **Words international readers trip on.** "Rota", "nought point nought seven", "twenty pounds" (prices elsewhere have no currency). | Small friction for the audience. | Replaced with "shift schedule", "zero point zero seven", "the price". |
-| 8 | **Three reading times.** Data said 5 min, the cover 8, the tile 9. | Looks careless. | One shared estimate in code (`lessonMinutes`). |
+| 8 | **Three reading times, all too high.** Data said 5 min, the cover 8, the tile 9. Measured: ~575 words, about 3 minutes of reading plus the decision. | Overstating effort costs starts. | One shared, honest estimate in code (`lessonMinutes`): 5 to 6 minutes. Site copy now says "about five minutes". |
 
 Not changed, on purpose: the stories, principles, frameworks, numbers and endings. The
 meter's story values only moved for the decision frame, which now holds the value of the
@@ -63,6 +63,40 @@ frame before it (the reader's bonus does the moving, as before).
 | 26 Right For The Wrong Reason | "It still worked." | Why does that matter? |
 
 The full after-state, frame by frame, is in `lesson-pass-after.json`.
+
+## What has and has not been validated
+
+**Checked (October 2026):**
+
+- Every lesson read in full by the reviewer, with the per-lesson changes above.
+- Automated by `tools/lesson_pass_v5.py`: each lesson's new order is complete, the decision
+  never follows its own explanation, no semicolons (house rule), narration stays within 200
+  characters, exactly one right answer per decision.
+- Readability, measured over the edited text: median Flesch reading ease **75** ("fairly
+  easy"), US grade **5.6**, **12** words per sentence. Hardest: lesson 23 (grade 7.7). This is
+  plain English for a native or fluent reader, including readers in India.
+
+**Not validated:**
+
+- **No real reader has seen these lessons.** Nobody from the audience has confirmed they
+  are easy to follow, that the decision is neither obvious nor unfair, or that the point lands.
+- **The edited lessons have not been viewed in the player**, because the SQL has not been run.
+- **Jargon is used without a definition** in places: churn (lessons 1, 10, 21, 23, 26),
+  retention, cohort, proxy, activation, 90th percentile. Fine for working PMs, a hurdle for
+  engineers and designers new to product. A one-line gloss or a tap-to-define glossary
+  would fix it. Not done in this pass.
+- The data cards rely on reading small tables of numbers. Clear on desktop, untested on
+  phones with real readers.
+
+**How to validate (cheap):**
+
+1. Five people from the audience (two new PMs, two engineers or designers, one senior PM),
+   three lessons each, thinking aloud. Afterwards ask: what was the point? Would you have
+   chosen differently? Which words stopped you?
+2. After the SQL runs, watch the decision in analytics: the share of right answers per
+   lesson should sit roughly between 40 and 75 percent. Near 100 means the question gives
+   itself away. Under 30 means it is unfair or unclear. Also watch completion after the
+   decision.
 
 ## Running it
 
