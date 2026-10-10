@@ -89,3 +89,8 @@ tools/sdxl-probe/out-covers/
 
 # Throwaway render/inspection scripts.
 web/scripts/tmp/
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
+
+# Third-party design reference library (cloned from VoltAgent/awesome-design-md)
+design-references/

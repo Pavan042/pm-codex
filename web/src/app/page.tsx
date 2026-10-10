@@ -8,6 +8,8 @@ import { getLibraryIndex } from '@/lib/codex/library';
 import { DECISION_BONUS } from '@/lib/codex/judgment';
 import { FALLBACK_ARC, MeterArc } from '@/components/home/meter-arc';
 import { getLesson, getLessonAssets } from '@/lib/lessons';
+import { getTestimonials } from '@/lib/testimonials-read';
+import { FeaturedVoices, TestimonialWall } from '@/components/home/testimonials';
 import { createSupabaseBuildClient } from '@/lib/supabase/server';
 import { roman } from '@/lib/codex/taxonomy';
 import {
@@ -191,7 +193,18 @@ const FAQS = [
 ] as const;
 
 export default async function HomePage() {
-  const index = await getLibraryIndex(READ_AS_ANYONE);
+  /*
+   * The catalogue and the testimonials, in parallel.
+   *
+   * Sequential awaits here would add a whole round trip to the page every
+   * reader lands on, for two reads that have nothing to do with each other.
+   * Both go through READ_AS_ANYONE, so both stay prerenderable — see the note
+   * on that constant.
+   */
+  const [index, { all: testimonials, featured }] = await Promise.all([
+    getLibraryIndex(READ_AS_ANYONE),
+    getTestimonials(READ_AS_ANYONE),
+  ]);
   const first = index.lessons[0] ?? null;
 
   // The demo still: the first scene frame of the first published lesson, which
@@ -381,6 +394,12 @@ export default async function HomePage() {
           <div className="hm-stat"><b>{published}</b><span>published</span></div>
         </div>
 
+        {/* ------------------------------------------------ featured voices */}
+        {/* Directly under the stats, which is where a visitor has just been
+            told four numbers about the product and has nobody's word for it but
+            ours. Renders nothing at all until somebody is featured. */}
+        <FeaturedVoices testimonials={featured} />
+
         {/* -------------------------------------------------- how it runs */}
         <div className="hm-pad" id="how">
           <div className="hm-section-head">
@@ -450,6 +469,12 @@ export default async function HomePage() {
             </div>
           </div>
         </div>
+
+        {/* --------------------------------------------------------- the wall */}
+        {/* After the volumes and before the questions: a visitor who has read
+            the whole pitch and is still deciding wants other people's words,
+            and they want them before they start asking whether it is free. */}
+        <TestimonialWall testimonials={testimonials} />
 
         {/* ------------------------------------------------------------ faq */}
         {/*

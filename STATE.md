@@ -3,7 +3,7 @@
 Current status of **The Product Manager's Codex**. `spec/` describes what to build;
 this describes what *is* built, what is verified, and what to do next.
 
-Last updated: **2026-09-05**
+Last updated: **2026-09-06**
 
 ---
 
@@ -1297,6 +1297,110 @@ can serve pages that still carry the old value. Uncheck the cache when changing 
    rather than read. A custom domain later means verifying that domain separately; this file keeps
    the vercel.app property valid regardless.
 3. Re-share any lesson link already posted to LinkedIn, so the new card is scraped.
+
+## Testimonials — built 2026-09-06, migration APPLIED and verified end to end
+
+Reader feedback from LinkedIn, republished on the homepage. Two sections out of one table:
+
+| Section | What it is | Where |
+|---|---|---|
+| **Readers, recently** | the **hero band** — an ink panel carrying the first **5** featured people, quote set large, ordered by hand | under the stats rule, above "How a lesson runs" |
+| **What people say** | the wall — every published quote, praise and criticism, newest first | after the volumes, before the FAQ |
+
+**The hero is a flex row, not a grid, and that is the layout decision.** A grid of N columns
+leaves a hole whenever the count does not divide by it — five cards in three columns is 3 + 2
+beside an empty cell, and five is a number the editor is explicitly invited to pick. A wrapping
+flex row stretches each row's own items to fill it, so nothing is ever stranded. The cards per
+row come from `--tm-basis`, which steps up as the page narrows, because the constraint is the
+readable width of a 15px italic quote rather than a column count.
+
+`HERO_LIMIT` is exported from `components/home/testimonials.tsx` so the CMS states the same
+number instead of repeating it in prose, and the list marks anyone pushed past it ("below the
+cut") with a banner saying the wall still carries them.
+
+Both render **nothing at all** when they have no rows — not an empty state, not a
+placeholder. So the code is live and the homepage is unchanged until the first quote is
+published, which is why this could ship before anyone had agreed to be quoted.
+
+### Verified end to end, 2026-09-06
+`db/migrations/006-testimonials.sql` is **applied**. The whole loop was then walked against the
+live database: add through the CMS form → published + featured → the hero band appeared on `/`
+immediately (the actions revalidate `/`, so nothing waits out the homepage's 5-minute cache) →
+deleted → both sections vanished and the table is back to zero rows. The CMS still degrades to a
+"run the migration" banner rather than an error screen if it ever meets a database without it.
+
+### Seeing them before there is data — `/cms/testimonials/preview`
+
+Both sections render nothing when empty, which is right on a live homepage and useless while
+building: "the section is missing" and "the section is broken" look identical. So the CMS has
+a **Preview** page that renders the REAL components against the REAL homepage stylesheet,
+inside the homepage's own `hm` / `hm-shell` wrapper so the spacing is honest.
+
+It shows published rows when there are any. When there are none — or the migration has not
+been run — it shows **four rows marked "(sample)"**, drawn from the curriculum's own cast,
+behind a banner saying they are not real people. They vanish permanently the moment one real
+testimonial is published. The page lives under `/cms`, so it inherits `noindex, nofollow` and
+the `assertCmsOpen()` gate: a fabricated testimonial with a plausible name must never be
+reachable on the live site.
+
+### How it is wired
+
+| Piece | File |
+|---|---|
+| table, index, two read policies | `db/migrations/006-testimonials.sql` |
+| shared types, slug rule, monogram, date format | `web/src/lib/testimonials.ts` |
+| the site's read — publishable key, RLS decides | `web/src/lib/testimonials-read.ts` |
+| the CMS's read and every write — secret key | `web/src/lib/cms-testimonials.ts` |
+| photo fetching, and why it mostly cannot work | `web/src/lib/linkedin-photo.ts` |
+| CMS list, strip reorder, add form | `web/src/app/cms/testimonials/` |
+| the two reader sections | `web/src/components/home/testimonials.tsx` |
+| the preview, with sample rows | `web/src/app/cms/testimonials/preview/page.tsx` |
+
+**`featured` and `status` are two axes, exactly like `lessons`.** Publishing is what puts
+something on the page; featuring is emphasis on something already published. A row that is
+featured and unpublished is in no section at all, and the CMS says so in a banner rather
+than letting it sit there looking live.
+
+**There is no write policy on the table, deliberately.** Writes go through the secret key in
+the CMS. A leaked publishable key cannot put words in a stranger's mouth on this site.
+
+### LinkedIn profile photos: what actually works
+
+Asked for, and the honest answer is that a profile URL cannot be turned into a photo
+reliably. **Verified 2026-09-06** against a real profile with one plain logged-out GET:
+**HTTP 999, no `og:image` in the body.** 999 is LinkedIn's own invented status for "you are
+not signed in". There is no public API for a profile photo, and their terms prohibit
+scraping around it.
+
+So the CMS offers three paths, in descending order of reliability, and says which is which:
+
+1. **Upload a file.** Works. This is the one to use.
+2. **Paste the image address** (right-click the photo → Copy image address). Works whenever
+   the picture is publicly readable. The bytes are **downloaded into our own bucket**, never
+   hotlinked — `media.licdn.com` URLs are signed and expire, so a linked photo would quietly
+   break weeks later.
+3. **Try fetching it from the profile URL.** Best effort, usually fails, and the failure
+   message says so and names the other two. One request, no retry, nothing stored on failure.
+
+**No photo is a first-class state**, not a degraded one: the card draws an initials monogram
+in the amber wash. A wrong face is silent; a missing one is obviously fine.
+
+### The bring-your-own-image path that `scenes.ts` warned about
+
+`sniffImage` in `lib/images/scenes.ts` carries a note saying its input comes from one pinned
+provider and that a user-upload path would need revisiting. This is that path. What guards it:
+
+- magic-byte sniff, and **SVG is not on the allowlist** — it is the one image format that is a
+  document and can carry script, and it has no magic bytes, so it fails the sniff
+- 4 MB cap, checked on the declared length and again on what arrived
+- stored under our own sniffed content type, served with `X-Content-Type-Options: nosniff`
+- content-addressed at `testimonials/<slug>/<uuid>.<ext>`, so replacing a photo writes a new
+  path and the old URL stays immutable — same scheme as scenes and covers
+- `/api/art` allowlists `testimonials.avatar_path` **under the publishable key**, so the anon
+  policy applies: a draft row's photo is not servable by URL either
+
+Still not done, same as everywhere else: no server-side re-encode. There is no image library
+on the request path in this project.
 
 ## Open questions
 

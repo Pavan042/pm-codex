@@ -63,7 +63,7 @@ export const runtime = 'nodejs';
  * this, and neither can a leading slash or an encoded separator, since the
  * segments arrive already decoded and are re-joined here.
  */
-const SHAPE = /^(scenes|cast|covers)\/[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*(\/[a-z0-9][a-z0-9-]*)?\.(png|webp|jpe?g)$/;
+const SHAPE = /^(scenes|cast|covers|testimonials)\/[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*(\/[a-z0-9][a-z0-9-]*)?\.(png|webp|jpe?g)$/;
 
 const TYPES: Record<string, string> = {
   png: 'image/png',
@@ -90,7 +90,7 @@ async function allowedPaths(): Promise<Allowlist> {
   if (allowed && now - allowed.at < ALLOWLIST_TTL_MS) return allowed;
 
   const db = await createSupabaseServerClient();
-  const [{ data: scenes }, { data: poses }, { data: covers }] = await Promise.all([
+  const [{ data: scenes }, { data: poses }, { data: covers }, { data: faces }] = await Promise.all([
     db.from('scenes').select('storage_path').not('storage_path', 'is', null),
     db.from('cast_poses').select('storage_path').not('storage_path', 'is', null),
     // Lesson cover art. Read under the SAME publishable key as everything else
@@ -102,6 +102,22 @@ async function allowedPaths(): Promise<Allowlist> {
     // request carries their session, so a members-only lesson's cover resolves
     // for them and for nobody else, with no code here to say so.
     db.from('lessons').select('cover_path').not('cover_path', 'is', null),
+    // Testimonial photos (migration 006). Same publishable key and therefore
+    // the same boundary again: the anon policy on `testimonials` returns
+    // published rows only, so a draft's photo is not in this list and is not
+    // servable — a quote that has not been cleared for the site cannot have its
+    // subject's face fetched out of the bucket by URL either.
+    //
+    // Tolerant of the table not existing, unlike the three above it. Those are
+    // schema from day one; this one arrives in a migration, and a project that
+    // has not run it must keep serving every scene, cutout and cover rather
+    // than falling back to "no artwork at all" — which is what an unhandled
+    // rejection in this Promise.all would produce.
+    db
+      .from('testimonials')
+      .select('avatar_path')
+      .not('avatar_path', 'is', null)
+      .then((r) => r, () => ({ data: [] as { avatar_path: string | null }[] })),
   ]);
 
   const paths = new Set<string>();
@@ -110,6 +126,9 @@ async function allowedPaths(): Promise<Allowlist> {
   }
   for (const r of covers ?? []) {
     if (r.cover_path) paths.add(r.cover_path as string);
+  }
+  for (const r of faces ?? []) {
+    if (r.avatar_path) paths.add(r.avatar_path as string);
   }
 
   // An empty result is far more likely to be a transient database failure than
@@ -153,7 +172,10 @@ function cacheControl(path: string) {
   // `covers/` joins `scenes/` rather than `cast/`: a cover is content-addressed
   // the same way — `covers/<slug>/<uuid>.webp` — and redrawing one writes a NEW
   // uuid and re-points the lesson row, so a given URL's bytes can never change.
-  return path.startsWith('scenes/') || path.startsWith('covers/')
+  // `testimonials/` joins them for the same reason: the path carries a uuid,
+  // and replacing somebody's photo writes a new one and re-points the row, so a
+  // given URL's bytes can never change.
+  return path.startsWith('scenes/') || path.startsWith('covers/') || path.startsWith('testimonials/')
     ? 'public, max-age=31536000, s-maxage=31536000, immutable'
     : 'public, max-age=604800, s-maxage=604800, stale-while-revalidate=86400';
 }

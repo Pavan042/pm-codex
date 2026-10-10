@@ -60,6 +60,9 @@ export default function CmsLayout({ children }: { children: React.ReactNode }) {
             <Link href="/cms/scenes" className="px-3 py-1.5 rounded-md text-dim hover:text-ink hover:bg-ink/5 transition-colors">
               Scenes
             </Link>
+            <Link href="/cms/testimonials" className="px-3 py-1.5 rounded-md text-dim hover:text-ink hover:bg-ink/5 transition-colors">
+              Testimonials
+            </Link>
           </nav>
           <div className="ml-auto flex items-center gap-3">
             <span className="eyebrow">No auth yet · local only</span>

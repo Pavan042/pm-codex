@@ -677,3 +677,277 @@
 @media (max-width: 900px) {
   .hm-faq { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ========================================================== testimonials = */
+
+/*
+ * Two sections from one table: the hero band near the top of the page and the
+ * wall further down. Same rule as everything above — every value is a token
+ * from src/app/tokens.css, and the only literals are media-query widths and the
+ * couple of tints that exist nowhere else yet.
+ *
+ * WHY THEY LOOK DIFFERENT FROM EACH OTHER. The strip's job is "real people,
+ * recently, by name", so the face leads and the quote is small. The wall's job
+ * is evidence, so the quote leads and the face is a signature at the foot. Two
+ * renderings of the same row, because they answer different questions; giving
+ * them one card style would make the second section read as a repeat of the
+ * first.
+ */
+
+/* ---- shared by both sections ---- */
+
+/*
+ * The face, the name and the meta line are used by the hero AND the wall, so
+ * they live here once rather than in either. Only the colours differ between
+ * the two grounds, and those are the handful of `.tm-hero` overrides at the
+ * foot of the hero block below.
+ */
+
+/* `object-fit: cover` because an uploaded photo can be any shape, and a
+   squashed portrait is the tell that a testimonial section was bolted on. */
+.tm-face {
+  flex: none;
+  border-radius: var(--radius-pill);
+  object-fit: cover;
+  background: var(--track);
+  display: block;
+}
+.tm-face--initials {
+  display: grid;
+  place-items: center;
+  background: var(--amber-wash);
+  color: var(--amber-ink);
+  font: 700 1em / 1 var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.tm-who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+
+.tm-name { font: 600 13.5px / 1.3 var(--font-display); color: var(--ink); }
+.tm-name a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: inherit;
+  text-decoration: none;
+}
+.tm-name a:hover { color: var(--coral-deep); text-decoration: underline; }
+
+/* The LinkedIn glyph, at the size of the text beside it. `currentcolor`, so it
+   picks up the hover with the name rather than sitting there in brand blue.
+   The explicit size is load-bearing: an inline SVG with no width fills its
+   container, and this one would draw at several hundred pixels. */
+.tm-in { width: 12px; height: 12px; flex: none; fill: currentcolor; opacity: 0.5; }
+.tm-name a:hover .tm-in { opacity: 1; }
+
+.tm-meta { font: 400 11.5px / 1.35 var(--font-mono); color: var(--ink-40); }
+
+.tm-hero-wrap { padding-top: var(--space-34); padding-bottom: var(--space-12); }
+
+/*
+ * The panel. Ink on paper, exactly as `.hm-volumes` does it lower down — the
+ * same construction rather than a new one, so the page has two dark bands that
+ * are recognisably the same object and not three visual languages.
+ */
+.tm-hero {
+  border-radius: var(--radius-panel);
+  background: var(--ink);
+  padding: var(--space-34) var(--space-34) var(--space-40);
+}
+
+.tm-hero-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-26);
+  padding-bottom: var(--space-26);
+}
+
+.tm-hero-eyebrow {
+  display: block;
+  font: 600 11px / 1 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.tm-hero-h {
+  margin: var(--space-12) 0 0;
+  max-width: 18ch;
+  font: var(--type-section-heading-weight) var(--type-section-heading-size) / 1.05
+    var(--font-display);
+  letter-spacing: var(--type-section-heading-tracking);
+  color: var(--paper);
+}
+
+.tm-hero-note {
+  margin: 0;
+  max-width: 42ch;
+  font: 400 13.5px / 1.5 var(--font-display);
+  color: var(--ink-30);
+}
+
+/*
+ * FLEX, NOT GRID, and that is the whole layout decision.
+ *
+ * A grid of N fixed columns leaves a hole whenever the count does not divide by
+ * the column count: five cards in three columns is 3 + 2, with an empty third
+ * cell that reads as a missing card rather than as a design. Five is a number
+ * the editor is explicitly invited to pick, so that hole is the common case,
+ * not an edge one.
+ *
+ * A wrapping flex row has no such state. Every row stretches its own items to
+ * fill it, so five cards are three-then-two-half-width, four are four across or
+ * two-and-two, and nothing is ever stranded beside a gap. The basis below is
+ * what decides how many land on a row; it steps up as the page narrows, because
+ * the constraint is the readable width of a 15px italic quote and not the
+ * number of columns.
+ */
+.tm-hero-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-14);
+}
+.tm-hero-grid > * { flex: 1 1 var(--tm-basis, 180px); }
+
+/* One or two people should not be stretched across the whole panel — a quote
+   set 600px wide is a paragraph, not a pull-quote. */
+.tm-hero-grid[data-count='1'] { max-width: 620px; }
+.tm-hero-grid[data-count='2'] { max-width: 900px; }
+
+.tm-hero-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-14);
+  margin: 0;
+  padding: var(--space-18);
+  border-radius: var(--radius-xl);
+  /* The same translucent white as `.hm-volume`, so the two ink panels are lit
+     the same way. A solid tint here would read as a different material. */
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+/* Criticism is marked on ink too. Carried over from the wall deliberately: a
+   hero that can only hold praise is the one place the section stops being
+   evidence. Amber on ink is the page's own emphasis colour, so it reads as
+   "worth reading" rather than as a warning. */
+.tm-hero-card[data-sentiment='critique'] {
+  border-color: rgba(255, 201, 60, 0.35);
+  background: rgba(255, 201, 60, 0.07);
+}
+.tm-hero-flag {
+  align-self: flex-start;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 201, 60, 0.16);
+  color: var(--amber);
+  font: 600 10px / 1 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tm-hero-quote {
+  flex: 1;
+  margin: 0;
+  font: italic 400 15px / 1.55 var(--font-editorial);
+  color: var(--paper);
+}
+.tm-hero-quote::before { content: '\201C'; }
+.tm-hero-quote::after { content: '\201D'; }
+
+.tm-hero-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-11);
+  padding-top: var(--space-14);
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+/* The attribution inverts on ink. Scoped to the hero so the wall's cards, which
+   are white, keep the ink text they already had. */
+.tm-hero .tm-name { color: var(--paper); }
+.tm-hero .tm-name a:hover { color: var(--amber); }
+.tm-hero .tm-meta { color: #8b8378; }
+
+/* ---- the wall ---- */
+
+.tm-wall-wrap { padding-bottom: var(--space-26); }
+
+.tm-wall {
+  /* Masonry-ish without masonry: three columns of independently-tall cards.
+     `break-inside: avoid` is what keeps a quote from being split across the
+     column break, and it is the only reason this can be columns rather than a
+     grid — a grid would stretch every card in a row to the tallest one, and a
+     two-line quote in a six-line box looks like a mistake. */
+  column-count: 3;
+  column-gap: var(--space-16);
+}
+
+.tm-card {
+  break-inside: avoid;
+  margin: 0 0 var(--space-16);
+  padding: var(--space-20);
+  border-radius: var(--radius-card);
+  background: #fff;
+  border: 1.5px solid #e7e0d2;
+}
+
+/* Criticism is marked, not hidden or shrunk. A left edge and a label, so it is
+   legible as dissent at a glance without being made to look like a warning. */
+.tm-card[data-sentiment='critique'] {
+  border-left: 3px solid var(--amber-strong);
+  background: var(--paper-alt);
+}
+.tm-flag {
+  display: inline-block;
+  margin-bottom: var(--space-11);
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--amber-wash);
+  color: var(--amber-ink);
+  font: 600 10.5px / 1 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tm-card-quote {
+  margin: 0;
+  font: italic 400 15.5px / 1.6 var(--font-editorial);
+  color: #4a443d;
+}
+/* Real quotation marks, drawn rather than typed, so the stored text stays
+   exactly the words the person wrote — see the CMS note on not rewording. */
+.tm-card-quote::before { content: '\201C'; }
+.tm-card-quote::after { content: '\201D'; }
+
+.tm-card-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin-top: var(--space-16);
+  padding-top: var(--space-14);
+  border-top: 1px dashed #e7e0d2;
+}
+
+/* Five 15px quotes across stop being readable well before the layout breaks, so
+   the hero steps down on MEASURE rather than on overflow: a wider basis means
+   fewer cards per row. Roughly three at laptop width, two at tablet, one on a
+   phone — "roughly", because flex decides from the space it actually has, which
+   is the point of doing it this way. */
+@media (max-width: 1239px) {
+  .tm-hero-grid { --tm-basis: 250px; }
+}
+
+@media (max-width: 1023px) {
+  .tm-hero { padding: var(--space-26) var(--space-22) var(--space-34); }
+  .tm-hero-head { flex-direction: column; align-items: flex-start; gap: var(--space-14); }
+  .tm-hero-h { max-width: none; }
+  .tm-hero-grid { --tm-basis: 280px; }
+  .tm-wall { column-count: 2; }
+}
+
+@media (max-width: 767px) {
+  .tm-hero-grid { --tm-basis: 100%; }
+  .tm-wall { column-count: 1; }
+}
